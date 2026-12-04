@@ -31,6 +31,14 @@ const Relief={tiles:[],byKey:null,
    X.globalAlpha=.8*(hj>CLOUD_HI?Math.min(1,.08+near*.12):near<3?.35+near*.2:1);X.drawImage(c,p.x+dx-w/2,p.y-h/2,w,h)}X.globalAlpha=1},
  // texture de paroi (dessinée une fois) : colonnes de roche de largeurs variées, arêtes claires, creux sombres, fissures, éclats
  tex(style){this.pats=this.pats||{};if(this.pats[style])return this.pats[style];const c=document.createElement('canvas'),S=128;c.width=c.height=S;const q=c.getContext('2d'),rn=seeded(style=='bas'?77:31);
+  if(style=='haut'){const P4=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],G=16,grid=Array.from({length:G*G},()=>rn()),vn=(x,y,f)=>{x=(x*f/S)%G;y=(y*f/S)%G;const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,h=(p,q)=>grid[((p%G+G)%G)*G+((q%G+G)%G)],su=u*u*(3-2*u),sv=v*v*(3-2*v);return(h(a,b)*(1-su)+h(a+1,b)*su)*(1-sv)+(h(a,b+1)*(1-su)+h(a+1,b+1)*su)*sv};
+   const pal=[[58,48,44],[78,64,56],[98,82,70],[120,102,86],[142,124,104],[166,148,124]],im=q.createImageData(S,S);
+   for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=vn(x*.6,y*.12,8)*.55+vn(x,y,4)*.3+vn(x,y,16)*.15; // veines verticales étirées
+    const k=Math.max(0,Math.min(pal.length-1,Math.floor(v*pal.length+(P4[y&3][x&3]/16-.5)*.9))),c=pal[k],o=(y*S+x)*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}
+   q.putImageData(im,0,0);
+   for(let k=0;k<22;k++){let x=rn()*S,y=rn()*S;q.strokeStyle='rgba(30,22,20,.55)';q.lineWidth=1;q.beginPath();q.moveTo(x,y);for(let n=0;n<4;n++){x+=(rn()-.5)*6;y+=2+rn()*7;q.lineTo(x,y)}q.stroke();q.strokeStyle='rgba(200,180,150,.25)';q.beginPath();q.moveTo(x+1,y);q.lineTo(x+1,y-6);q.stroke()}
+   for(let k=0;k<12;k++){const x=rn()*S,y=rn()*S,w=6+rn()*10,h=4+rn()*6;q.fillStyle='rgba(40,30,26,.35)';q.fillRect(x,y+h-1,w,1.5);q.fillStyle='rgba(190,170,140,.22)';q.fillRect(x,y,w,1)}
+   return this.pats[style]=X.createPattern(c,'repeat')}
   const base=style=='bas'?[86,74,82]:style=='eau'?[46,92,150]:[122,100,82];const col=(k,a=1)=>'rgba('+base.map(v=>Math.max(0,Math.min(255,v*k|0))).join(',')+','+a+')';
   q.fillStyle=col(1);q.fillRect(0,0,S,S);
   if(style=='bas'){ // grotte : roche en blocs arrondis, arêtes claires en haut à gauche, creux sombres, veines minérales
@@ -59,11 +67,11 @@ const Relief={tiles:[],byKey:null,
     X.restore()}X.globalAlpha=1;return}
   // paroi : polygone à l'écran, texture de roche (ou d'eau qui coule), plus claire en haut, sombre au pied
   const S=t.V.map(([x,y,h])=>[x,y-h]),cx=(S[0][0]+S[2][0])/2,cy=(S[0][1]+S[2][1])/2,ex=([x,y])=>{const d=Math.hypot(x-cx,y-cy)||1;return[x+(x-cx)/d*.8,y+(y-cy)/d*.8]};
-  X.beginPath();for(const tri of [[0,1,2],[0,2,3]]){tri.forEach((k,n)=>n?X.lineTo(...ex(S[k])):X.moveTo(...ex(S[k])));X.closePath()}
+  X.beginPath();S.forEach((p,n)=>n?X.lineTo(...ex(p)):X.moveTo(...ex(p)));X.closePath(); // un seul quadrilatère : pas de couture en diagonale
   const st=t.wf?'eau':this.style||'haut';X.save();if(t.wf)X.translate(0,(T*60)%128);X.fillStyle=this.tex(st);X.fill();X.restore();
   const ys=S.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys),gr=X.createLinearGradient(0,y0,0,y1);
   gr.addColorStop(0,'rgba(255,245,225,'+(st=='bas'?.04:.12)+')');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,10,'+(st=='bas'?.55:.45)+')');X.fillStyle=gr;X.fill();
-  if(t.dj-t.di<0&&!t.wf){X.fillStyle='rgba(0,0,20,.16)';X.fill()} // paroi tournée à l'ombre
+  if(t.dj-t.di<0&&!t.wf){X.fillStyle='rgba(0,0,20,.07)';X.fill()} // paroi tournée à l'ombre
   // haut de la paroi : rebord qui déborde (neige/herbe dehors, roche et stalactites dans la grotte) ; pied : ombre
   const V=t.V;X.lineCap='round';
   for(const [a,b] of [[0,1],[1,2],[2,3],[3,0]]){const A=V[a],B=V[b],ya=A[1]-A[2],yb=B[1]-B[2],L=Math.hypot(B[0]-A[0],yb-ya);
@@ -71,8 +79,14 @@ const Relief={tiles:[],byKey:null,
     X.strokeStyle='rgba(0,0,0,.38)';X.lineWidth=3;X.beginPath();X.moveTo(A[0],ya+4);X.lineTo(B[0],yb+4);X.stroke();
     if(st=='bas'){X.fillStyle='#3e3640';for(let s=4;s<L-2;s+=7){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i*13+s,t.j,4),l=r<.5?4+r*10:2;X.beginPath();X.moveTo(x-2.5,y);X.lineTo(x,y+l);X.lineTo(x+2.5,y);X.fill()}
      X.strokeStyle='#5c5260';X.lineWidth=2;X.beginPath();X.moveTo(A[0],ya);X.lineTo(B[0],yb);X.stroke()}
-    else if(!t.wf){X.fillStyle='rgba(214,222,238,.92)';for(let s=2;s<L;s+=5){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=1.8+hash2(t.i*7+s,t.j,6)*1.8;X.beginPath();X.arc(x,y+.5,r,0,Math.PI);X.fill()}
-     X.strokeStyle='rgba(236,242,252,.95)';X.lineWidth=2.2;X.beginPath();X.moveTo(A[0],ya-.5);X.lineTo(B[0],yb-.5);X.stroke()}
+    else if(!t.wf){const H=t.hm,snow=Math.min(1,Math.max(0,(H-60)/120)); // herbe qui déborde du bord, plus enneigée en altitude
+     const g1=snow>.5?'#5f7a68':'#3f5e3e',g2=snow>.5?'#86a08c':'#5d7f4e',g3=snow>.5?'#c9d6e2':'#83a668';
+     X.fillStyle='rgba(0,0,0,.28)';X.beginPath();X.moveTo(A[0],ya+2);X.lineTo(B[0],yb+2);X.lineTo(B[0],yb+8);X.lineTo(A[0],ya+8);X.fill();
+     X.fillStyle=g1;X.beginPath();X.moveTo(A[0],ya-1.5);X.lineTo(B[0],yb-1.5);
+     for(let s=L;s>=0;s-=2.5){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i*31+(s|0),t.j*17,6),d=1.5+r*r*6.5;X.lineTo(x,y+d)}X.closePath();X.fill();
+     for(let s=1;s<L-1;s+=3.2){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i*13+(s|0),t.j*7,9);X.fillStyle=r<.33?g2:r<.66?g1:g3;X.fillRect(x-.5,y-1.5,1.6,1.2+r*3.8)}
+     X.fillStyle=g2;for(let s=0;s<L;s+=4){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i*5+(s|0),t.j*3,2);X.beginPath();X.ellipse(x,y-1,2.2+r*1.6,1.3,0,0,7);X.fill()}
+     if(snow>0)for(let s=0;s<L;s+=3){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i+(s|0),t.j,12);if(r<snow*.8){X.fillStyle='rgba(226,234,244,.9)';X.beginPath();X.ellipse(x,y-1.2,1.8+r*2,1.1,0,0,7);X.fill()}}}
     else{X.strokeStyle='rgba(220,240,255,.85)';X.lineWidth=2;X.beginPath();X.moveTo(A[0],ya);X.lineTo(B[0],yb);X.stroke()}}
-   else if(Math.abs(A[2]-t.mn)<2&&Math.abs(B[2]-t.mn)<2){X.strokeStyle=t.wf?'rgba(235,245,255,.7)':'rgba(0,0,8,.55)';X.lineWidth=t.wf?3:3.5;X.beginPath();X.moveTo(A[0],ya-1);X.lineTo(B[0],yb-1);X.stroke()}}
+   else if(Math.abs(A[2]-t.mn)<2&&Math.abs(B[2]-t.mn)<2){X.strokeStyle=t.wf?'rgba(235,245,255,.7)':'rgba(10,6,4,.4)';X.lineWidth=t.wf?3:2.5;X.beginPath();X.moveTo(A[0],ya-1);X.lineTo(B[0],yb-1);X.stroke()}}
   X.globalAlpha=1}};

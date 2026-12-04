@@ -23,5 +23,19 @@ rep("Plaine.upd(dt);Joueur.upd(dt);","Plaine.upd(dt);Joueur.upd(dt);if(LEVELS[Je
 rep(" Plaine.fxDraw();const r=Lum.fog(tf);"," if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt)Quete.drawFx();Plaine.fxDraw();const r=Lum.fog(tf);")
 rep("for(const o of Objets.list){const s=P(o.x,o.y);if(!vis(s[0],s[1]))continue;X.globalAlpha=","if(typeof Grotte!='undefined'){Grotte.glow(vis,LG);Quete.glow(vis,LG)}\n for(const o of Objets.list){const s=P(o.x,o.y);if(!vis(s[0],s[1]))continue;X.globalAlpha=")
 rep("if(Lum.pct()>=GOAL_PCT){","if(Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt){")
+# Grimoire > Pouvoirs : vignettes illustrées des compétences (image 2 de Mél)
+GR_DESC={'saut':["Grand saut : la caméra recule et on voit plus loin ; intouchable en l'air.","Big jump: the camera pulls back so you see further; untouchable in the air.","Gran salto: la cámara se aleja y ves más lejos; intocable en el aire."],
+ 'dash':["Fonce sur l'ennemi le plus proche (sinon tout droit), invincible pendant l'élan.","Rushes at the nearest enemy (or straight ahead), invincible during the rush.","Se lanza contra el enemigo más cercano (o recto), invencible durante el impulso."],
+ 'aplat':["S'aplatir dans l'herbe : bientôt disponible.","Flatten in the grass: coming soon.","Aplastarse en la hierba: próximamente."],
+ 'eclair':["Flash bleuté : révèle la carte visible et foudroie les ombres des environs.","Bluish flash: reveals the visible map and strikes nearby shadows.","Destello azulado: revela el mapa visible y fulmina las sombras cercanas."],
+ 'rayon':["Rayon doré : révèle tout ce qui est visible à l'écran.","Golden ray: reveals everything visible on screen.","Rayo dorado: revela todo lo visible en pantalla."],
+ 'prisme':["Jet multicolore qui traverse la carte et tue tout sur son chemin.","Rainbow beam that crosses the map and slays everything in its path.","Haz multicolor que cruza el mapa y mata todo a su paso."]}
+GR_IMG=json.loads(open('gr_img.json').read())
+grjs="const GR_IMG="+json.dumps({k:GR_IMG[k] for k in GR_DESC})+",GR_DESC="+json.dumps(GR_DESC,ensure_ascii=False)+";\nconst grSkills=()=>'<div class=\"gsk\">'+SKILLS.filter(x=>GR_IMG[x.k]).map(x=>'<div class=\"gsk-c\"><img src=\"'+GR_IMG[x.k]+'\" alt=\"'+tr(x.n)+'\"><p><i>'+G('Cristal du niveau '+x.lv,'Level '+x.lv+' crystal','Cristal del nivel '+x.lv)+'</i>'+G(...GR_DESC[x.k])+'</p></div>').join('')+'</div>';\n"
+rep(" pow(){return'<h3>'+tr('Pouvoirs')+'</h3>'"," pow(){return'<h3>'+tr('Pouvoirs')+'</h3>'+grSkills()")
+rep("Bag.pg={",grjs+"Bag.pg={")
+s=s.replace("</head>","<style>#bagp .gsk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0 10px}#bagp .gsk-c{background:linear-gradient(#1c1f3a,#12142a);border:2.5px solid #c8933a;border-radius:8px;box-shadow:0 0 0 2px #3a1d0c;overflow:hidden;color:#fff1cc}#bagp .gsk-c img{display:block;width:100%;height:auto;image-rendering:auto}#bagp .gsk-c p{color:#f3e3c0!important;font-style:normal;margin:0;padding:5px 7px 7px;font-size:12px;line-height:1.3}#bagp .gsk-c i{display:block;color:#ffd75e;font-style:normal;font-size:11px;margin-bottom:2px}</style></head>",1)
+rep("const skSvg=k=>'<svg viewBox=","const SK_IMG="+open('sk_img.json').read()+"; // icônes des boutons d'action dessinées par Mél (image 1)\nconst skSvg=k=>SK_IMG[k]?'<img class=\"skimg\" src=\"'+SK_IMG[k]+'\" alt=\"\" draggable=\"false\">':'<svg viewBox=")
+s=s.replace("</head>","<style>.ab:has(.skimg){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}.skimg{position:absolute;left:50%;top:50%;width:122%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%) scale(1.18);display:block;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}.cp-c .skimg{position:static;width:100%;transform:none}</style></head>",1)
 open('jeu.html','w',encoding='utf-8').write(s)
 print('ok',len(s))

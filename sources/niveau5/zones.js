@@ -176,8 +176,11 @@ const Grotte={gobs:null,
  drawBed(x,y){ // lit de paille sous un auvent, le petit malade couché (sprite gobelin couché), une couverture
   X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(x,y+2,30,11,0,0,7);X.fill();
   X.fillStyle='#5a3c22';X.fillRect(x-28,y-12,56,12);X.fillStyle='#c9b27a';X.fillRect(x-26,y-18,52,8);
-  const g=GOB.m;if(g&&g.im.complete){X.save();X.translate(x-6,y-16+Math.sin(T*1.6)*.6);X.rotate(-Math.PI/2);X.drawImage(g.im,-g.h*.18,-g.w*.2,g.h*.36,g.w*.4);X.restore()}
-  X.fillStyle='#7a3a3a';X.fillRect(x-8,y-22,32,10);X.fillStyle='#8e4a46';for(let k=0;k<4;k++)X.fillRect(x-6+k*8,y-22,4,10);
+  X.fillStyle='#e9dcc0';X.beginPath();X.ellipse(x-17,y-19,9,5,0,0,7);X.fill();X.strokeStyle='#9a8a68';X.lineWidth=1;X.stroke(); // oreiller
+  Quete.drawKogo(x+11,y-6+Math.sin(T*1.6)*.5,.72,'lie');
+  const bg=X.createLinearGradient(0,y-28,0,y-10);bg.addColorStop(0,'#a04a42');bg.addColorStop(1,'#6a2e2a'); // couverture bombée, qui respire
+  const br=Math.sin(T*1.6)*1.2;X.fillStyle=bg;X.beginPath();X.moveTo(x-14,y-9);X.quadraticCurveTo(x-8,y-28-br,x+8,y-25-br);X.quadraticCurveTo(x+24,y-24,x+26,y-9);X.closePath();X.fill();X.strokeStyle='#3e1a18';X.lineWidth=1.2;X.stroke();
+  X.strokeStyle='rgba(230,190,150,.5)';X.beginPath();for(let k=0;k<3;k++){X.moveTo(x-4+k*9,y-24-br+k);X.lineTo(x-2+k*9,y-13)}X.stroke();
   X.fillStyle='#eee';X.font='10px serif';const z=(T*.7)%1;X.globalAlpha=1-z;X.fillText('z',x-20+z*6,y-30-z*14);X.globalAlpha=1},
  drawPick(x,y){X.strokeStyle='#6a4a2a';X.lineWidth=3;X.beginPath();X.moveTo(x-4,y);X.lineTo(x+6,y-30);X.stroke();X.strokeStyle='#9a9aa6';X.lineWidth=4;X.beginPath();X.moveTo(x-6,y-26);X.quadraticCurveTo(x+6,y-36,x+18,y-28);X.stroke()},
  drawBall(x,y){if(Quete.s.ball)return; // socle de pierre, boule orangée à quatre étoiles rouges, lueur
@@ -216,7 +219,7 @@ const Grotte={gobs:null,
   def('f','La forgeronne',["Le fer de la montagne chante sous le marteau.","Pour grimper là-haut, il te faudra plus que tes petites jambes."],[[door(H.forge),2.5,'work'],[[H.forge.i+2.6,H.forge.j+1],4,'work']]);
   def('m','Un mineur',["Le mur au bout de la galerie ouest sonne creux. Moi, je n'y touche pas.","On ne creuse plus de ce côté depuis l'éboulement."],[[[40,23.2],4,'work'],[door(H.mine),2,'idle']],'m1');
   def('m','Un mineur',["Encore un panier et je m'assois.","Les rails, je les suis cent fois par jour."],[[door(H.mine),2,'idle'],[[33,21.5],2,'look'],[[40.5,23.8],3,'work']],'m2');
-  def('m','Le gardien',()=>Quete.guardSay(),[[[H.sick.i+3.8,H.sick.j+2.8],6,'idle'],[[H.sick.i+4.6,H.sick.j+.6],3,'look']]);
+  def('m','Le gardien',()=>Quete.guardSay(),[[[H.sick.i+5,H.sick.j+3.4],6,'idle'],[[H.sick.i+5.4,H.sick.j+.4],3,'look']]);
   this.gobs=[];
   for(const d of G){let n=0;const r0=d.route[0][0];const o={t:d.t,i:r0[0]-.5,j:r0[1]-.5,h:0,d:r0[0]+r0[1],txt:-1,read:0,id:d.id,carry:0,talk:()=>['n',d.name+' : '+(typeof d.say=='function'?d.say():d.say[n++%d.say.length])],
     route:d.route,wp:0,path:[],wait:d.route[0][1]*R(),act:d.route[0][2],fl:R()<.5,ph:R()*6,mv:0};

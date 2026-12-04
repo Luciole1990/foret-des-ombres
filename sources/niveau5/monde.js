@@ -152,6 +152,13 @@ const Monde={
    d[k]=18+10*(1-deep)+n*8;d[k+1]=46+22*(1-deep)+n*10;d[k+2]=84+30*(1-deep)+n*12;
    if(wv>.93&&n>.6){d[k]=120;d[k+1]=165;d[k+2]=210}}
   c.putImageData(im,0,0);
+  // cailloux au pied des parois, touffes d'herbe au bord du haut : le sol n'est plus nu le long des falaises
+  const iso=(x,y)=>[(x-y)*32+OX,(x+y)*16],rs=seeded(77);
+  for(const t of Relief.tiles){if(!t.steep||this.riv[t.i][t.j])continue;for(const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]]){const x=t.i+a,y=t.j+b;if(x<1||y<1||x>=N-1||y>=N-1||Relief.cliff[x*N+y]||this.riv[x][y])continue;
+    const low=this.tH(x,y)<t.mn+4,ex=t.i+.5+a*.62,ey=t.j+.5+b*.62;
+    for(let k=0;k<(low?3:4);k++){const px=ex+(rs()-.5)*(b?.9:.35)+a*rs()*.35,py=ey+(rs()-.5)*(a?.9:.35)+b*rs()*.35,[sx,sy]=iso(px,py);
+     if(low){const r=1.5+rs()*3;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(sx+1,sy+1,r*1.3,r*.8,0,0,7);c.fill();c.fillStyle=rs()<.5?'#6e6660':'#857c72';c.beginPath();c.ellipse(sx,sy,r*1.3,r*.8,0,0,7);c.fill();c.fillStyle='rgba(220,210,195,.35)';c.fillRect(sx-r*.6,sy-r*.5,r*.8,1)}
+     else{c.strokeStyle=rs()<.5?'#4b6a45':'#6b8a58';c.lineWidth=1.3;for(let n=0;n<4;n++){c.beginPath();c.moveTo(sx+n*1.5-2,sy);c.lineTo(sx+n*1.5-2+(rs()-.5)*3,sy-3-rs()*4);c.stroke()}}}}}
   for(const cv of [this.cave,this.caveB])if(cv){const {a,b,r}=cv,iso=(x,y)=>[(x-y)*32+OX,(x+y)*16],A=[r[0]+.5-a*.4,r[1]+.5-b*.4],B=[r[0]+.5+a*3.5,r[1]+.5+b*3.5];c.lineCap='round';
    c.strokeStyle='#2a1c12';c.lineWidth=4;for(let t=0;t<=1;t+=.08){const x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t;c.beginPath();c.moveTo(...iso(x-b*.4,y-a*.4));c.lineTo(...iso(x+b*.4,y+a*.4));c.stroke()}
    c.strokeStyle='#8a8796';c.lineWidth=2;for(const s of [-.27,.27]){c.beginPath();c.moveTo(...iso(A[0]+b*s,A[1]+a*s));c.lineTo(...iso(B[0]+b*s,B[1]+a*s));c.stroke()}}
