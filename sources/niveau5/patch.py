@@ -1,0 +1,27 @@
+import re,sys
+s=open('/home/claude/orig.html',encoding='utf-8').read()
+def rep(old,new,cnt=1):
+    global s
+    assert s.count(old)>=1,('missing',old[:60])
+    if cnt==1: assert s.count(old)==1,('multiple',old[:60],s.count(old))
+    s=s.replace(old,new)
+rep("const P=(x,y,z=0)=>[(x-y)*32+OX,(x+y)*16-z];","let HM=null,HM_ON=0; // relief (voir Relief) : hauteur du terrain ajoutée à la projection\nconst P=(x,y,z=0)=>[(x-y)*32+OX,(x+y)*16-z-(HM_ON?hAt(x,y):0)];")
+import json
+gs=json.load(open('gob.json'));mont='const DESSIN='+json.dumps(json.load(open('regions.json')))+';\n'+open('relief.js',encoding='utf-8').read()+open('monde.js',encoding='utf-8').read()
+rep("/* ===== SPRITES (décor) :",mont+"\n/* ===== SPRITES (décor) :")
+rep("/* ===== OBJETS EN PIXEL ART : épée et couronne","const GOB_SRC="+json.dumps(gs)+";\n"+open('gobelins.js',encoding='utf-8').read()+'\n'+open('zones.js',encoding='utf-8').read()+'\n'+open('quete.js',encoding='utf-8').read()+"\n/* ===== OBJETS EN PIXEL ART : épée et couronne")
+rep(" build(map){\n  const vr=seeded"," build(map){const _ho=HM_ON;HM_ON=0;try{return this._build(map)}finally{HM_ON=_ho}},\n _build(map){\n  const vr=seeded")
+rep("gen(){const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=","gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;if(LEVELS[Jeu.lvl].mt){Zone.start(this);return}const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=")
+rep("name:\"La grotte\",seed:152,n:44,lieux:12,ombres:14","name:\"Cîmterremïne\",seed:152,n:60,mt:1,lieux:6,ombres:6")
+rep("Joueur.reset();Life.reset();Sage.reset();Objets.gen()","Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}Life.reset();Sage.reset();Objets.gen()")
+rep("X.setTransform(...tf);X.imageSmoothingEnabled=false;X.drawImage(Carte.ground,0,0);X.imageSmoothingEnabled=true;","X.setTransform(...tf);X.imageSmoothingEnabled=false;X.drawImage(Carte.ground,0,0);X.imageSmoothingEnabled=true;")
+rep(" for(const o of Plaine.ents(vis))L.push(o);\n"," for(const o of Plaine.ents(vis))L.push(o);\n if(HM_ON)for(const t of Relief.tiles){const s=P(t.i+.5,t.j+.5);if(Math.abs(s[0]-cs[0])<vw+40&&s[1]>cs[1]-vh-80&&s[1]<cs[1]+vh+80){t.s=s;t.rl=1;t.d=t.i+t.j+.01;L.push(t)}}\n")
+rep("for(const o of L){const [x,y]=o.s;\n  if(o.pl){","for(const o of L){const [x,y]=o.s;\n  if(o.rl){Relief.drawTile(o);continue}if(o.pl){")
+rep("const t=SIGN_TXT[Jeu.lvl][o.txt];$('sagech').innerHTML='';$('sagetx').textContent=(t[0]=='h'?'💡 ':'📜 ')+tr(t[1]);","const t=o.talk?o.talk(o):SIGN_TXT[Jeu.lvl][o.txt];$('sagech').innerHTML='';$('sagetx').textContent=(t[0]=='h'?'💡 ':t[0]=='n'?'💬 ':'📜 ')+tr(t[1]);")
+rep("Panneaux.gen();rng=Math.random;Ennemis.gen()","Panneaux.gen();if(L.mt)Zone.afterNew();rng=Math.random;Ennemis.gen()")
+rep("Plaine.upd(dt);Joueur.upd(dt);","Plaine.upd(dt);Joueur.upd(dt);if(LEVELS[Jeu.lvl].mt)Zone.upd(dt);")
+rep(" Plaine.fxDraw();const r=Lum.fog(tf);"," if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt)Quete.drawFx();Plaine.fxDraw();const r=Lum.fog(tf);")
+rep("for(const o of Objets.list){const s=P(o.x,o.y);if(!vis(s[0],s[1]))continue;X.globalAlpha=","if(typeof Grotte!='undefined'){Grotte.glow(vis,LG);Quete.glow(vis,LG)}\n for(const o of Objets.list){const s=P(o.x,o.y);if(!vis(s[0],s[1]))continue;X.globalAlpha=")
+rep("if(Lum.pct()>=GOAL_PCT){","if(Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt){")
+open('jeu.html','w',encoding='utf-8').write(s)
+print('ok',len(s))
