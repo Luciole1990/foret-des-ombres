@@ -5,7 +5,7 @@
 const COL_H=170,COL_R=46,COL_PLATEAU=3.6,COL_SWING=9.5,COL_BENDS=3.5; // hauteur du sommet (px), rayon de la colline, rayon du replat, amplitude latérale des lacets (cases) et nombre de demi-lacets
 // une même colline pour deux niveaux : sum = sommet, a → b = route (a = départ du joueur), drop = arrivée en nuage
 const COL_CFG={5:{sum:[10.5,10.5],a:[10.5,10.5],b:[38.5,38.5],drop:1},3:{sum:[33.5,33.5],a:[8.5,8.5],b:[33.5,33.5],drop:0}};
-const COL_DROP_T=1.6,COL_DROP_H=96,COL_LEAVE_T=3.4;              // arrivée : chute depuis le nuage (s), hauteur de chute (px), départ du nuage (s)
+const COL_DROP_T=1.6,COL_DROP_H=96,COL_LEAVE_T=5.6;              // arrivée : chute depuis le nuage (s), hauteur de chute (px), départ du nuage (s)
 const Colline={t:0,cfg:COL_CFG[5],
  vn(x,y,s){const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,m=k=>k*k*(3-2*k);return(hash2(a,b,s)*(1-m(u))+hash2(a+1,b,s)*m(u))*(1-m(v))+(hash2(a,b+1,s)*(1-m(u))+hash2(a+1,b+1,s)*m(u))*m(v)},
  // relief : cône doux + ondulations larges, sommet aplati ; la pente reste sous RELIEF_STEEP (aucune paroi)
@@ -57,5 +57,6 @@ const Colline={t:0,cfg:COL_CFG[5],
   if(u<0){c.x=this.cfg.sum[0]+.5;c.alt=COL_DROP_H*(1-Math.min(1,this.t/.8)*.2)+Math.sin(T*2)*2}
   else{const sp=u*u*10+1.5;c.x+=sp*dt;c.y-=sp*dt;c.alt+=dt*(10+u*30)}
   if(this.t>.2&&!this.said){this.said=1;Quete.say("Le petit gobelin : Voilà, tout en haut. Bonne descente, Lucifer !",[])}
+  if(this.t>COL_LEAVE_T-1.2&&this.said==1){this.said=2;Quete.say("Le petit gobelin : Je dois partir, j'ai les boules de cristal à rassembler. Salut !",[])}
   this.place()},
  heroH(){if(!this.cl)return 0;const k=Math.max(0,1-this.t/COL_DROP_T);return COL_DROP_H*k*k}};

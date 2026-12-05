@@ -2,10 +2,10 @@
    Hauts des montagnes, sol normal, grottes. La carte du dessus est faite de poches isolées par des parois : aucune ne communique avec une autre
    par la surface. On passe de l'une à l'autre en entrant dans une grotte (une carte à part, avec plusieurs sorties numérotées, dont une seule est la bonne).
    Chaîne : A (départ, sommet) → grotte 1 → C (centre) → grotte 2 → B (montagne sud-ouest) → grotte 3 → D (plateau nord-est, cercle de pierres) → grotte 4 → E (centre-droit).
-   Sorties 1 à 7 : 1 C, 2 impasse N1, 3 impasse N2, 4 B, 5 impasse N3, 6 D (cercle de pierres), 7 E (deux rochers à briser avec la pioche, puis la sortie du niveau).
+   Sorties 1 à 7 : 1 C, 2 impasse N1, 3 impasse N2, 4 B, 5 impasse N3, 6 D (cercle de pierres), 7 E (deux rochers à briser avec la pioche, puis le puits sans fond : voir Puits).
    Coordonnées : cases (i, j) cartésiennes de la carte ; les formes d'ET_OPS et les cibles d'ET_LINKS sont écrites (x, y) = (j, i), comme sur la vue du dessus (i vers le bas, j vers la droite) ; le relief HM est en pixels, une marche = ET_LV (= MT_STEP). Les parois sont dessinées par Relief (tuiles pentues). */
-const ET_LV=40,ET_CN=34,ET_GAP=3,ET_ROCK_R=1.5,ET_WIN_R=1.2;  // hauteur d'une marche (px) ; taille des grottes (cases) ; écart min. entre deux éléments sur une paroi ; portée de la pioche ; portée de la sortie
-const ET_GOAL=[24.0,43.5];                                      // la sortie du niveau (i, j), derrière les deux rochers
+const ET_LV=40,ET_CN=34,ET_GAP=3,ET_ROCK_R=1.5;  // hauteur d'une marche (px) ; taille des grottes (cases) ; écart min. entre deux éléments sur une paroi ; portée de la pioche
+const ET_GOAL=[24.0,43.5];                                      // le puits sans fond (i, j), derrière les deux rochers
 // formes peintes dans l'ordre : ['d', cx, cy, rayon, hauteur px, région] disque ; ['r', i0, j0, i1, j1, hauteur, région] rectangle (inclus)
 const ET_OPS=[
  ['d',10.5,10.5,12,40,'A'],['d',10.5,10.5,8.6,80,'A'],['d',10.5,10.5,5,120,'A'],                      // montagne du nord-ouest : pied, replat, sommet
@@ -64,7 +64,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   // les deux rochers à briser, à l'entrée du couloir est, et la sortie du niveau derrière
   for(const i of [23,24]){const o=add('brock',i,41,1,{hp:1,cr:0,big:1,talk:()=>this.rockTalk(o),bd:(x,y)=>Interieur.drawRock(x,y,o)});this.rocks.push(o);o.txt=-1;o.read=0;pm[i][41]=1}
   for(let j=41;j<=43;j++)for(const i of [23,24])pm[i][j]=1;
-  add('goal',23,43,0,{d:23+43+1.4,bd:(x,y)=>this.drawGoal(x,y)});
+  this.well=add('goal',23,43,0,{d:23+43+1.4,btn:'🪣 Puits',txt:-1,read:0,act:()=>Puits.ask(),bd:()=>Puits.drawWell()});for(const i of [23,24])g[i][43]=1;
   const flood=(starts)=>{const s=Array.from({length:N},()=>Array(N).fill(0)),q=starts.map(([a,b])=>[Math.floor(a),Math.floor(b)]);for(const [a,b] of q)s[a][b]=1;
    while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!s[x][y]){s[x][y]=1;q.push([x,y])}}}return s};
   const seeds=[[10.5,10.5],...this.links.map(l=>l.f.back)],seen0=flood(seeds);
@@ -92,6 +92,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   // pas de chemin de terre dessiné : la poche entière sert de sol ; les panneaux disent le principe du niveau
   this.signs=[];const sg=this.links.find(l=>l.id=='A').f;{const i=sg.r[0]+sg.b*2-sg.a*0,j=sg.r[1]+sg.a*2;
    if(!g[i][j]&&rid[i][j]=='A'&&!Relief.cliff[i*N+j]){const o=add('sign',i,j,1,{kind:1,txt:-1,read:0,talk:()=>['h',ET_SIGN]});this.signs.push(o)}}
+  {const c=[[25,40],[22,40],[25,39],[22,39],[26,40]].find(([i,j])=>!g[i][j]&&!Relief.cliff[i*N+j]&&rid[i][j]=='E');if(c)this.signs.push(add('sign',c[0],c[1],1,{kind:1,txt:-1,read:0,talk:()=>['h',PUITS_SIGN]}))}
   Colline.spawn=S0;Colline.cfg=COL_CFG[Jeu.lvl]},
  link(id){return this.links.find(l=>l.id==id)},
  afterNew(){for(const o of [...this.rocks,...this.signs])Panneaux.list.push(o)},
@@ -99,20 +100,16 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
  plaque(f,n){const {i,j,a,hu,hl}=f,sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],A=a?sc(i+1,j,hl):sc(i,j+1,hl),B=sc(i+1,j+1,hl),hh=Math.min(46,(hu-hl)*.9),x=(A[0]+B[0])/2,y=(A[1]+B[1])/2-hh-17;
   X.fillStyle='#2b1d12';X.fillRect(x-11,y-9,22,17);X.strokeStyle=n?'#e6c46a':'#9a8a70';X.lineWidth=1.5;X.strokeRect(x-11,y-9,22,17);
   X.fillStyle=n?'#ffd36a':'#cfc2a4';X.font='bold 13px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(n?String(n):'↓',x,y);X.textAlign='start';X.textBaseline='alphabetic'},
- drawGoal(x,y){const f=.7+.3*Math.sin(T*3),g=X.createRadialGradient(x,y-6,2,x,y-6,46);const lit=this.rocks.every(o=>o.hp<=0);
-  g.addColorStop(0,'rgba(255,240,170,'+(lit?.65:.18)*f+')');g.addColorStop(1,'rgba(255,200,90,0)');X.fillStyle=g;X.fillRect(x-48,y-52,96,92);
-  X.fillStyle='#d7c58a';X.fillRect(x-4,y-44,8,48);X.fillRect(x-14,y-44,28,5);X.fillStyle='#fff5c0';X.beginPath();X.arc(x,y-24,7,0,7);X.fill()},
  rockTalk(o){const s=Quete.s;if(o.hp<=0)return['n',"Le rocher est en miettes."];
   if(!s.pick)return['n',"Un gros rocher. Il faudrait une pioche."];
   s.digT=DIG_T;s.swT=0;this.digAt=[o.i+.5,o.j+.5];this.digging=o;return['n',"Tu frappes la roche avec la pioche…"]},
  rockDone(){const o=this.digging;if(!o)return;o.hp=0;Carte.g[o.i][o.j]=0;Snd.sfx('kill');Weather.quake=1;Quete.burst(o.i+.5,o.j+.5,'#8a8090',16,1);this.digging=null;
-  if(this.rocks.every(r=>r.hp<=0)){Quete.s.ph='etend';this.et=0;this.eFrom=[Joueur.x,Joueur.y];this.eSaid=0}},
- // scène de fin : Lucifer saute de joie, parle, marche jusqu'à la sortie (commandes rendues inutiles le temps de la scène), puis victoire
- endCine(dt){const j=Joueur,t=this.et+=dt,[gx,gy]=ET_GOAL,k=Math.max(0,Math.min(1,(t-2.4)/2.6)),e=k*k*(3-2*k);
-  if(t>.7&&!this.eSaid){this.eSaid=1;Quete.say("Lucifer : Deux cailloux de moins… et de la lumière au bout du tunnel !",[]);Snd.sfx('pick')}
+  if(this.rocks.every(r=>r.hp<=0)){Quete.s.ph='etend';this.et=0;this.eSaid=0}},
+ // les deux rochers tombent : Lucifer saute de joie, puis le puits répond au bouton (Puits)
+ endCine(dt){const j=Joueur,t=this.et+=dt;
+  if(t>.7&&!this.eSaid){this.eSaid=1;Quete.say("Lucifer : Deux cailloux de moins… Et là, au bout, un vieux puits.",[]);Snd.sfx('pick')}
   if(t>.7&&t<2.2&&Skills.jt<=0){Skills.jt=JUMP_T*.6;Quete.burst(j.x,j.y,'#fff0a0',10,1)}
-  if(t>2.4){j.x=this.eFrom[0]+(gx-this.eFrom[0])*e;j.y=this.eFrom[1]+(gy-this.eFrom[1])*e}
-  if(t>5.4){Quete.hideUi();Quete.s.ph='done';Jeu.win()}},
+  if(t>2.4){Quete.s.ph='off';if(!Panneaux.list.includes(this.well))Panneaux.list.push(this.well)}},
  // ---------- grottes ----------
  title(to){return to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(ET_CAVES[to].name)},
  arrive(to,via){const l=this.link(via);return to=='haut'?l.f.back:this.caves[to].open[via].arr},
@@ -187,6 +184,5 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   const tz=Z.cur=='haut'?1-ZONE_ALT_ZOOM*Math.min(1,hAt(Joueur.x,Joueur.y)/192):1;Z.zm+=(tz-Z.zm)*Math.min(1,dt*1.5);
   if(Z.busy||Z.cool>0||Quete.locked()||Jeu.won)return;
   const j=Joueur,near=(p,r)=>Math.hypot(j.x-p[0],j.y-p[1])<r;
-  if(Z.cur=='haut'){for(const l of this.links)if(near(l.f.trig,.8)){Z.go(l.cave,l.id);return}
-   if(this.rocks.every(o=>o.hp<=0)&&Quete.s.ph!='etend'&&near(ET_GOAL,ET_WIN_R))Jeu.win()}
+  if(Z.cur=='haut'){for(const l of this.links)if(near(l.f.trig,.8)){Z.go(l.cave,l.id);return}}
   else{const cv=this.caves[Z.cur];if(cv)for(const id in cv.open)if(near(cv.open[id].pos,.9)){Z.go('haut',id);return}}}};

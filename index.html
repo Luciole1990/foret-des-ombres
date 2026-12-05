@@ -637,7 +637,12 @@ const Relief={tiles:[],byKey:null,
    for(let k=0;k<22;k++){let x=rn()*S,y=rn()*S;q.strokeStyle='rgba(30,22,20,.55)';q.lineWidth=1;q.beginPath();q.moveTo(x,y);for(let n=0;n<4;n++){x+=(rn()-.5)*6;y+=2+rn()*7;q.lineTo(x,y)}q.stroke();q.strokeStyle='rgba(200,180,150,.25)';q.beginPath();q.moveTo(x+1,y);q.lineTo(x+1,y-6);q.stroke()}
    for(let k=0;k<12;k++){const x=rn()*S,y=rn()*S,w=6+rn()*10,h=4+rn()*6;q.fillStyle='rgba(40,30,26,.35)';q.fillRect(x,y+h-1,w,1.5);q.fillStyle='rgba(190,170,140,.22)';q.fillRect(x,y,w,1)}
    return this.pats[style]=X.createPattern(c,'repeat')}
-  const base=style=='bas'?[86,74,82]:style=='eau'?[46,92,150]:[122,100,82];const col=(k,a=1)=>'rgba('+base.map(v=>Math.max(0,Math.min(255,v*k|0))).join(',')+','+a+')';
+  if(style=='brique'){ // château : pierres de taille en rangs décalés, joints sombres, arête claire en haut, ombre en bas, un peu de mousse
+    q.fillStyle='#22212a';q.fillRect(0,0,S,S);const BH=11;for(let r=0;r<S/BH;r++){let x=-(r%2)*15;while(x<S){const w=22+rn()*12|0,k=.8+rn()*.35,b=[90,92,110].map(v=>Math.min(255,v*k|0));
+     for(const ox of [-S,0,S]){const xx=x+ox+1;q.fillStyle='rgb('+b.join(',')+')';q.fillRect(xx,r*BH+1,w-2,BH-2);q.fillStyle='rgba(225,228,245,.22)';q.fillRect(xx,r*BH+1,w-2,1);q.fillStyle='rgba(8,8,18,.4)';q.fillRect(xx,r*BH+BH-2,w-2,1)}
+     if(rn()<.08){q.fillStyle='rgba(60,100,55,.5)';q.fillRect(x+3,r*BH+BH-4,6+rn()*8,3)}x+=w}}
+    return this.pats[style]=X.createPattern(c,'repeat')}
+   const base=style=='bas'?[86,74,82]:style=='eau'?[46,92,150]:[122,100,82];const col=(k,a=1)=>'rgba('+base.map(v=>Math.max(0,Math.min(255,v*k|0))).join(',')+','+a+')';
   q.fillStyle=col(1);q.fillRect(0,0,S,S);
   if(style=='bas'){ // grotte : roche en blocs arrondis, arêtes claires en haut à gauche, creux sombres, veines minérales
    for(let k=0;k<70;k++){const x=rn()*S,y=rn()*S,r=5+rn()*13,e=.6+rn()*.5,sh=.7+rn()*.5;
@@ -2095,7 +2100,7 @@ const Metiers={ui:null,
 const COL_H=170,COL_R=46,COL_PLATEAU=3.6,COL_SWING=9.5,COL_BENDS=3.5; // hauteur du sommet (px), rayon de la colline, rayon du replat, amplitude latérale des lacets (cases) et nombre de demi-lacets
 // une même colline pour deux niveaux : sum = sommet, a → b = route (a = départ du joueur), drop = arrivée en nuage
 const COL_CFG={5:{sum:[10.5,10.5],a:[10.5,10.5],b:[38.5,38.5],drop:1},3:{sum:[33.5,33.5],a:[8.5,8.5],b:[33.5,33.5],drop:0}};
-const COL_DROP_T=1.6,COL_DROP_H=96,COL_LEAVE_T=3.4;              // arrivée : chute depuis le nuage (s), hauteur de chute (px), départ du nuage (s)
+const COL_DROP_T=1.6,COL_DROP_H=96,COL_LEAVE_T=5.6;              // arrivée : chute depuis le nuage (s), hauteur de chute (px), départ du nuage (s)
 const Colline={t:0,cfg:COL_CFG[5],
  vn(x,y,s){const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,m=k=>k*k*(3-2*k);return(hash2(a,b,s)*(1-m(u))+hash2(a+1,b,s)*m(u))*(1-m(v))+(hash2(a,b+1,s)*(1-m(u))+hash2(a+1,b+1,s)*m(u))*m(v)},
  // relief : cône doux + ondulations larges, sommet aplati ; la pente reste sous RELIEF_STEEP (aucune paroi)
@@ -2147,16 +2152,17 @@ const Colline={t:0,cfg:COL_CFG[5],
   if(u<0){c.x=this.cfg.sum[0]+.5;c.alt=COL_DROP_H*(1-Math.min(1,this.t/.8)*.2)+Math.sin(T*2)*2}
   else{const sp=u*u*10+1.5;c.x+=sp*dt;c.y-=sp*dt;c.alt+=dt*(10+u*30)}
   if(this.t>.2&&!this.said){this.said=1;Quete.say("Le petit gobelin : Voilà, tout en haut. Bonne descente, Lucifer !",[])}
+  if(this.t>COL_LEAVE_T-1.2&&this.said==1){this.said=2;Quete.say("Le petit gobelin : Je dois partir, j'ai les boules de cristal à rassembler. Salut !",[])}
   this.place()},
  heroH(){if(!this.cl)return 0;const k=Math.max(0,1-this.t/COL_DROP_T);return COL_DROP_H*k*k}};
 /* ===== NIVEAU 6 : LA COLLINE DE LA TOUR — TROIS ÉTAGES =====
    Hauts des montagnes, sol normal, grottes. La carte du dessus est faite de poches isolées par des parois : aucune ne communique avec une autre
    par la surface. On passe de l'une à l'autre en entrant dans une grotte (une carte à part, avec plusieurs sorties numérotées, dont une seule est la bonne).
    Chaîne : A (départ, sommet) → grotte 1 → C (centre) → grotte 2 → B (montagne sud-ouest) → grotte 3 → D (plateau nord-est, cercle de pierres) → grotte 4 → E (centre-droit).
-   Sorties 1 à 7 : 1 C, 2 impasse N1, 3 impasse N2, 4 B, 5 impasse N3, 6 D (cercle de pierres), 7 E (deux rochers à briser avec la pioche, puis la sortie du niveau).
+   Sorties 1 à 7 : 1 C, 2 impasse N1, 3 impasse N2, 4 B, 5 impasse N3, 6 D (cercle de pierres), 7 E (deux rochers à briser avec la pioche, puis le puits sans fond : voir Puits).
    Coordonnées : cases (i, j) cartésiennes de la carte ; les formes d'ET_OPS et les cibles d'ET_LINKS sont écrites (x, y) = (j, i), comme sur la vue du dessus (i vers le bas, j vers la droite) ; le relief HM est en pixels, une marche = ET_LV (= MT_STEP). Les parois sont dessinées par Relief (tuiles pentues). */
-const ET_LV=40,ET_CN=34,ET_GAP=3,ET_ROCK_R=1.5,ET_WIN_R=1.2;  // hauteur d'une marche (px) ; taille des grottes (cases) ; écart min. entre deux éléments sur une paroi ; portée de la pioche ; portée de la sortie
-const ET_GOAL=[24.0,43.5];                                      // la sortie du niveau (i, j), derrière les deux rochers
+const ET_LV=40,ET_CN=34,ET_GAP=3,ET_ROCK_R=1.5;  // hauteur d'une marche (px) ; taille des grottes (cases) ; écart min. entre deux éléments sur une paroi ; portée de la pioche
+const ET_GOAL=[24.0,43.5];                                      // le puits sans fond (i, j), derrière les deux rochers
 // formes peintes dans l'ordre : ['d', cx, cy, rayon, hauteur px, région] disque ; ['r', i0, j0, i1, j1, hauteur, région] rectangle (inclus)
 const ET_OPS=[
  ['d',10.5,10.5,12,40,'A'],['d',10.5,10.5,8.6,80,'A'],['d',10.5,10.5,5,120,'A'],                      // montagne du nord-ouest : pied, replat, sommet
@@ -2215,7 +2221,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   // les deux rochers à briser, à l'entrée du couloir est, et la sortie du niveau derrière
   for(const i of [23,24]){const o=add('brock',i,41,1,{hp:1,cr:0,big:1,talk:()=>this.rockTalk(o),bd:(x,y)=>Interieur.drawRock(x,y,o)});this.rocks.push(o);o.txt=-1;o.read=0;pm[i][41]=1}
   for(let j=41;j<=43;j++)for(const i of [23,24])pm[i][j]=1;
-  add('goal',23,43,0,{d:23+43+1.4,bd:(x,y)=>this.drawGoal(x,y)});
+  this.well=add('goal',23,43,0,{d:23+43+1.4,btn:'🪣 Puits',txt:-1,read:0,act:()=>Puits.ask(),bd:()=>Puits.drawWell()});for(const i of [23,24])g[i][43]=1;
   const flood=(starts)=>{const s=Array.from({length:N},()=>Array(N).fill(0)),q=starts.map(([a,b])=>[Math.floor(a),Math.floor(b)]);for(const [a,b] of q)s[a][b]=1;
    while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!s[x][y]){s[x][y]=1;q.push([x,y])}}}return s};
   const seeds=[[10.5,10.5],...this.links.map(l=>l.f.back)],seen0=flood(seeds);
@@ -2243,6 +2249,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   // pas de chemin de terre dessiné : la poche entière sert de sol ; les panneaux disent le principe du niveau
   this.signs=[];const sg=this.links.find(l=>l.id=='A').f;{const i=sg.r[0]+sg.b*2-sg.a*0,j=sg.r[1]+sg.a*2;
    if(!g[i][j]&&rid[i][j]=='A'&&!Relief.cliff[i*N+j]){const o=add('sign',i,j,1,{kind:1,txt:-1,read:0,talk:()=>['h',ET_SIGN]});this.signs.push(o)}}
+  {const c=[[25,40],[22,40],[25,39],[22,39],[26,40]].find(([i,j])=>!g[i][j]&&!Relief.cliff[i*N+j]&&rid[i][j]=='E');if(c)this.signs.push(add('sign',c[0],c[1],1,{kind:1,txt:-1,read:0,talk:()=>['h',PUITS_SIGN]}))}
   Colline.spawn=S0;Colline.cfg=COL_CFG[Jeu.lvl]},
  link(id){return this.links.find(l=>l.id==id)},
  afterNew(){for(const o of [...this.rocks,...this.signs])Panneaux.list.push(o)},
@@ -2250,20 +2257,16 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
  plaque(f,n){const {i,j,a,hu,hl}=f,sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],A=a?sc(i+1,j,hl):sc(i,j+1,hl),B=sc(i+1,j+1,hl),hh=Math.min(46,(hu-hl)*.9),x=(A[0]+B[0])/2,y=(A[1]+B[1])/2-hh-17;
   X.fillStyle='#2b1d12';X.fillRect(x-11,y-9,22,17);X.strokeStyle=n?'#e6c46a':'#9a8a70';X.lineWidth=1.5;X.strokeRect(x-11,y-9,22,17);
   X.fillStyle=n?'#ffd36a':'#cfc2a4';X.font='bold 13px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(n?String(n):'↓',x,y);X.textAlign='start';X.textBaseline='alphabetic'},
- drawGoal(x,y){const f=.7+.3*Math.sin(T*3),g=X.createRadialGradient(x,y-6,2,x,y-6,46);const lit=this.rocks.every(o=>o.hp<=0);
-  g.addColorStop(0,'rgba(255,240,170,'+(lit?.65:.18)*f+')');g.addColorStop(1,'rgba(255,200,90,0)');X.fillStyle=g;X.fillRect(x-48,y-52,96,92);
-  X.fillStyle='#d7c58a';X.fillRect(x-4,y-44,8,48);X.fillRect(x-14,y-44,28,5);X.fillStyle='#fff5c0';X.beginPath();X.arc(x,y-24,7,0,7);X.fill()},
  rockTalk(o){const s=Quete.s;if(o.hp<=0)return['n',"Le rocher est en miettes."];
   if(!s.pick)return['n',"Un gros rocher. Il faudrait une pioche."];
   s.digT=DIG_T;s.swT=0;this.digAt=[o.i+.5,o.j+.5];this.digging=o;return['n',"Tu frappes la roche avec la pioche…"]},
  rockDone(){const o=this.digging;if(!o)return;o.hp=0;Carte.g[o.i][o.j]=0;Snd.sfx('kill');Weather.quake=1;Quete.burst(o.i+.5,o.j+.5,'#8a8090',16,1);this.digging=null;
-  if(this.rocks.every(r=>r.hp<=0)){Quete.s.ph='etend';this.et=0;this.eFrom=[Joueur.x,Joueur.y];this.eSaid=0}},
- // scène de fin : Lucifer saute de joie, parle, marche jusqu'à la sortie (commandes rendues inutiles le temps de la scène), puis victoire
- endCine(dt){const j=Joueur,t=this.et+=dt,[gx,gy]=ET_GOAL,k=Math.max(0,Math.min(1,(t-2.4)/2.6)),e=k*k*(3-2*k);
-  if(t>.7&&!this.eSaid){this.eSaid=1;Quete.say("Lucifer : Deux cailloux de moins… et de la lumière au bout du tunnel !",[]);Snd.sfx('pick')}
+  if(this.rocks.every(r=>r.hp<=0)){Quete.s.ph='etend';this.et=0;this.eSaid=0}},
+ // les deux rochers tombent : Lucifer saute de joie, puis le puits répond au bouton (Puits)
+ endCine(dt){const j=Joueur,t=this.et+=dt;
+  if(t>.7&&!this.eSaid){this.eSaid=1;Quete.say("Lucifer : Deux cailloux de moins… Et là, au bout, un vieux puits.",[]);Snd.sfx('pick')}
   if(t>.7&&t<2.2&&Skills.jt<=0){Skills.jt=JUMP_T*.6;Quete.burst(j.x,j.y,'#fff0a0',10,1)}
-  if(t>2.4){j.x=this.eFrom[0]+(gx-this.eFrom[0])*e;j.y=this.eFrom[1]+(gy-this.eFrom[1])*e}
-  if(t>5.4){Quete.hideUi();Quete.s.ph='done';Jeu.win()}},
+  if(t>2.4){Quete.s.ph='off';if(!Panneaux.list.includes(this.well))Panneaux.list.push(this.well)}},
  // ---------- grottes ----------
  title(to){return to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(ET_CAVES[to].name)},
  arrive(to,via){const l=this.link(via);return to=='haut'?l.f.back:this.caves[to].open[via].arr},
@@ -2338,13 +2341,12 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   const tz=Z.cur=='haut'?1-ZONE_ALT_ZOOM*Math.min(1,hAt(Joueur.x,Joueur.y)/192):1;Z.zm+=(tz-Z.zm)*Math.min(1,dt*1.5);
   if(Z.busy||Z.cool>0||Quete.locked()||Jeu.won)return;
   const j=Joueur,near=(p,r)=>Math.hypot(j.x-p[0],j.y-p[1])<r;
-  if(Z.cur=='haut'){for(const l of this.links)if(near(l.f.trig,.8)){Z.go(l.cave,l.id);return}
-   if(this.rocks.every(o=>o.hp<=0)&&Quete.s.ph!='etend'&&near(ET_GOAL,ET_WIN_R))Jeu.win()}
+  if(Z.cur=='haut'){for(const l of this.links)if(near(l.f.trig,.8)){Z.go(l.cave,l.id);return}}
   else{const cv=this.caves[Z.cur];if(cv)for(const id in cv.open)if(near(cv.open[id].pos,.9)){Z.go('haut',id);return}}}};
 const CLOUD_ALT=46,RIDE_GAP=1.9,RIDE_WALK=.9,RIDE_HESIT=2.7,RIDE_LAND=3.7,RIDE_ARC=44,RIDE_TALK=4.4; // scène du nuage : altitude du nuage, distance d'élan, chronologie (s) : marche, hésitation, saut, atterrissage, départ
 const Quete={s:{},fx:[],ui:null,
  reset(){this.nest=null;this.cl=null;this.gr=null;this.s={pick:0,dug:0,digT:0,ball:0,stick:0,gate:0,gateT:-1,top:0,ph:'off',t:0,crystal:0,climbT:0,warned:0};this.fx=[];this.birds=[];this.hideUi()},
- locked(){const p=this.s.ph;return this.s.digT>0||this.s.climbT>0||['fall','etend','intro','steal','shrug','silence','dance','quake','volcano','erupt','cloud','choice','ride'].includes(p)},
+ locked(){const p=this.s.ph;return this.s.digT>0||this.s.climbT>0||['well','drown','fall','etend','intro','steal','shrug','silence','dance','quake','volcano','erupt','cloud','choice','ride'].includes(p)},
  heroAlt(){return this.s.climbT>0?this.s.alt||0:0}, // hauteur du héros au-dessus du sol pendant l'escalade (px)
  msgOnce(k,t){if(this.s['m_'+k])return;this.s['m_'+k]=1;Jeu.msg(t)},
  // ----- dialogues -----
@@ -2376,7 +2378,8 @@ const Quete={s:{},fx:[],ui:null,
  // ----- cinématiques (la partie est figée : appelé à la place de la mise à jour normale) -----
  cine(dt){const s=this.s,j=Joueur;this.tickFx(dt);
   if(s.ph=='etend'&&Etages.on){Etages.endCine(dt);return}
-  if(s.ph=='fall'&&Bosquet.on){Bosquet.fallCine(dt);return}
+  if((s.ph=='fall'||s.ph=='drown')&&Bosquet.on){Bosquet.cine(dt);return}
+  if(s.ph=='well'&&Etages.on){Puits.cine(dt);return}
   if(s.digT>0){s.digT-=dt;s.swT-=dt;if(s.swT<=0){s.swT=.42;Jeu.swing=SWING_T;Snd.sfx('sword');const [x,y]=Etages.on?Etages.digAt:[GR_CRACK_X+.5,j.y];this.burst(x,y,'#8a8090',6)}
    if(s.digT<=0){if(Etages.on)Etages.rockDone();else this.collapse()}return}
   if(s.climbT>0){const c=Monde.climb,t=CLIMB_T-(s.climbT-=dt),u=[c.i-c.a+.5,c.j-c.b+.5],[sx,sy]=c.spot,ez=k=>k*k*(3-2*k);
@@ -2667,38 +2670,47 @@ const Quete={s:{},fx:[],ui:null,
 const BQ_GRID=["TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", "TTTTT....TTTT.........................TT......TT", "TT...........wTT.TTTTTTTT..............TTTTTTTTT", "TT...........WwwTTTTTTTTTTTT.............TTT..TT", "TT...........WWww.......TTTTT.................TT", "TT...........WWWwww........TTTTTTT......ww....TT", "TT...........WWwwww........TTTTTTT.....wWWw...TT", "TT...........wwww............T......T..wWWww..TT", "TT...........TTTTT..................T...wwww..TT", "TT............TTTTTT..........................TT", "TT.................T..................RRRR....TT", "TTTTTTTTTTTT.......T.................RRRRR....TT", "TTT.TTT..TTTTTTT...T.................RRRRR....TT", "TTT..TT....TTTTTTTTT....T............RRRRR....TT", "TTT..TT.......TTTTTTT..............w..........TT", "TTT...TTTTTTTTTTTT.TT.............ww..........TT", "TTT....TT....T.TTT..TTT.....T.....WWw..TT.....TT", "TTT..............TTT.TTT....T.....Www...T.....TT", "TTT...TTT.........TTTTTTT..TT.....www...TT....TT", "TTT..TTTT...TTTT....TTTT.w..T..........TT.....TT", "TT..TT..TT...TTTT...TTT.www............TT....TTT", "TT..TT..TT......TTTT.T.www.TT..........TT....TTT", "TT..TT...TT......TTT......TTTTTT.......TT....TTT", "TT...T....TT......TT......TTTTTTT......TT....TTT", "TT...TT...TT....wwTT......TTTT.TTTT....TT....TTT", "TT...TT....TT..wwwTTT..TTTTTTTTT.TT....TT...TTTT", "TT....TT...TTT.ww..TT.TTTTT...TT..TT...T....TTTT", "TT....TT...T.......T..TTTTTT...TT..TT..T.....TTT", "TT.w...TT..........T..TTTTTTT...TT..TT.......TTT", "TT.ww..TT..T.RRRRR.T..TT...TTT..TT..TTT......TTT", "TT.ww...TT.T.RRRRR.TT.TT....TT...TT.TT........TT", "TT.ww...TT.T.RRRRR.TT.TT....TT....TTTTT.......TT", "TTwWWw..TT.T..RRR..T...T.....TT....TTTT.......TT", "TwWWWWw..T.........T.........TT...............TT", "TwWWWWw......................TTTT...ww........TT", "TwWWWWw.......................TTT..wWWw.......TT", "TTwWWwwwwTT...RRRR.............TT.wWWWWwT.....TT", "TT.wwwWWWwT...RRRR...TTTT.......TTwWWWWwTT...wTT", "TTTTwWWWWWwT..RRRR..TTTTTT......TTwWWWwTTT.wwWwT", "TTTTwWWWWWwT..RRRR..T...TTT......TTwWwTTTwwWWWWw", "TTT..wWWWwTT........T.....TTT.....TTwTT.wWWWWWWW", "TT....wwwTTT.....TTT.......TTT....TTT...wW.....W", "TT....TTTT.......TT...w.....TTT...T.....wW.....W", "TT..............TT...www......TT.........w.....w", "TTTTTT.....TTT..TT...ww.......TTT..............w", "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....T", "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTwWwTT"];
 /* ===== NIVEAU 7 : LE BOSQUET AUX LUCIOLES — carte dessinée par Mél =====
    Carte du dessus 48×48 (BQ_GRID, tirée du dessin de Mél, voir bosquet_grid.json) : cases (i, j) = (colonne, ligne) du dessin, i vers la droite, j vers le bas.
-   '.' sol · 'T' lignée d'arbres (forme le labyrinthe) · 'w' eau peu profonde (on y marche, plus lentement) · 'W' eau profonde (infranchissable) · 'R' vieilles ruines de bois.
-   Le héros tombe du ciel dans l'oubliette d'un château fermé (zone 'in_chateau', pièces creusées comme les maisons du niveau 5) ; il en sort par la herse du sud
-   (levier dans la salle des gardes), arrive sur la carte devant la porte est du château, traverse le labyrinthe et rejoint le chemin violet (BQ_GOAL) en bas à droite.
-   Quatre maisons habitées (fondu au noir puis intérieur), trois ruines de bois, des étangs. Tout le contenu est une base à étoffer (dialogues provisoires). */
-const BQ_N=48,BQ_CN=40,BQ_WALL=92;
+   '.' sol · 'T' lignée d'arbres (le labyrinthe) · 'w' eau peu profonde (on y marche, plus lentement) · 'W' eau profonde (on s'y noie : une vie perdue) · 'R' vieilles ruines de bois.
+   Déroulé : Lucifer tombe du puits du niveau 6 dans l'oubliette d'un château fermé (zone 'in_chateau', murs de briques, ~1 min 30 de jeu) :
+   grille rouillée → couloir des pics → salle des gardes (levier → porte) → grande salle (trois leviers de couleur → herse) ; la clé est dans la réserve (ouest),
+   la règle des couleurs dans l'armurerie (est) ; herse → porte à clé → sortie devant la porte est du château. Puis le labyrinthe d'arbres jusqu'au chemin violet
+   (BQ_GOAL, en bas à droite) : fondu au noir, victoire. Quatre maisons habitées (fondu au noir puis intérieur). Dialogues encore provisoires. */
+const BQ_N=48,BQ_CN=40,BQ_WALL=96;
 const BQ_HOUSES=[[21,9],[26,12],[30,14],[30,18]];                  // coin (i, j) de chaque maison (2×2 cases), porte vers +j
-const BQ_CAS=[3,4,6,5];                                            // château vu de dehors : coin (i, j), largeur, profondeur
+const BQ_CAS=[3,4,6,5];                                            // château vu de dehors : coin (i, j), largeur, profondeur (cases bloquées)
+const BQ_CSO=[230,340],BQ_CSW=500,BQ_CSH=570;                      // toile du château : position du coin (i, j) dans la toile, taille (px)
 const BQ_DOOR=[9.6,6.5],BQ_BACK=[10.7,6.5];                        // porte est du château : déclencheur ; arrivée en sortant
 const BQ_RUINS=[[40,13],[15,32],[16,39]];                          // centres des ruines de bois
 const BQ_GOAL=[44.5,44.5];                                         // le chemin violet : la sortie du niveau
-// pièces du château (i0, j0, i1, j1 inclus) : oubliette, couloir, salle des gardes, couloir, grande salle, couloir, réserve, couloir, armurerie, couloir de la herse
+const BQ_DEEP=.55,BQ_SAFE=.25;                                     // eau profonde : seuil de noyade et de « terre ferme » (champ lissé 0..1, comme le dessin)
+// pièces du château (i0, j0, i1, j1 inclus) : oubliette, couloir des pics, salle des gardes, couloir, grande salle, couloir ouest, réserve, couloir est, armurerie, couloir de la herse
 const BQ_ROOMS=[[4,5,8,9],[9,7,16,8],[17,3,25,12],[17,13,18,17],[12,18,29,29],[9,22,11,23],[4,19,8,26],[30,23,32,24],[33,20,37,27],[19,30,22,36]];
-const BQ_ARR0=[6.5,7.2],BQ_ARRG=[21,34.4],BQ_EXITIN=[21,36.5];     // chute dans l'oubliette ; arrivée par la herse ; sortie du château
-const BQ_PORT=[19,31,22,31],BQ_GRATE=[9,7,9,8];                    // cases de la herse et de la grille de l'oubliette
+const BQ_ARR0=[6.5,7.2],BQ_ARRG=[21,35.6],BQ_EXITIN=[21,36.5];     // chute dans l'oubliette ; retour par la sortie ; sortie du château
+const BQ_GRATE=[9,7,8],BQ_DOOR1=[17,18,13],BQ_PORT=[19,22,31],BQ_KEYDOOR=[19,22,34]; // grille (i, j0, j1) ; portes et herse (i0, i1, j)
+// rangées de pics : [i0, i1, j0, j1, décalage (s)] ; un cycle de BQ_SPK_P secondes, sortis entre BQ_SPK_UP[0] et [1] du cycle
+const BQ_SPIKES=[[11,11,7,8,0],[13,13,7,8,.8],[15,15,7,8,1.6],[10,10,22,23,.4],[31,31,23,24,1.2],[19,22,32,32,.6]];
+const BQ_SPK_P=2.4,BQ_SPK_UP=[.5,.9];
+const BQ_LEV_COL=['#b02a24','#2a4ab0','#b02a24'],BQ_LEV_GOAL=[1,0,1],BQ_LEV_START=[1,1,0];   // leviers de la grande salle : couleur, position voulue (1 = en haut), départ
+const BQ_FALL={shaft:.9,drop:.6,daze:3.9};                         // atterrissage : fin du puits plein écran, chute dans l'oubliette, sonné (s)
 const BQ_LV=['Le château des Oubliés','La maison du bûcheron','La maison aux bocaux','La maison du pêcheur','La maison du passeur'];
-const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],lever:0,port:null,grate:null,ft:0,pend:0,
+const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],deep:[],lever:0,lv:null,puz:0,key:0,kdoor:0,planes:[],spk:[],safe:null,ft:0,pend:0,leaving:0,flash:0,csp:null,cflags:[],
+ field(a,x,y){const n=BQ_N,i=x-.5,j=y-.5,p=Math.floor(i),q=Math.floor(j),fa=i-p,fb=j-q,v=(u,t)=>u>=0&&t>=0&&u<n&&t<n?a[u][t]:0;return(v(p,q)*(1-fa)+v(p+1,q)*fa)*(1-fb)+(v(p,q+1)*(1-fa)+v(p+1,q+1)*fa)*fb},
  slow(){return this.on&&Zone.cur=='haut'&&this.wsh&&this.wsh[Math.floor(Joueur.x)]&&this.wsh[Math.floor(Joueur.x)][Math.floor(Joueur.y)]?.62:1},
  // ---------- carte du dessus ----------
- gen(C){this.on=1;HM=null;HM_ON=0;this.lever=0;this.pend=1;
-  Object.assign(Zone,{cur:'haut',saved:{},cool:ZONE_COOL,zm:1,busy:0});Interieur.rooms={};Interieur.cur=null;Grotte.gobs=null;Relief.style='haut';Quete.reset();Zone.hook();
+ gen(C){this.on=1;HM=null;HM_ON=0;Object.assign(this,{lever:0,lv:BQ_LEV_START.slice(),puz:0,key:0,kdoor:0,pend:1,leaving:0,flash:0,cut:0});
+  Object.assign(Zone,{cur:'haut',saved:{},cool:ZONE_COOL,zm:1,busy:0});Interieur.rooms={};Interieur.cur=null;Grotte.gobs=null;Relief.style='haut';Quete.reset();Zone.hook();this.hookPath();
   const n=BQ_N,g=C.g=Array.from({length:n},()=>Array(n).fill(0)),O=C.objs=[],L=C.locs=[],cell=(i,j)=>i<0||j<0||i>=n||j>=n?'T':BQ_GRID[j][i],ed=(i,j)=>Math.min(i,j,n-1-i,n-1-j);
   const arr=ch=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>ch.includes(cell(i,j))?1:0));
   this.wsh=arr('wW');this.wdp=arr('W');this.dk=arr('R');
   this.act=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&(this.wsh[x][y]||this.dk[x][y]))return 1}return 0}));
   this.wl=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(this.wsh[i][j])this.wl.push([i,j,this.wdp[i][j]]);
   const add=(t,i,j,b=1,x)=>{const o=Object.assign({t,i,j,h:R(),d:i+j+1},x||{});O.push(o);if(b)g[i][j]=1;return o};
-  // arbres : les lignées dessinées par Mél, et la ceinture de forêt
+  // arbres : les lignées dessinées par Mél, et la ceinture de forêt ; l'eau profonde est bloquée le temps de la génération (on vérifie qu'on passe sans s'y noyer)
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const c=cell(i,j);
    if(c=='T'||ed(i,j)<2){const r=R();add(r<.82?'pine':r<.92?'dead':'stump',i,j)}
    else if(c=='W')g[i][j]=1}
   // lieux : le château (bloc de 6×5 cases), quatre maisons, trois ruines de bois
-  const [ci,cj,cw,ch]=BQ_CAS;for(let i=ci;i<ci+cw;i++)for(let j=cj;j<cj+ch;j++){g[i][j]=1;for(let k=O.length-1;k>=0;k--)if(O[k].i==i&&O[k].j==j&&!O[k].t2)O.splice(k,1)}
+  const [ci,cj,cw,ch]=BQ_CAS;for(let i=ci;i<ci+cw;i++)for(let j=cj;j<cj+ch;j++){g[i][j]=1;for(let k=O.length-1;k>=0;k--)if(O[k].i==i&&O[k].j==j)O.splice(k,1)}
   const mk=(k,name,i,j,x)=>{const l=Object.assign({t:'loc',k,name,i,j,d:i+j+2,found:0,w:k=='cabane'?P(i+2,j+1.1,17):null},x||{});L.push(l);O.push(l);return l};
   mk('tour',BQ_LV[0],ci+cw/2-1,cj+ch/2-1,{d:ci+cj+5,bd:()=>this.drawCastle()});
   BQ_HOUSES.forEach(([i,j],k)=>{for(let a=0;a<2;a++)for(let b=0;b<2;b++){g[i+a][j+b]=1;for(let q=O.length-1;q>=0;q--)if(O[q].i==i+a&&O[q].j==j+b&&O[q].t!='loc')O.splice(q,1)}mk('cabane',BQ_LV[k+1],i,j,{door:[i+1,j+2.6]})});
@@ -2706,12 +2718,10 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],lever:0,port:null,g
   BQ_RUINS.forEach(([x,y],k)=>{mk('ruine',RN[k],x-1,y-1,{d:x+y+1.5,bd:(sx,sy)=>this.drawFrame(sx,sy,k)});
    for(let q=0;q<5;q++){const i=Math.round(x+(rr()-.5)*5),j=Math.round(y+(rr()-.5)*4);if(cell(i,j)=='R'&&!g[i][j]&&Math.hypot(i-x,j-y)>1.1){const o=add('wpost',i,j,1,{ph:16+rr()*30,lean:(rr()-.5)*.4});o.bd=(sx,sy)=>this.drawPost(sx,sy,o)}}
    if(!g[Math.round(x)+1][Math.round(y)])add('crate',Math.round(x)+1,Math.round(y),1,{bd:(sx,sy)=>Grotte.drawProp('crate',sx,sy)})});
-  // décor du sol : champignons, rochers, souches ; jamais là où un passage est étroit (vérifié par parcours)
+  // décor du sol : champignons, rochers, souches ; retiré si un passage se ferme (vérifié par parcours)
   const decor=[];for(let i=2;i<n-2;i++)for(let j=2;j<n-2;j++){if(g[i][j]||cell(i,j)!='.')continue;if(Math.hypot(i+.5-BQ_BACK[0],j+.5-BQ_BACK[1])<4||Math.hypot(i+.5-BQ_GOAL[0],j+.5-BQ_GOAL[1])<3)continue;
    if(BQ_HOUSES.some(([a,b])=>i>=a-1&&i<=a+2&&j>=b-1&&j<=b+4))continue;const r=R();if(r<.05)decor.push(add('mush',i,j,0));else if(r<.075)decor.push(add('rock',i,j));else if(r<.09)decor.push(add('stump',i,j))}
-  // sortie : le chemin violet
   O.push({t:'goal',i:Math.floor(BQ_GOAL[0]),j:Math.floor(BQ_GOAL[1]),h:0,d:BQ_GOAL[0]+BQ_GOAL[1]+1,bd:(x,y)=>this.drawGoal(x,y)});
-  // accessibilité depuis la porte du château : la poche coupée du reste est comblée d'arbres
   const flood=()=>{const s=Array.from({length:n},()=>Array(n).fill(0)),q=[[Math.floor(BQ_BACK[0]),Math.floor(BQ_BACK[1])]];s[q[0][0]][q[0][1]]=1;
    while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!s[x][y]){s[x][y]=1;q.push([x,y])}}}return s};
   const need=()=>{const s=flood();return[...BQ_HOUSES.map(([i,j])=>[i+1,j+3]),[Math.floor(BQ_GOAL[0]),Math.floor(BQ_GOAL[1])],...BQ_RUINS.map(([x,y])=>[x,y])].every(([i,j])=>s[i][j])};
@@ -2719,74 +2729,149 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],lever:0,port:null,g
   if(!need())throw new Error('Bosquet : la carte dessinée n\'est pas franchissable de la porte du château à la sortie');
   const seen=flood();C.free=[];
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!g[i][j]){if(!seen[i][j])add(R()<.8?'pine':'rock',i,j);else if(cell(i,j)=='.'&&Math.hypot(i+.5-BQ_BACK[0],j+.5-BQ_BACK[1])>7&&Math.hypot(i+.5-BQ_GOAL[0],j+.5-BQ_GOAL[1])>4)C.free.push([i,j])}
-  C.trails=[];C.ground=Terrain.build(C);this.paintGround(C.ground)},
- // début de partie : on tombe du ciel dans l'oubliette. Écran noir jusqu'à la première image (la carte du dessus est déjà prête pour la sortie)
+  // l'eau profonde redevient franchissable… et mortelle ; le calcul des chemins (toucher l'écran) la contourne
+  this.deep=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(cell(i,j)=='W'&&ed(i,j)>=2&&!O.some(o=>o.i==i&&o.j==j)){g[i][j]=0;this.deep.push([i,j])}
+  this.safe=BQ_BACK.slice();C.trails=[];C.ground=Terrain.build(C);this.paintGround(C.ground)},
+ hookPath(){if(Carte._bq)return;Carte._bq=1;const f=Carte.path.bind(Carte);
+  Carte.path=(a,b,c,d)=>{if(!(Bosquet.on&&Zone.cur=='haut'))return f(a,b,c,d);const g=Carte.g,ch=[];for(const [i,j] of Bosquet.deep)if(!g[i][j]){g[i][j]=1;ch.push([i,j])}const r=f(a,b,c,d);for(const [i,j] of ch)g[i][j]=0;return r}},
+ // début de partie : écran noir, puis la fin de la chute du puits (Puits.drawFall) et l'oubliette
  afterNew(){this.pend=1;const el=Zone.fade();el.style.transition='none';el.style.opacity=1},
  enterStart(){this.pend=0;Zone.saved.haut=Zone.snap();Zone.cur='in_chateau';this.makeCastle();Interieur.cur='chateau';
   Object.assign(Joueur,{x:BQ_ARR0[0],y:BQ_ARR0[1],path:[],k:-1,act:0,c:0});cam.x=Joueur.x;cam.y=Joueur.y;Life.reset();Weather.reset({});Zone.cool=ZONE_COOL;Zone.music();
-  this.ft=0;this.landed=0;Quete.s.ph='fall';Quete.s.hh=620;Jeu.hud();Jeu.msg(tr(BQ_LV[0]));
-  const el=Zone.fade();el.style.transition='opacity 1.2s';el.style.opacity=0;setTimeout(()=>{el.style.transition='opacity '+ZONE_FADE+'s'},1300)},
- fallCine(dt){const j=Joueur,t=this.ft+=dt,Lf=2.3,k=Math.min(1,t/Lf);Quete.s.hh=Math.max(0,(1-k*k)*620);
-  if(t>=Lf&&!this.landed){this.landed=1;Quete.s.hh=0;Weather.quake=.5;Snd.sfx('kill');Quete.burst(j.x,j.y,'#b8a888',18,1)}
-  if(t>Lf+1.1){Quete.s.ph='off';Quete.s.hh=0;Quete.say("Lucifer : Aïe… Où est-ce que je suis tombé ? Une oubliette. Il faut sortir d'ici.",[])}},
+  this.ft=0;this.landed=0;this.cut=0;this.boom=-1;Quete.s.ph='fall';Quete.s.hh=620;Jeu.hud();
+  const el=Zone.fade();el.style.transition='opacity .4s';el.style.opacity=0;setTimeout(()=>{el.style.transition='opacity '+ZONE_FADE+'s'},450)},
+ // éclair blanc de l'impact : sur la toile de Puits, au-dessus de tout
+ fade(dt){if(this.flash<=0)return;this.flash=Math.max(0,this.flash-dt*2.2);Puits.flash(this.flash)},
+ cine(dt){this.fade(dt);if(Quete.s.ph=='drown')return this.drownCine(dt);const j=Joueur,s=Quete.s,t=this.ft+=dt,F=BQ_FALL,t1=F.shaft+F.drop;j.path=[];
+  if(t<F.shaft){Puits.drawFall(FALL_T-1.25+t,{noIn:1});s.hh=620;return}
+  if(!this.cut){this.cut=1;this.flash=.5;Jeu.msg(tr(BQ_LV[0]))}
+  if(t<t1){const k=(t-F.shaft)/F.drop;s.hh=620*(1-k*k);return}
+  if(!this.landed){this.landed=1;s.hh=0;Weather.quake=1.8;this.flash=.9;this.boom=0;Snd.sfx('kill');Snd.sfx('hurt');Quete.burst(j.x,j.y,'#b8a888',26,1);Quete.burst(j.x,j.y,'#8fbfe8',18,1)}
+  const k=t-t1;this.boom=k;
+  if(k<1.2){const a=1-k/1.2;s.sq=[1+.5*a,1-.58*a,0]}else if(k<3.1)s.sq=[1+.05*Math.sin(k*7)*(3.1-k),1,0];else s.sq=[1+.1*Math.sin(k*42),1,0];
+  if(k>F.daze){s.sq=null;s.ph='off';s.hh=0;this.boom=-1;Quete.say(tr("Lucifer : Ouille… Ma tête… Une oubliette ? Il faut sortir d'ici."),[])}},
+ // noyade : Lucifer coule, perd une vie, revient au dernier endroit sûr
+ drown(){const J=Jeu,j=Joueur,s=Quete.s;if(J.won||J.over)return;s.ph='drown';s.hide=1;this.dt0=0;j.path=[];Snd.sfx('hurt');Weather.quake=.5;Quete.burst(j.x,j.y,'#9fd0ff',22,1);Jeu.msg(tr("L'eau profonde t'a englouti !"));
+  if(!Cheat.life)J.lives--;Jeu.hud();if(J.lives<=0){J.over=1;Snd.sfx('over');$('over').style.display='flex'}},
+ drownCine(dt){const s=Quete.s,j=Joueur;this.dt0+=dt;j.path=[];if(this.dt0>.9&&s.hide){s.hide=0;[j.x,j.y]=this.safe;cam.x=j.x;cam.y=j.y;Jeu.inv=1.5}if(this.dt0>1.2)s.ph='off'},
  title(to){return to=='haut'?tr(LEVELS[Jeu.lvl].name):to=='in_chateau'?tr(BQ_LV[0]):tr(Interieur.SPEC[to.slice(3)].name)},
  arrive(to,via){if(to=='haut'){if(via=='in_chateau')return BQ_BACK;const k=+via.slice(5),[i,j]=BQ_HOUSES[k];return[i+1,j+3.5]}
   Interieur.cur=to.slice(3);if(to=='in_chateau')return BQ_ARRG;return Interieur.rooms[Interieur.cur].arrive},
  make(to){if(to=='in_chateau')return this.makeCastle();return Interieur.make(to.slice(3))},
- upd(dt){if(!this.on)return;const Z=Zone;if(this.pend&&Z.cur=='haut'){this.enterStart();return}Quete.tickFx(dt);if(Z.cool>0)Z.cool-=dt;
-  if(Z.busy||Z.cool>0||Quete.locked()||Jeu.won)return;const j=Joueur,near=(p,r)=>Math.hypot(j.x-p[0],j.y-p[1])<r;
-  if(Z.cur=='haut'){if(near(BQ_DOOR,.75)){Z.go('in_chateau','gate');return}
+ upd(dt){if(!this.on)return;const Z=Zone;if(this.pend&&Z.cur=='haut'){this.enterStart();return}Quete.tickFx(dt);if(Z.cool>0)Z.cool-=dt;this.fade(dt);
+  const j=Joueur;if(Z.cur=='in_chateau')this.sortPlanes();
+  if(Z.busy||Z.cool>0||Quete.locked()||Jeu.won||this.leaving)return;const near=(p,r)=>Math.hypot(j.x-p[0],j.y-p[1])<r;
+  if(Z.cur=='haut'){const dd=this.field(this.wdp,j.x,j.y);if(dd>BQ_DEEP&&!Skills.air()){this.drown();return}if(dd<BQ_SAFE&&this.field(this.wsh,j.x,j.y)<.5)this.safe=[j.x,j.y];
+   if(near(BQ_DOOR,.75)){Z.go('in_chateau','gate');return}
    for(let k=0;k<4;k++){const l=Carte.locs.find(q=>q.k=='cabane'&&q.i==BQ_HOUSES[k][0]&&q.j==BQ_HOUSES[k][1]);if(l&&near(l.door,.7)){Z.go('in_mb'+k,'haut');return}}
-   if(near(BQ_GOAL,1.1)){Quete.say("Lucifer : Le chemin violet. C'est par là qu'il faut partir.",[]);Jeu.win()}}
-  else if(Z.cur=='in_chateau'){if(near(BQ_EXITIN,.8))Z.go('haut','in_chateau')}
+   if(near(BQ_GOAL,1.1))this.leave()}
+  else if(Z.cur=='in_chateau'){this.spikeHit();for(const e of Ennemis.list)if(e.dead&&e.bq)e.rt=1e9;if(near(BQ_EXITIN,.8))Z.go('haut','in_chateau')}
   else{const r=Interieur.rooms[Z.cur.slice(3)];if(r&&near(r.exit,.7))Z.go('haut',Z.cur)}},
+ leave(){this.leaving=1;Joueur.path=[];Quete.say(tr("Lucifer : Le chemin violet… Par ici la sortie."),[]);const el=Zone.fade();el.style.transition='opacity 1.4s';el.style.opacity=1;
+  setTimeout(()=>{Jeu.win();el.style.transition='opacity .8s';el.style.opacity=0;setTimeout(()=>{el.style.transition='opacity '+ZONE_FADE+'s'},850)},1500)},
  // ---------- eau, pontons : peints sur le sol pré-rendu ----------
- paintGround(G){const c=G.getContext('2d'),w=G.width,h=G.height,im=c.getImageData(0,0,w,h),d=im.data,n=BQ_N,sh=this.wsh,dp=this.wdp,dk=this.dk,act=this.act;
-  const f=(a,x,y)=>{const i=x-.5,j=y-.5,p=Math.floor(i),q=Math.floor(j),fa=i-p,fb=j-q,v=(u,t)=>u>=0&&t>=0&&u<n&&t<n?a[u][t]:0;return(v(p,q)*(1-fa)+v(p+1,q)*fa)*(1-fb)+(v(p,q+1)*(1-fa)+v(p+1,q+1)*fa)*fb};
+ paintGround(G){const c=G.getContext('2d'),w=G.width,h=G.height,im=c.getImageData(0,0,w,h),d=im.data,n=BQ_N,act=this.act;
   for(let py=0;py<h;py++)for(let px=0;px<w;px++){const u=(px-OX)/32,v=py/16,x=(v+u)/2,y=(v-u)/2;if(x<0||y<0||x>=n||y>=n||!act[x|0][y|0])continue;
-   const k=(py*w+px)*4,nz=hash2(px>>1,py>>1,3),s=f(sh,x,y)+(nz-.5)*.18,dd=f(dp,x,y)+(nz-.5)*.15;
-   if(dd>.55){const m=Math.min(1,(dd-.55)/.35);d[k]=14+8*(1-m)+nz*6;d[k+1]=34+20*(1-m)+nz*8;d[k+2]=72+30*(1-m)+nz*10;if(Math.sin(px*.21+py*.47)>.94&&nz>.55){d[k]=110;d[k+1]=150;d[k+2]=200}}
-   else if(s>.5){const t=.74;d[k]=d[k]*(1-t)+44*t+nz*8;d[k+1]=d[k+1]*(1-t)+112*t+nz*10;d[k+2]=d[k+2]*(1-t)+124*t+nz*10;if(Math.sin(px*.3-py*.4)>.95&&nz>.5){d[k]=170;d[k+1]=210;d[k+2]=220}}
+   const k=(py*w+px)*4,nz=hash2(px>>1,py>>1,3),s=this.field(this.wsh,x,y)+(nz-.5)*.18,dd=this.field(this.wdp,x,y)+(nz-.5)*.15;
+   if(dd>BQ_DEEP){const m=Math.min(1,(dd-BQ_DEEP)/.35);d[k]=10+8*(1-m)+nz*6;d[k+1]=26+20*(1-m)+nz*8;d[k+2]=60+30*(1-m)+nz*10;if(Math.sin(px*.21+py*.47)>.94&&nz>.55){d[k]=110;d[k+1]=150;d[k+2]=200}}
+   else if(s>.5){const t=.74;d[k]=d[k]*(1-t)+44*t+nz*8;d[k+1]=d[k+1]*(1-t)+112*t+nz*10;d[k+2]=d[k+2]*(1-t)+124*t+nz*10;if(Math.sin(px*.3-py*.4)>.95&&nz>.5){d[k]=170;d[k+1]=210;d[k+2]=220}
+    if(dd>BQ_DEEP-.12){const e=(dd-BQ_DEEP+.12)/.12;d[k]=d[k]*(1-e*.5)+12*e*.5;d[k+1]=d[k+1]*(1-e*.5)+30*e*.5;d[k+2]=d[k+2]*(1-e*.5)+70*e*.5}}
    else if(s>.32){const t=.4;d[k]=d[k]*(1-t)+70*t;d[k+1]=d[k+1]*(1-t)+74*t;d[k+2]=d[k+2]*(1-t)+60*t}
-   const kd=f(dk,x,y)+(nz-.5)*.4;
+   const kd=this.field(this.dk,x,y)+(nz-.5)*.4;
    if(kd>.5){const pl=Math.floor(y*3.2),seam=(y*3.2)%1<.09,hole=hash2(pl,Math.floor(x*1.6+pl*.4),9)>.91,v2=hash2(pl,3,4)*26,moss=hash2(px>>3,py>>3,5)>.72;
     if(hole){d[k]=12;d[k+1]=22;d[k+2]=30}else{let r=96+v2+nz*10,gg=72+v2*.8+nz*8,b=46+nz*6;if(moss){r=r*.6+36;gg=gg*.7+48;b=b*.7+20}if(seam){r*=.55;gg*=.55;b*=.55}d[k]=r;d[k+1]=gg;d[k+2]=b}}}
   c.putImageData(im,0,0)},
- // reflets et clapotis sur l'eau proche, anneaux autour du héros qui patauge
- drawFx(){if(!this.on||Zone.cur!='haut')return;const jx=Joueur.x,jy=Joueur.y;X.save();X.lineWidth=1;
+ // reflets et clapotis ; anneaux autour du héros qui patauge ; dans le château : l'atterrissage
+ drawFx(){if(!this.on)return;if(Zone.cur=='in_chateau'){this.drawLand();return}if(Zone.cur!='haut')return;const jx=Joueur.x,jy=Joueur.y;X.save();X.lineWidth=1;
   for(const [i,j,dp] of this.wl){if(Math.abs(i-jx)>11||Math.abs(j-jy)>11)continue;const ph=hash2(i,j,7)*6.28,t=(T*.5+ph)%1;if(hash2(i,j,8)>.55)continue;const [x,y]=P(i+.2+hash2(i,j,9)*.6,j+.2+hash2(i,j,10)*.6);
-   X.strokeStyle='rgba(200,230,255,'+.35*(1-t)+')';X.beginPath();X.ellipse(x,y,3+t*9,1.4+t*4,0,0,7);X.stroke()}
-  if(this.slow()<1){const [x,y]=P(jx,jy);for(let q=0;q<2;q++){const t=(T*1.2+q*.5)%1;X.strokeStyle='rgba(220,240,255,'+.55*(1-t)+')';X.beginPath();X.ellipse(x,y+2,8+t*14,3+t*6,0,0,7);X.stroke()}}
+   X.strokeStyle=dp?'rgba(120,160,230,'+.3*(1-t)+')':'rgba(200,230,255,'+.35*(1-t)+')';X.beginPath();X.ellipse(x,y,3+t*9,1.4+t*4,0,0,7);X.stroke()}
+  if(this.slow()<1&&!Quete.s.hide){const [x,y]=P(jx,jy);for(let q=0;q<2;q++){const t=(T*1.2+q*.5)%1;X.strokeStyle='rgba(220,240,255,'+.55*(1-t)+')';X.beginPath();X.ellipse(x,y+2,8+t*14,3+t*6,0,0,7);X.stroke()}}
   X.restore()},
- // lueurs : torches de la porte du château, chemin violet
- glow(vis,LG){if(Zone.cur.startsWith('in_')){if(Zone.cur=='in_chateau'){const [x,y]=P(...BQ_ARR0);if(vis(x,y)){const g=X.createLinearGradient(x,y-560,x,y);g.addColorStop(0,'rgba(190,210,255,0)');g.addColorStop(1,'rgba(190,210,255,'+.2*LG+')');X.fillStyle=g;X.beginPath();X.moveTo(x-26,y-560);X.lineTo(x+26,y-560);X.lineTo(x+44,y);X.lineTo(x-44,y);X.fill()}}return Interieur.glow(vis,LG)}
+ // BOUM, bulle « Ah ! », étoiles qui tournent et yeux en spirale pendant que Lucifer est sonné
+ drawLand(){const s=Quete.s,j=Joueur;if(s.ph!='fall')return;const [x,y]=P(j.x,j.y),p=j.pose(),w=15*p.sx,ry=30*p.sy/1.6,cy=y-p.h-ry*.6,k=this.boom;
+  if(s.ph=='fall'&&!this.landed&&this.cut&&s.hh<560){const by=y-s.hh-60;X.fillStyle='rgba(255,255,255,.96)';X.beginPath();X.ellipse(x+30,by,30,17,0,0,7);X.fill();X.beginPath();X.moveTo(x+14,by+12);X.lineTo(x+6,by+28);X.lineTo(x+26,by+14);X.fill();
+   X.fillStyle='#2a1a10';X.font='bold 18px Georgia,serif';X.textAlign='center';X.textBaseline='middle';X.fillText(tr('Ah !'),x+30,by);X.textAlign='start';X.textBaseline='alphabetic'}
+  if(this.landed&&k>=0&&k<1.1){const sc=Math.min(1,k*6)*(1+.15*Math.sin(k*20)*(1-k)),a=Math.min(1,(1.1-k)*3);X.save();X.globalAlpha=a;X.translate(x,y-70-k*16);X.scale(sc,sc);X.rotate(-.12);
+   X.font='bold 34px Georgia,serif';X.textAlign='center';X.lineWidth=6;X.strokeStyle='#2a1208';X.strokeText(tr('BOUM !'),0,0);X.fillStyle='#ffd24a';X.fillText(tr('BOUM !'),0,0);X.restore();
+   X.strokeStyle='rgba(230,220,200,'+.6*(1-k)+')';X.lineWidth=3;X.beginPath();X.ellipse(x,y,20+k*90,8+k*36,0,0,7);X.stroke()}
+  if(this.landed&&k>.2&&k<BQ_FALL.daze-.4){for(let q=0;q<5;q++){const a=T*3.2+q/5*Math.PI*2,sx=x+Math.cos(a)*20,sy=cy-ry-10+Math.sin(a)*6;if(Math.sin(a)<0)X.globalAlpha=.7;X.fillStyle='#ffe066';X.beginPath();
+    for(let m=0;m<10;m++){const r=m%2?2.2:5.5,b=m/10*Math.PI*2+T*4;X.lineTo(sx+Math.cos(b)*r,sy+Math.sin(b)*r)}X.fill();X.globalAlpha=1}}
+  if(this.landed&&k>.1&&k<3.1){const fy=cy-ry*.05;X.save();X.lineWidth=1.3;for(const sd of [-1,1]){const ex=x+sd*w*.32;X.fillStyle='#fff';X.beginPath();X.arc(ex,fy,4.6,0,7);X.fill();X.strokeStyle='#3a2010';X.beginPath();
+    for(let m=0;m<22;m++){const a=m*.55+T*8*sd,r=m*.2;X.lineTo(ex+Math.cos(a)*r,fy+Math.sin(a)*r)}X.stroke()}X.restore()}},
+ // lueurs : torches de la porte, fenêtres, chemin violet, ruines ; dans le château, puits de lumière de l'oubliette
+ glow(vis,LG){if(Zone.cur.startsWith('in_')){if(Zone.cur=='in_chateau'){const [x,y]=P(...BQ_ARR0);if(vis(x,y)){const g=X.createLinearGradient(x,y-560,x,y);g.addColorStop(0,'rgba(170,200,255,0)');g.addColorStop(1,'rgba(170,200,255,'+.22*LG+')');X.fillStyle=g;X.beginPath();X.moveTo(x-26,y-560);X.lineTo(x+26,y-560);X.lineTo(x+44,y);X.lineTo(x-44,y);X.fill()}}return Interieur.glow(vis,LG)}
   const lit=(x,y,r,c)=>{if(!vis(x,y))return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)};
-  const [i0,j0,cw,ch]=BQ_CAS,gt=P(i0+cw,j0+ch/2,22),f=.8+.2*Math.sin(T*9);lit(gt[0],gt[1],90,'rgba(255,170,80,'+.4*f*LG+')');
+  const [i0,j0]=BQ_CAS,gt=P(i0+5.95,j0+2.5,24),f=.8+.2*Math.sin(T*9);lit(gt[0],gt[1],110,'rgba(255,170,80,'+.45*f*LG+')');
+  for(const [lx,ly,lz] of [[2.6,3.5,70],[1.9,3.5,110],[4.1,2.4,90]]){const p=P(i0+lx,j0+ly,lz);lit(p[0],p[1],40,'rgba(255,200,110,'+.35*f*LG+')')}
   const [gx,gy]=P(...BQ_GOAL),pu=.7+.3*Math.sin(T*2.2);lit(gx,gy-18,120,'rgba(170,110,255,'+.42*pu*LG+')');
   for(const [x,y] of BQ_RUINS){const [sx,sy]=P(x,y);lit(sx,sy-12,70,'rgba(120,255,170,'+.1*LG+')')}},
- // ---------- dessins : château vu de dehors, ruines de bois, sortie ----------
- face(x0,y0,x1,y1,hh,c){X.strokeStyle=c;X.lineWidth=1;for(let z=8;z<hh;z+=8){const a=P(x0,y0,z),b=P(x1,y1,z);X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke()}
-  const L=Math.hypot(x1-x0,y1-y0),m=Math.max(2,Math.round(L*2.2));for(let k=0;k<m;k++){const t=(k+.5)/m;for(let z=0,r=0;z<hh;z+=8,r++){if((k+r)%2)continue;const a=P(x0+(x1-x0)*t,y0+(y1-y0)*t,z),b=P(x0+(x1-x0)*t,y0+(y1-y0)*t,Math.min(hh,z+8));X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke()}}},
- merlons(x,y,w,d,hh,front){const c1='#77727e',c2='#5d5965',c3='#938e9a';
-  if(front!='x')for(let t=.15;t<w-.2;t+=.55)box(x+t,y+d-.26,.3,.26,hh+9,c2,c1,c3);
-  if(front!='y')for(let t=.15;t<d-.2;t+=.55)box(x+w-.26,y+t,.26,.3,hh+9,c2,c1,c3)},
- wallBox(x,y,w,d,hh){const C1='#6e6a76',C2='#575360',C3='#8a8592';box(x,y,w,d,hh,C2,C1,C3);X.globalAlpha=.35;this.face(x,y+d,x+w,y+d,hh,'#2e2b36');this.face(x+w,y+d,x+w,y,hh,'#2e2b36');X.globalAlpha=1;this.merlons(x,y,w,d,hh)},
- tower(x,y,s,hh,flag){const C1='#7a7580',C2='#5f5b69',C3='#948f9c';box(x,y,s,s,hh,C2,C1,C3);X.globalAlpha=.35;this.face(x,y+s,x+s,y+s,hh,'#2e2b36');this.face(x+s,y+s,x+s,y,hh,'#2e2b36');X.globalAlpha=1;
-  const ap=P(x+s/2,y+s/2,hh+s*34);X.fillStyle='#4b3a5e';poly([P(x,y+s,hh+4),P(x+s,y+s,hh+4),ap]);X.fillStyle='#3a2c4a';poly([P(x+s,y+s,hh+4),P(x+s,y,hh+4),ap]);
-  X.fillStyle='#2a2030';X.beginPath();for(const [a,b] of [[x-.1,y+s+.1],[x+s+.1,y+s+.1],[x+s+.1,y-.1]]){const p=P(a,b,hh+4);X.lineTo(p[0],p[1])}X.stroke();
-  // fenêtre éclairée
-  const w1=P(x+s*.35,y+s,hh*.62),w2=P(x+s*.65,y+s,hh*.62);X.fillStyle='#ffcf70';X.fillRect(w1[0],w1[1]-9,Math.max(4,w2[0]-w1[0]),11);
-  if(flag){X.strokeStyle='#2a2030';X.lineWidth=1.5;X.beginPath();X.moveTo(ap[0],ap[1]);X.lineTo(ap[0],ap[1]-16);X.stroke();X.fillStyle='#a02a24';X.beginPath();X.moveTo(ap[0],ap[1]-16);X.lineTo(ap[0]+(Math.sin(T*2+x)*2)+11,ap[1]-12);X.lineTo(ap[0],ap[1]-8);X.fill()}},
- drawCastle(){const [i0,j0,w,h]=BQ_CAS,i1=i0+w,j1=j0+h,WH=58,gj=j0+h/2,f=.75+.25*Math.sin(T*10);
-  this.wallBox(i0,j0,w,1,WH);this.wallBox(i0,j0,1,h,WH);this.tower(i0-.3,j0-.3,1.6,92,1);
-  box(i0+1.6,j0+1.2,2.6,2.4,100,'#5f5b69','#7a7580','#948f9c');X.globalAlpha=.35;this.face(i0+1.6,j0+3.6,i0+4.2,j0+3.6,100,'#2e2b36');this.face(i0+4.2,j0+3.6,i0+4.2,j0+1.2,100,'#2e2b36');X.globalAlpha=1;this.merlons(i0+1.6,j0+1.2,2.6,2.4,100);
-  for(const [a,b,z] of [[.3,3.6,62],[.7,3.6,62],[2.2,3.6,62]]){const p=P(i0+1.6+a*1.1,j0+3.6,z);X.fillStyle='#ffcf70';X.fillRect(p[0],p[1]-9,5,10)}
-  this.wallBox(i0,j1-1,w,1,WH);this.wallBox(i1-1,j0,1,h,WH);
-  // porte est : arche sombre, herse, deux torches
-  const q=(j,z)=>P(i1+.02,j,z);X.fillStyle='#14101a';X.beginPath();let p=q(gj-.8,0);X.moveTo(p[0],p[1]);p=q(gj-.8,26);X.lineTo(p[0],p[1]);for(let a=0;a<=8;a++){const t=a/8,jj=gj-.8+1.6*t;p=q(jj,26+Math.sin(t*Math.PI)*12);X.lineTo(p[0],p[1])}p=q(gj+.8,0);X.lineTo(p[0],p[1]);X.fill();
-  X.strokeStyle='#6a5a42';X.lineWidth=1.5;for(let t=-.7;t<=.8;t+=.35){const a=q(gj+t,0),b=q(gj+t,30);X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke()}
-  for(const t of [-1.2,1.2]){const a=q(gj+t,22);X.fillStyle='#3a2616';X.fillRect(a[0]-1.5,a[1],3,10);X.fillStyle='rgba(255,170,60,'+f+')';X.beginPath();X.ellipse(a[0],a[1]-3,4,6+f*2,0,0,7);X.fill();X.fillStyle='#ffe08a';X.beginPath();X.ellipse(a[0],a[1]-2,2,3.5,0,0,7);X.fill()}
-  this.tower(i1-1.3,j0-.3,1.6,92,0);this.tower(i0-.3,j1-1.3,1.6,92,1);this.tower(i1-1.3,j1-1.3,1.6,92,1)},
+ // ---------- château vu de dehors : dessiné une fois dans une toile (briques, tours rondes, toits d'ardoise, porte en arc) ----------
+ // repère local de la toile : (x, y) en cases depuis le coin BQ_CAS, z en px ; drapeaux et torches s'animent par-dessus (drawCastle)
+ castleSprite(){if(this.csp)return this.csp;const c=document.createElement('canvas');c.width=BQ_CSW;c.height=BQ_CSH;const q=c.getContext('2d'),O0=BQ_CSO,SQ=Math.SQRT2,rn=seeded(91);
+  const L=(x,y,z=0)=>[(x-y)*32+O0[0],(x+y)*16-z+O0[1]],rgb=(hex,k)=>{const v=parseInt(hex.slice(1),16),f=a=>Math.max(0,Math.min(255,a*k|0));return[f(v>>16),f(v>>8&255),f(v&255)]},
+   sh=(hex,k)=>'rgb('+rgb(hex,k).join(',')+')',hx=(hex,k)=>'#'+rgb(hex,k).map(v=>v.toString(16).padStart(2,'0')).join('');
+  const quad=(a,b,d,e,col)=>{q.fillStyle=col;q.beginPath();q.moveTo(...a);q.lineTo(...b);q.lineTo(...d);q.lineTo(...e);q.closePath();q.fill()};
+  this.cflags=[];
+  // face plane en briques, de (ax, ay) à (bx, by) au sol, de z0 à z1
+  const face=(ax,ay,bx,by,z0,z1,col)=>{quad(L(ax,ay,z0),L(bx,by,z0),L(bx,by,z1),L(ax,ay,z1),sh(col,.5));const len=Math.hypot(bx-ax,by-ay),BL=.44,RH=7,pt=t=>[ax+(bx-ax)*t/len,ay+(by-ay)*t/len];
+   for(let z=z0,r=0;z<z1-1;z+=RH,r++){const zt=Math.min(z1,z+RH);for(let s=-(r%2)*BL/2;s<len;s+=BL){const t0=Math.max(0,s)+.025,t1=Math.min(len,s+BL)-.025;if(t1<=t0)continue;const [x0,y0]=pt(t0),[x1,y1]=pt(t1),k=.84+rn()*.26-(z<14?.12:0);
+    quad(L(x0,y0,z+1),L(x1,y1,z+1),L(x1,y1,zt-1),L(x0,y0,zt-1),sh(col,k));if(rn()<.05){q.fillStyle='rgba(60,100,50,.55)';const p=L(x0,y0,z+2);q.fillRect(p[0],p[1]-4,5,3)}}}
+   q.strokeStyle='rgba(20,18,26,.55)';q.lineWidth=1;q.beginPath();q.moveTo(...L(ax,ay,z0));q.lineTo(...L(bx,by,z0));q.stroke()};
+  const cube=(x0,y0,x1,y1,z0,z1,col,brick)=>{if(brick){face(x0,y1,x1,y1,z0,z1,col);face(x1,y1,x1,y0,z0,z1,hx(col,.74))}
+   else{quad(L(x0,y1,z0),L(x1,y1,z0),L(x1,y1,z1),L(x0,y1,z1),col);quad(L(x1,y1,z0),L(x1,y0,z0),L(x1,y0,z1),L(x1,y1,z1),sh(col,.72))}quad(L(x0,y0,z1),L(x1,y0,z1),L(x1,y1,z1),L(x0,y1,z1),sh(col,1.18))};
+  const merlons=(x0,y0,x1,y1,z,col,front)=>{const M=.27,G=.5,T2=.2;
+   const row=(ax,ay,bx,by,nx,ny)=>{const len=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/len,uy=(by-ay)/len;for(let s=.08;s+M<=len;s+=G){const p0=[ax+ux*s,ay+uy*s],p1=[ax+ux*(s+M),ay+uy*(s+M)];
+     cube(Math.min(p0[0],p1[0],p0[0]+nx*T2),Math.min(p0[1],p1[1],p0[1]+ny*T2),Math.max(p0[0],p1[0],p0[0]+nx*T2),Math.max(p0[1],p1[1],p0[1]+ny*T2),z,z+10,col,0)}};
+   if(!front){row(x0,y0,x1,y0,0,1);row(x0,y0,x0,y1,1,0)}else{row(x0,y1,x1,y1,0,-1);row(x1,y0,x1,y1,-1,0)}};
+  const wall=(x0,y0,x1,y1,h,col)=>{cube(x0,y0,x1,y1,0,h,col,1);merlons(x0,y0,x1,y1,h,hx(col,1.05),0);merlons(x0,y0,x1,y1,h,hx(col,1.05),1)};
+  const win=(x,y,lit,s=1)=>{q.fillStyle='#1a1420';q.beginPath();q.moveTo(x-4*s,y);q.lineTo(x-4*s,y-9*s);q.arc(x,y-9*s,4*s,Math.PI,0);q.lineTo(x+4*s,y);q.closePath();q.fill();
+   if(lit){q.fillStyle='#ffcf70';q.fillRect(x-2.5*s,y-9*s,5*s,8*s);q.fillStyle='#ffeeb0';q.fillRect(x-1*s,y-8*s,2*s,6*s)}q.fillStyle='#b9b4c2';q.fillRect(x-5*s,y,10*s,2)};
+  const tower=(cx,cy,r,z0,z1,roof)=>{const [X0,Y0]=L(cx,cy,0),rx=r*SQ*32,ry=r*SQ*16,yb=Y0-z0,yt=Y0-z1;
+   let g=q.createLinearGradient(X0-rx,0,X0+rx,0);g.addColorStop(0,'#aaa6b4');g.addColorStop(.38,'#8f8b99');g.addColorStop(1,'#4a4756');q.fillStyle=g;
+   q.beginPath();q.ellipse(X0,yb,rx,ry,0,0,Math.PI);q.lineTo(X0-rx,yt);q.ellipse(X0,yt,rx,ry,0,Math.PI,2*Math.PI);q.closePath();q.fill();
+   for(let z=z0+7,r2=0;z<z1;z+=7,r2++){q.strokeStyle='rgba(28,26,38,.42)';q.lineWidth=1;q.beginPath();q.ellipse(X0,Y0-z,rx,ry,0,.04,Math.PI-.04);q.stroke();
+    for(let th=(r2%2)*.17+.08;th<Math.PI;th+=.34){const x=X0+rx*Math.cos(th),y=Y0-z+ry*Math.sin(th);q.strokeStyle='rgba(28,26,38,'+.4*Math.sin(th)+')';q.beginPath();q.moveTo(x,y);q.lineTo(x,y+7);q.stroke()}}
+   if(z0==0)for(let k=0;k<7;k++){const th=.4+rn()*2.2,z=4+rn()*20;q.fillStyle=rn()<.5?'#2f5a2a':'#467d38';q.beginPath();q.arc(X0+rx*Math.cos(th),Y0-z+ry*Math.sin(th),2+rn()*2.5,0,7);q.fill()}
+   win(X0-rx*.18,Y0-z0-(z1-z0)*.45,rn()<.6);if(z1-z0>90)win(X0+rx*.25,Y0-z0-(z1-z0)*.78,rn()<.5,.9);
+   // encorbellement
+   const rx3=rx*1.12,ry3=ry*1.12;g=q.createLinearGradient(X0-rx3,0,X0+rx3,0);g.addColorStop(0,'#9a96a4');g.addColorStop(1,'#3e3b48');q.fillStyle=g;
+   q.beginPath();q.ellipse(X0,yt+12,rx3,ry3,0,0,Math.PI);q.lineTo(X0-rx3,yt);q.ellipse(X0,yt,rx3,ry3,0,Math.PI,2*Math.PI);q.closePath();q.fill();
+   for(let th=.15;th<Math.PI;th+=.32){q.fillStyle='rgba(20,18,26,.5)';q.fillRect(X0+rx3*Math.cos(th)-1.5,yt+12+ry3*Math.sin(th)-2,3,6)}
+   if(roof){const rr=r*1.3,rxr=rr*SQ*32,ryr=rr*SQ*16,H=r*132,ay=yt-H;g=q.createLinearGradient(X0-rxr,0,X0+rxr,0);g.addColorStop(0,'#7690c8');g.addColorStop(.42,'#4a6198');g.addColorStop(1,'#1c2546');q.fillStyle=g;
+    q.beginPath();q.ellipse(X0,yt+2,rxr,ryr,0,0,Math.PI);q.lineTo(X0,ay);q.closePath();q.fill();
+    for(let k=1;k<11;k++){const f=k/11;q.strokeStyle='rgba(14,18,40,.45)';q.lineWidth=1;q.beginPath();q.ellipse(X0,yt+2-f*H,rxr*(1-f),ryr*(1-f),0,.05,Math.PI-.05);q.stroke();
+     for(let th=(k%2)*.12+.1;th<Math.PI;th+=.24){const x=X0+rxr*(1-f)*Math.cos(th),y=yt+2-f*H+ryr*(1-f)*Math.sin(th);q.strokeStyle='rgba(14,18,40,'+.3*Math.sin(th)+')';q.beginPath();q.moveTo(x,y);q.lineTo(x,y-H/11+1);q.stroke()}}
+    q.strokeStyle='rgba(190,210,255,.25)';q.lineWidth=2;q.beginPath();q.moveTo(X0-rxr*.55,yt+2+ryr*.6);q.lineTo(X0-2,ay+4);q.stroke();
+    q.strokeStyle='#141a30';q.lineWidth=2;q.beginPath();q.ellipse(X0,yt+2,rxr,ryr,0,0,Math.PI);q.stroke();
+    q.fillStyle='#d9a93a';q.beginPath();q.arc(X0,ay-2,3,0,7);q.fill();q.strokeStyle='#2a2030';q.lineWidth=1.5;q.beginPath();q.moveTo(X0,ay-4);q.lineTo(X0,ay-24);q.stroke();this.cflags.push([X0,ay-24])}
+   else{q.fillStyle='#5a5664';q.beginPath();q.ellipse(X0,yt,rx3,ry3,0,0,7);q.fill();q.fillStyle='#3a3744';q.beginPath();q.ellipse(X0,yt,rx3*.78,ry3*.78,0,0,7);q.fill();
+    for(const back of [1,0])for(let th=-Math.PI;th<Math.PI;th+=.5){if((Math.sin(th)<0)!=!!back)continue;const x=X0+rx3*.9*Math.cos(th),y=yt+ry3*.9*Math.sin(th);q.fillStyle=Math.cos(th)<0?'#a29eac':'#6e6a79';q.fillRect(x-4,y-10,8,10);q.fillStyle='#b8b4c2';q.fillRect(x-4,y-11,8,2)}}};
+  // pierres au pied des murs
+  const rocks=(ax,ay,bx,by,n)=>{for(let k=0;k<n;k++){const t=rn(),[x,y]=L(ax+(bx-ax)*t,ay+(by-ay)*t,0),r=3+rn()*5;q.fillStyle=rn()<.5?'#5d5a66':'#77737f';q.beginPath();q.ellipse(x+rn()*6-3,y+2,r*1.4,r*.8,0,0,7);q.fill()}};
+  const C1='#8b8796';
+  wall(.4,.1,5.6,.7,70,C1);wall(.1,.4,.7,4.6,70,C1);tower(.4,.4,.72,0,118,1);
+  // donjon : grand bloc, fenêtres éclairées, tour haute et tourelle
+  cube(1.5,1.0,4.1,3.5,0,138,'#938f9f',1);merlons(1.5,1.0,4.1,3.5,138,'#9a96a6',0);
+  for(const [t,z,l] of [[.45,48,1],[.8,48,0],[.45,96,1],[.8,96,1]]){const p=L(1.5+2.6*t,3.5,z);win(p[0],p[1],l,1.3)}for(const [t,z,l] of [[.3,70,1],[.7,70,0],[.5,112,1]]){const p=L(4.1,3.5-2.5*t,z);win(p[0],p[1],l,1.2)}
+  tower(3.55,1.55,.58,138,232,1);merlons(1.5,1.0,4.1,3.5,138,'#9a96a6',1);tower(1.85,3.15,.36,138,182,1);
+  // porte est : arc de pierre, passage éclairé, herse relevée, marches, blason
+  wall(5.3,.4,5.9,4.6,70,C1);
+  {const G2=(y,z)=>L(5.9,y,z),yc=2.5,hw=.55,hz=32,ar=16;q.fillStyle='#120c12';q.beginPath();q.moveTo(...G2(yc+hw,0));q.lineTo(...G2(yc+hw,hz));
+   for(let a=0;a<=12;a++){const t=a/12;q.lineTo(...G2(yc+hw-2*hw*t,hz+Math.sin(t*Math.PI)*ar))}q.lineTo(...G2(yc-hw,0));q.closePath();q.fill();
+   const gl=q.createRadialGradient(...G2(yc,10),2,...G2(yc,10),40);gl.addColorStop(0,'rgba(255,190,100,.75)');gl.addColorStop(1,'rgba(255,150,60,0)');q.fillStyle=gl;q.fill();
+   q.strokeStyle='#4a4048';q.lineWidth=2;for(let k=0;k<6;k++){const y=yc-hw+.1+k*.19,[x0,y0]=G2(y,hz+Math.sin(((y-yc+hw)/(2*hw))*Math.PI)*ar),[x1,y1]=G2(y,hz+4);q.beginPath();q.moveTo(x0,y0);q.lineTo(x1,y1-6);q.stroke()}
+   for(let a=0;a<11;a++){const P0=t=>[yc+hw-2*hw*t,Math.sin(t*Math.PI)],[ya,za]=P0(a/11),[yb,zb]=P0((a+1)/11),o=.14,oz=7;
+    quad(G2(ya,hz+za*ar),G2(yb,hz+zb*ar),G2(yb+(yb-yc)/hw*o,hz+zb*(ar+oz)+oz*.3),G2(ya+(ya-yc)/hw*o,hz+za*(ar+oz)+oz*.3),a%2?'#b4afbd':'#8a8594')}
+   for(const y of [yc-hw,yc+hw])quad(G2(y-.06,0),G2(y+.06,0),G2(y+.06,hz),G2(y-.06,hz),'#a29dab');
+   quad(L(5.9,1.8,4),L(6.55,1.8,4),L(6.55,3.2,4),L(5.9,3.2,4),'#9c98a6');quad(L(5.9,3.2,0),L(6.55,3.2,0),L(6.55,3.2,4),L(5.9,3.2,4),'#6e6a78');quad(L(6.55,3.2,0),L(6.55,1.8,0),L(6.55,1.8,4),L(6.55,3.2,4),'#5a5664');
+   const [bx,by]=G2(yc,hz+ar+18);q.fillStyle='#6a1e1a';q.beginPath();q.moveTo(bx-8,by-10);q.lineTo(bx+8,by-6);q.lineTo(bx+8,by+4);q.lineTo(bx,by+12);q.lineTo(bx-8,by+6);q.closePath();q.fill();q.strokeStyle='#d9a93a';q.lineWidth=1.5;q.stroke();q.fillStyle='#d9a93a';q.beginPath();q.arc(bx,by,2.5,0,7);q.fill()}
+  tower(5.9,1.45,.46,0,96,0);tower(5.9,3.55,.46,0,96,0);tower(.4,4.6,.72,0,118,1);
+  wall(.4,4.3,5.6,4.9,70,C1);tower(5.6,.4,.72,0,118,1);tower(5.6,4.6,.72,0,124,1);
+  rocks(.4,4.9,5.6,4.9,22);rocks(5.9,4.6,5.9,.4,14);
+  return this.csp=c},
+ drawCastle(){const sp=this.castleSprite(),[i0,j0]=BQ_CAS,[x0,y0]=P(i0,j0),f=.75+.25*Math.sin(T*10);X.drawImage(sp,x0-BQ_CSO[0],y0-BQ_CSO[1]);
+  for(const [fx,fy] of this.cflags){const x=x0-BQ_CSO[0]+fx,y=y0-BQ_CSO[1]+fy,wv=Math.sin(T*3+fx*.1);X.fillStyle='#a02a24';X.beginPath();X.moveTo(x,y);X.quadraticCurveTo(x+8,y-2+wv*2,x+16,y+2+wv*3);X.quadraticCurveTo(x+8,y+5+wv*2,x,y+8);X.closePath();X.fill();X.fillStyle='#d9a93a';X.fillRect(x+1,y+3,3,2)}
+  for(const t of [1.75,3.25]){const [x,y]=P(i0+5.95,j0+t,30);X.fillStyle='#3a2616';X.fillRect(x-1.5,y,3,9);X.fillStyle='rgba(255,170,60,'+f+')';X.beginPath();X.ellipse(x,y-3,4,6+f*2,0,0,7);X.fill();X.fillStyle='#ffe08a';X.beginPath();X.ellipse(x,y-2,2,3.5,0,0,7);X.fill()}},
  drawPost(x,y,o){X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(x,y+1,9,4,0,0,7);X.fill();X.save();X.translate(x,y);X.rotate(o.lean||0);const ph=o.ph;
   X.fillStyle='#4a3826';X.beginPath();X.moveTo(-4,0);X.lineTo(-4,-ph);X.lineTo(-2,-ph-4);X.lineTo(0,-ph+1);X.lineTo(2,-ph-3);X.lineTo(4,-ph);X.lineTo(4,0);X.closePath();X.fill();
   X.fillStyle='#6a5238';X.fillRect(-4,-ph,3,ph);X.fillStyle='rgba(70,110,60,.55)';X.fillRect(-4,-ph*.45,8,ph*.45);X.strokeStyle='#2a2018';X.lineWidth=1;X.beginPath();X.moveTo(-1,-ph*.7);X.lineTo(-1,-ph*.2);X.stroke();X.restore()},
@@ -2799,67 +2884,115 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],lever:0,port:null,g
  drawGoal(x,y){const f=.7+.3*Math.sin(T*2.2);X.save();X.globalCompositeOperation='lighter';const g=X.createRadialGradient(x,y-8,2,x,y-8,60);g.addColorStop(0,'rgba(190,140,255,'+.5*f+')');g.addColorStop(1,'rgba(120,60,255,0)');X.fillStyle=g;X.fillRect(x-60,y-70,120,124);X.restore();
   for(let k=0;k<5;k++){const t=(T*.5+k/5)%1;X.fillStyle='rgba(200,170,255,'+(1-t)*.8+')';X.fillRect(x-14+k*7+Math.sin(T*2+k)*3,y-6-t*46,2,2)}
   X.fillStyle='#6a4aa8';for(let k=0;k<4;k++){X.beginPath();X.moveTo(x-26+k*16,y+8-k*3);X.lineTo(x-14+k*16,y+3-k*3);X.lineTo(x-2+k*16,y+8-k*3);X.lineTo(x-14+k*16,y+13-k*3);X.fill()}},
- // ---------- château vu de dedans (une petite carte à part, comme les maisons) ----------
- makeCastle(){const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+777);const n=BQ_CN,W=n+1;setSize(n);Relief.style='bas';
+ // ---------- château vu de dedans (une carte à part, comme les maisons) ----------
+ makeCastle(){const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+777);const n=BQ_CN,W=n+1;setSize(n);Relief.style='brique';
   const fl=Array.from({length:n},()=>Array(n).fill(0));for(const [a,b,c,d] of BQ_ROOMS)for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)fl[i][j]=1;
   HM=new Float32Array(W*W);
-  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){let lo=0;for(let a=-1;a<=0;a++)for(let b=-1;b<=0;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&fl[x][y])lo=1}HM[i*W+j]=lo?0:BQ_WALL+Grotte.fbm(i*2,j*2,71)*14}
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){let lo=0;for(let a=-1;a<=0;a++)for(let b=-1;b<=0;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&fl[x][y])lo=1}HM[i*W+j]=lo?0:BQ_WALL}
   HM_ON=1;Relief.init();Relief.puffs=[];
   const C=Carte,g=C.g=Array.from({length:n},()=>Array(n).fill(0)),O=C.objs=[];C.locs=[];
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!fl[i][j]||Relief.cliff[i*n+j])g[i][j]=1;
   const room={k:'chateau',sp:{floor:'stone',name:BQ_LV[0]},i1:0,j1:0,ex:0,exit:BQ_EXITIN,arrive:BQ_ARRG,lights:[],rocks:[],npcs:[]};Interieur.rooms.chateau=room;Interieur.cur='chateau';
   const add=(t,x,y,b,bd,extra)=>{const o=Object.assign({t,i:x-.5,j:y-.5,h:0,d:x+y,bd},extra||{});O.push(o);if(b)for(const [a,c] of (Array.isArray(b)?b:[[0,0]]))g[Math.floor(x)+a][Math.floor(y)+c]=1;return o};
-  const light=(x,y,r,c,hgt)=>room.lights.push({x,y,r,c,h:hgt||30}),I=Interieur;
+  const light=(x,y,r,c,hgt)=>room.lights.push({x,y,r,c,h:hgt||30}),I=Interieur,setRow=(i0,i1,j,v)=>{for(let i=i0;i<=i1;i++)g[i][j]=v};
   const torch=(x,y,r=140)=>{add('torch',x,y,1,(px,py)=>Grotte.drawTorch(px,py,x));light(x,y,r,'255,170,80',30)};
   const brazier=(x,y,r=150)=>{add('braz',x,y,1,(px,py)=>I.drawBrazier(px,py));light(x,y,r,'255,150,60',34)};
-  // oubliette : lueur froide du puits de lumière, os, chaînes, seau, paille ; la grille est rouillée, on peut la forcer
+  const sign=(i,j,txt)=>{const o=add('sign',i+.5,j+.5,1,null,{kind:1,talk:()=>['h',txt]});delete o.bd;return o};
+  this.planes=[];this.spk=[];this.cSafe=null;
+  // oubliette : puits de lumière, flaque, os, chaînes, paille ; la grille rouillée se force
   light(BQ_ARR0[0],BQ_ARR0[1],170,'190,210,255',20);
   add('bones',4.7,8.5,1,(x,y)=>this.drawBones(x,y));add('bones',7.9,5.7,0,(x,y)=>this.drawBones(x,y,1));add('chains',4.55,6.4,0,(x,y)=>this.drawChains(x,y));add('chains',5.9,5.55,0,(x,y)=>this.drawChains(x,y,1));add('pail',8,9,1,(x,y)=>Grotte.drawProp('barrel',x,y));
-  this.grate=add('grate',9.5,8,[[0,0],[0,-1]],(x,y)=>this.drawGrate(x,y,this.grate),{open:0,talk:o=>{if(o.open)return['n',"La grille est grande ouverte."];o.open=1;for(let j=BQ_GRATE[1];j<=BQ_GRATE[3];j++)g[BQ_GRATE[0]][j]=0;Snd.sfx('kill');Weather.quake=.2;return['n',"Tu forces la vieille grille. Elle cède dans un grincement. Un couloir éclairé s'ouvre devant toi."]}});
-  // couloir et salle des gardes : torches, table, râteliers, levier de la herse
-  torch(13,6.7);torch(15.5,6.7,120);
+  sign(8,5,"Couloir des pics : ils sortent en rythme. Attends qu'ils rentrent, puis passe vite.");
+  const grate=add('grate',BQ_GRATE[0]+.5,BQ_GRATE[1]+1,0,null,{open:0,btn:'💪 Forcer',plane:'x',px:BQ_GRATE[0]+.5});grate.bd=()=>this.drawGrate(grate);
+  grate.talk=o=>{if(o.open)return['n',"La grille est grande ouverte."];o.open=1;for(let j=BQ_GRATE[1];j<=BQ_GRATE[2];j++)g[BQ_GRATE[0]][j]=0;Snd.sfx('kill');Weather.quake=.2;return['n',"Tu forces la vieille grille. Elle cède dans un grincement."]};
+  for(let j=BQ_GRATE[1];j<=BQ_GRATE[2];j++)g[BQ_GRATE[0]][j]=1;this.planes.push(grate);
+  // pics : une case = un objet au sol
+  for(const [i0,i1,j0,j1,ph] of BQ_SPIKES)for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const o=add('spike',i+.5,j+.5,0,null,{ph,d:i+j+.3});o.bd=(x,y)=>this.drawSpikes(x,y,this.spikeExt(o));this.spk.push(o)}
+  torch(10,6.7,110);torch(14,6.7,110);
+  // salle des gardes : table, râteliers, braseros, levier de la porte sud ; deux gardes d'ombre
   add('table',21,7.4,1,(x,y)=>I.drawTable(x,y));add('crate',19.2,8.3,1,(x,y)=>Grotte.drawProp('crate',x,y));add('crate',22.8,8.4,1,(x,y)=>Grotte.drawProp('crate',x,y));
-  add('rack',19.2,3.55,0,(x,y)=>I.drawRack(x,y));add('rack',24.2,3.55,0,(x,y)=>I.drawRack(x,y));add('banner',22,3.55,0,(x,y)=>I.drawBanner(x,y));
+  add('rack',19.2,3.55,0,(x,y)=>I.drawRack(x,y));add('rack',24.2,3.55,0,(x,y)=>I.drawRack(x,y));add('banner',22.6,3.55,0,(x,y)=>I.drawBanner(x,y));
   brazier(18.4,11.4);brazier(24.6,11.4);add('barrel',24.7,5.2,1,(x,y)=>Grotte.drawProp('barrel',x,y));
-  this.lvr=add('lever',20.6,3.55,0,(x,y)=>this.drawLever(x,y),{talk:o=>{if(this.lever)return['n',"Le levier est déjà baissé."];this.lever=1;for(let i=BQ_PORT[0];i<=BQ_PORT[2];i++)g[i][BQ_PORT[1]]=0;Snd.sfx('pick');Weather.quake=.25;return['n',"Tu abaisses le levier. Loin au sud, une herse grince en remontant."]}});
+  const l1=add('lever',20.6,3.55,0,null,{btn:'✋ Actionner'});l1.bd=(x,y)=>this.drawLever(x,y,this.lever);
+  l1.talk=()=>{this.lever=1-this.lever;setRow(BQ_DOOR1[0],BQ_DOOR1[1],BQ_DOOR1[2],this.lever?0:1);Snd.sfx('pick');Weather.quake=.2;return['n',this.lever?"Tu lèves le levier. Au sud de la salle, la porte de bois s'ouvre.":"Tu baisses le levier. La porte de bois se referme."]};
+  const d1=add('door',(BQ_DOOR1[0]+BQ_DOOR1[1]+1)/2,BQ_DOOR1[2]+.5,0,null,{plane:'y',py:BQ_DOOR1[2]+.5,btn:'🚪 Porte'});d1.bd=()=>this.drawDoor(BQ_DOOR1,this.lever);d1.talk=()=>['n',this.lever?"La porte est ouverte.":"Une porte de bois, solide. Un mécanisme la retient… un levier, peut-être."];
+  setRow(BQ_DOOR1[0],BQ_DOOR1[1],BQ_DOOR1[2],1);this.planes.push(d1);
   torch(17.6,16.2,110);
-  // grande salle : tapis rouge jusqu'au trône, piliers, braseros, bannières
+  // grande salle : tapis rouge jusqu'au trône, piliers, braseros, trois leviers de couleur au mur nord
   add('throne',21,19.6,[[0,0],[-1,0],[1,0]],(x,y)=>I.drawThrone(x,y));brazier(17.8,20.2,170);brazier(24.2,20.2,170);
   for(const y of [22.5,25.5,28.2])for(const x of [15.5,26.5])add('pillar',x,y,1,(px,py)=>I.drawPillar(px,py));
-  for(const x of [14.2,18.2,23.8,27.8])add('banner',x,18.55,0,(px,py)=>I.drawBanner(px,py));for(const y of [21,26])add('banner2',12.55,y,0,(px,py)=>I.drawBanner(px,py,1));
+  for(const x of [13.6,28.2])add('banner',x,18.55,0,(px,py)=>I.drawBanner(px,py));for(const y of [21,26])add('banner2',12.55,y,0,(px,py)=>I.drawBanner(px,py,1));
+  [15.6,18.4,24.2].forEach((x,k)=>{const o=add('lever',x,18.55,0,null,{btn:'✋ Actionner'});o.bd=(px,py)=>this.drawLever(px,py,this.lv[k],BQ_LEV_COL[k]);
+   o.talk=()=>{this.lv[k]=1-this.lv[k];Snd.sfx('pick');const ok=!this.puz&&this.lv.every((v,q)=>v==BQ_LEV_GOAL[q]);if(ok){this.puz=1;setRow(BQ_PORT[0],BQ_PORT[1],BQ_PORT[2],0);Weather.quake=.6;Jeu.msg(tr('La herse du sud se lève !'))}
+    return['n',(this.lv[k]?"Le levier monte. ":"Le levier descend. ")+(ok?"Un grondement : loin au sud, la herse remonte.":"")]}});
+  sign(13,19,"La herse du sud obéit aux trois leviers du mur nord. L'armurerie, à l'est, garde la règle des couleurs.");
   light(21,24,200,'255,170,90',60);light(14,27,120,'255,150,70',30);light(28,27,120,'255,150,70',30);
-  // réserve (couloir ouest) et armurerie (couloir est)
+  // réserve (ouest) : la clé dans un coffre ; armurerie (est) : la règle des couleurs
   for(const [x,y] of [[5,20],[6.1,20],[5.4,25.6]])add('barrel',x,y,1,(px,py)=>Grotte.drawProp('barrel',px,py));for(const [x,y] of [[7.7,20.5],[7.8,25.3]])add('crate',x,y,1,(px,py)=>Grotte.drawProp('crate',px,py));
-  add('sack',5.3,23,1,(x,y)=>I.drawSack(x,y));add('sack2',6.4,22.4,1,(x,y)=>I.drawSack(x,y,1));add('shelf',6.4,19.55,0,(x,y)=>I.drawShelf(x,y,1));torch(10,22.7,110);light(6.5,22.5,150,'255,170,90',40);
+  add('sack',5.3,23.6,1,(x,y)=>I.drawSack(x,y));add('shelf',6.4,19.55,0,(x,y)=>I.drawShelf(x,y,1));torch(10,21.7,110);light(6.5,22.5,150,'255,170,90',40);
+  const chest=add('chest',4.6,22.2,1,null,{open:0,btn:'🧰 Ouvrir'});chest.bd=(x,y)=>this.drawChest(x,y,chest.open);
+  chest.talk=o=>{if(o.open)return['n',"Le coffre est vide."];o.open=1;this.key=1;Snd.sfx('pick');Jeu.msg(tr('🗝 Clé rouillée obtenue'));return['n',"Dans le coffre, une grosse clé rouillée. Tu la prends."]};
   for(const x of [34.2,36.4])add('rack',x,20.55,0,(px,py)=>I.drawRack(px,py));add('banner2',33.55,24,0,(x,y)=>I.drawBanner(x,y,1));add('barrel',36.6,26.4,1,(x,y)=>Grotte.drawProp('barrel',x,y));add('crate',34.2,26.6,1,(x,y)=>Grotte.drawProp('crate',x,y));
-  torch(31,23.7,110);light(35.5,23.5,150,'255,160,80',40);
-  // couloir de la herse : braseros, herse qui bloque tant que le levier n'est pas baissé, sortie
-  brazier(19.6,33.2,120);brazier(22.4,33.2,120);this.port=add('port',20.5,31.5,0,(x,y)=>this.drawPort(x,y),{d:20.5+31.5+2.4});for(let i=BQ_PORT[0];i<=BQ_PORT[2];i++)g[i][BQ_PORT[1]]=1;
-  if(this.lever)for(let i=BQ_PORT[0];i<=BQ_PORT[2];i++)g[i][BQ_PORT[1]]=0;
+  sign(35,21,"Règle de la grande salle : bannière rouge, levier en haut. Bannière bleue, levier en bas.");
+  torch(31,22.7,110);light(35.5,23.5,150,'255,160,80',40);
+  // couloir de la herse : herse (les trois leviers), pics, porte à clé, sortie
+  brazier(19.6,30.4,110);brazier(22.4,35.4,110);
+  const port=add('port',(BQ_PORT[0]+BQ_PORT[1]+1)/2,BQ_PORT[2]+.5,0,null,{plane:'y',py:BQ_PORT[2]+.5,btn:'🔎 Herse'});port.bd=()=>this.drawPort();port.talk=()=>['n',this.puz?"La herse est levée.":"Une herse de fer, baissée. Trois leviers au mur nord de la grande salle doivent la commander."];
+  setRow(BQ_PORT[0],BQ_PORT[1],BQ_PORT[2],1);this.planes.push(port);
+  const kd=add('kdoor',(BQ_KEYDOOR[0]+BQ_KEYDOOR[1]+1)/2,BQ_KEYDOOR[2]+.5,0,null,{plane:'y',py:BQ_KEYDOOR[2]+.5,btn:'🚪 Porte'});kd.bd=()=>this.drawDoor(BQ_KEYDOOR,this.kdoor,1);
+  kd.talk=()=>{if(this.kdoor)return['n',"La porte est ouverte. Dehors, l'air de la nuit."];if(!this.key)return['n',"Fermée à clé. La réserve, à l'ouest de la grande salle, cache peut-être quelque chose."];
+   this.kdoor=1;setRow(BQ_KEYDOOR[0],BQ_KEYDOOR[1],BQ_KEYDOOR[2],0);Snd.sfx('win');return['n',"La clé tourne dans la serrure. La porte s'ouvre sur la nuit."]};
+  setRow(BQ_KEYDOOR[0],BQ_KEYDOOR[1],BQ_KEYDOOR[2],1);this.planes.push(kd);
   O.push({t:'exit',i:BQ_EXITIN[0]-.5,j:BQ_EXITIN[1]-.5,h:0,d:BQ_EXITIN[0]+BQ_EXITIN[1]+.2,bd:(x,y)=>Interieur.drawExit(x,y)});
   C.free=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!g[i][j])C.free.push([i,j]);C.trails=[];
-  HM_ON=0;C.ground=Terrain.build(C);Interieur.paint(C.ground,room,fl);this.paintCastle(C.ground,fl);HM_ON=1;
-  Objets.list=[];Panneaux.list=[];Panneaux.cur=null;Panneaux.near=null;Ennemis.list=[];
-  for(const o of O)if(o.talk){o.txt=-1;o.read=0;Panneaux.list.push(o)}Grotte.mkGobs([]);rng=r0;Lum.reset()},
- // tapis rouge de la grande salle, paille de l'oubliette
- paintCastle(G,fl){const c=G.getContext('2d'),iso=([x,y])=>[(x-y)*32+OX,(x+y)*16],rs=seeded(5);
+  HM_ON=0;C.ground=Terrain.build(C);Interieur.paint(C.ground,room,fl);this.paintCastle(C.ground);HM_ON=1;
+  Objets.list=[];Panneaux.list=[];Panneaux.cur=null;Panneaux.near=null;
+  for(const o of O)if(o.talk){o.txt=-1;o.read=0;Panneaux.list.push(o)}Grotte.mkGobs([]);
+  // gardes d'ombre : ils ne reviennent pas une fois terrassés
+  const tys=ENEMY_TYPES.filter(t=>t.lvl<=7).slice(-2);Ennemis.list=[];
+  [[19.5,6],[23.5,9.5],[15,24],[27,26],[35,24.5]].forEach(([x,y],k)=>{const e={d:0,ph:R()*6,ty:tys[k%tys.length],bq:1};Ennemis.spawn(e);e.x=x;e.y=y;Ennemis.list.push(e)});
+  rng=r0;Lum.reset()},
+ // portes, herse, grille : larges plans, triés d'un côté ou de l'autre du héros
+ sortPlanes(){const j=Joueur,d=j.x+j.y;for(const o of this.planes){const front=o.plane=='y'?j.y<o.py:j.x<o.px;o.d=front?d+.3:d-.3}},
+ spikeExt(o){const q=((T+o.ph)%BQ_SPK_P)/BQ_SPK_P,[a,b]=BQ_SPK_UP;if(q<a||q>b+.06)return 0;if(q<a+.05)return(q-a)/.05;if(q>b)return 1-(q-b)/.06;return 1},
+ spikeHit(){const j=Joueur;let on=null;for(const o of this.spk)if(Math.floor(j.x)==Math.floor(o.i+.5)&&Math.floor(j.y)==Math.floor(o.j+.5)){on=o;break}
+  if(!on){this.cSafe=[j.x,j.y];return}if(this.spikeExt(on)>.5&&!Skills.air()&&Jeu.inv<=0){Quete.hurt();Quete.burst(j.x,j.y,'#e8e0d0',8);if(this.cSafe){[j.x,j.y]=this.cSafe;j.path=[]}}},
+ // tapis rouge de la grande salle, paille et flaque de l'oubliette
+ paintCastle(G){const c=G.getContext('2d'),iso=([x,y])=>[(x-y)*32+OX,(x+y)*16],rs=seeded(5);
   c.fillStyle='#7a1e1a';c.beginPath();[[19.6,18.2],[22.4,18.2],[22.4,30],[19.6,30]].map(iso).forEach((p,k)=>k?c.lineTo(...p):c.moveTo(...p));c.fill();c.strokeStyle='#d9a93a';c.lineWidth=3;c.stroke();
   c.strokeStyle='rgba(217,169,58,.45)';c.lineWidth=1;for(let y=19;y<29.5;y+=1.5){c.beginPath();c.moveTo(...iso([20.2,y]));c.lineTo(...iso([21,y+.5]));c.lineTo(...iso([20.2,y+1]));c.stroke()}
   for(let k=0;k<70;k++){const x=4.3+rs()*4.4,y=5.3+rs()*4.4,[a,b]=iso([x,y]),l=3+rs()*5,t=rs()*3;c.strokeStyle=rs()<.5?'#8a6a30':'#a78a46';c.lineWidth=1;c.beginPath();c.moveTo(a,b);c.lineTo(a+Math.cos(t)*l,b+Math.sin(t)*l*.5);c.stroke()}
+  const [px,py]=iso([5.6,8]);c.fillStyle='rgba(30,60,100,.55)';c.beginPath();c.ellipse(px,py,46,18,.1,0,7);c.fill();c.fillStyle='rgba(150,190,240,.25)';c.beginPath();c.ellipse(px-8,py-3,20,6,.1,0,7);c.fill();
   c.fillStyle='rgba(255,255,255,.07)';c.beginPath();const [lx,ly]=iso(BQ_ARR0);c.ellipse(lx,ly,48,22,0,0,7);c.fill()},
  drawBones(x,y,v){X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(x,y+1,16,6,0,0,7);X.fill();X.fillStyle='#d8d0b8';X.beginPath();X.arc(x-6,y-6,5,0,7);X.fill();X.fillStyle='#1a1410';X.fillRect(x-8,y-8,2,2);X.fillRect(x-4,y-8,2,2);
   X.strokeStyle='#cfc6aa';X.lineWidth=2.5;for(const [a,b,c,d] of v?[[2,-2,12,-5],[4,-6,10,0]]:[[0,-3,16,-1],[2,-7,13,-8],[3,0,14,-4]]){X.beginPath();X.moveTo(x+a,y+b);X.lineTo(x+c,y+d);X.stroke()}},
  drawChains(x,y,s){X.strokeStyle='#4a4650';X.lineWidth=2;for(let k=0;k<6;k++){X.beginPath();X.ellipse(x+(s?k*2.4:0),y-70+k*5+(s?k:0),2.6,1.8,0,0,7);X.stroke()}X.fillStyle='#38343c';X.fillRect(x-3,y-74,6,3)},
- drawGrate(x,y,o){const a=[BQ_GRATE[0]+.5,BQ_GRATE[1]],b=[BQ_GRATE[0]+.5,BQ_GRATE[3]+1],P0=(t,z)=>P(a[0],a[1]+(b[1]-a[1])*t,z);
-  X.fillStyle='rgba(8,6,10,.55)';X.beginPath();for(const [t,z] of [[0,0],[1,0],[1,66],[0,66]]){const p=P0(t,z);X.lineTo(p[0],p[1])}X.fill();
+ drawGrate(o){const i=BQ_GRATE[0]+.5,P0=(t,z)=>P(i,BQ_GRATE[1]+(BQ_GRATE[2]+1-BQ_GRATE[1])*t,z);
   X.strokeStyle='#4a4650';X.lineWidth=2.5;
-  if(o.open){for(let t=0;t<=1;t+=.14){const p=P0(t,0),q=P0(t,18);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}return}
+  if(o.open){for(let t=0;t<=1;t+=.14){const p=P0(t,0),q=P0(t,14);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}return}
+  X.fillStyle='rgba(8,6,10,.35)';X.beginPath();for(const [t,z] of [[0,0],[1,0],[1,66],[0,66]]){const p=P0(t,z);X.lineTo(p[0],p[1])}X.fill();
   for(let t=0;t<=1.01;t+=.14){const p=P0(t,0),q=P0(t,66);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}for(const z of [8,34,62]){const p=P0(0,z),q=P0(1,z);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}
   X.strokeStyle='rgba(150,90,50,.5)';X.lineWidth=1;for(let t=.1;t<1;t+=.28){const p=P0(t,10),q=P0(t,50);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}},
- drawLever(x,y,o){X.fillStyle='#4a3a30';X.fillRect(x-7,y-34,14,26);X.fillStyle='#2a2018';X.fillRect(x-5,y-30,10,6);X.strokeStyle='#8a8590';X.lineWidth=3;X.beginPath();X.moveTo(x,y-26);X.lineTo(x+(this.lever?9:-9),y-(this.lever?16:44));X.stroke();X.fillStyle=this.lever?'#5fd070':'#c04040';X.beginPath();X.arc(x+(this.lever?9:-9),y-(this.lever?16:44),3.4,0,7);X.fill()},
- drawPort(x,y,o){const a=[BQ_PORT[0],BQ_PORT[1]+.5],b=[BQ_PORT[2]+1,BQ_PORT[1]+.5],P0=(t,z)=>P(a[0]+(b[0]-a[0])*t,a[1],z),h=this.lever?74:0,top=this.lever?100:70;
+ drawSpikes(x,y,e){X.fillStyle='#2e2e36';X.beginPath();X.moveTo(x,y-12);X.lineTo(x+24,y);X.lineTo(x,y+12);X.lineTo(x-24,y);X.closePath();X.fill();X.strokeStyle='#55555f';X.lineWidth=1;X.stroke();
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++){const u=(a-1)*.27,v=(b-1)*.27,sx=x+(u-v)*32,sy=y+(u+v)*16;X.fillStyle='#16161c';X.beginPath();X.ellipse(sx,sy,2.6,1.4,0,0,7);X.fill();
+   if(e>0){const h=15*e;X.fillStyle='#c9ccd6';X.beginPath();X.moveTo(sx-2.6,sy);X.lineTo(sx,sy-h);X.lineTo(sx+2.6,sy);X.closePath();X.fill();X.fillStyle='#7a7d88';X.beginPath();X.moveTo(sx,sy-h);X.lineTo(sx+2.6,sy);X.lineTo(sx,sy+.6);X.closePath();X.fill()}}},
+ drawLever(x,y,up,col){if(col){X.fillStyle=col;X.beginPath();X.moveTo(x-9,y-84);X.lineTo(x+9,y-84);X.lineTo(x+9,y-52);X.lineTo(x,y-46);X.lineTo(x-9,y-52);X.closePath();X.fill();X.strokeStyle='#d9a93a';X.lineWidth=1.5;X.stroke();X.fillStyle='#2a2030';X.fillRect(x-11,y-86,22,3)}
+  X.fillStyle='#4a3a30';X.fillRect(x-7,y-38,14,26);X.fillStyle='#2a2018';X.fillRect(x-5,y-30,10,6);X.strokeStyle='#8a8590';X.lineWidth=3;X.beginPath();X.moveTo(x,y-27);X.lineTo(x+(up?-8:8),y-(up?46:13));X.stroke();
+  X.fillStyle=up?'#5fd070':'#c04040';X.beginPath();X.arc(x+(up?-8:8),y-(up?46:13),3.6,0,7);X.fill()},
+ // porte de bois dans un mur (plan j = cte) : planches, ferrures ; ouverte = seul le cadre reste
+ drawDoor([i0,i1,j],open,lock){const a=[i0,j+.5],b=[i1+1,j+.5],P0=(t,z)=>P(a[0]+(b[0]-a[0])*t,a[1],z),H=62;
+  const f=(t0,t1,z0,z1,c)=>{X.fillStyle=c;X.beginPath();for(const [t,z] of [[t0,z0],[t1,z0],[t1,z1],[t0,z1]]){const p=P0(t,z);X.lineTo(p[0],p[1])}X.closePath();X.fill()};
+  f(-.04,.02,0,H+8,'#6e6a78');f(.98,1.04,0,H+8,'#5a5664');f(-.04,1.04,H,H+8,'#7a7684');
+  if(open)return;const m=Math.max(2,Math.round((i1-i0+1)*2.5));for(let k=0;k<m;k++)f(.02+k*.96/m,.02+(k+1)*.96/m-.008,0,H,k%2?'#5c3a1e':'#6a4424');
+  for(const z of [12,H-12])f(.02,.98,z,z+4,'#2e2a30');if(lock){const p=P0(.5,30);X.fillStyle='#d9a93a';X.fillRect(p[0]-4,p[1]-6,8,10);X.fillStyle='#1a1410';X.fillRect(p[0]-1,p[1]-3,2,5)}},
+ drawPort(){const j=BQ_PORT[2]+.5,a=[BQ_PORT[0],j],b=[BQ_PORT[1]+1,j],P0=(t,z)=>P(a[0]+(b[0]-a[0])*t,a[1],z),h=this.puz?74:0,top=this.puz?100:70;
   X.strokeStyle='#3a3640';X.lineWidth=3;for(let t=0;t<=1.01;t+=.12){const p=P0(t,h),q=P0(t,top+h*.2);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}for(const z of [h+6,h+30,h+58]){const p=P0(0,z),q=P0(1,z);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(q[0],q[1]);X.stroke()}
   X.fillStyle='#2a2630';const p=P0(0,top+h*.2),q=P0(1,top+h*.2);X.fillRect(p[0],p[1]-6,q[0]-p[0],7)},
+ drawChest(x,y,open){X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(x,y+2,20,8,0,0,7);X.fill();
+  X.fillStyle='#6a3a1a';poly([[x-18,y-4],[x,y+5],[x,y-11],[x-18,y-20]]);X.fillStyle='#4e2a12';poly([[x,y+5],[x+18,y-4],[x+18,y-20],[x,y-11]]);
+  if(open){X.fillStyle='#1a0e08';poly([[x-18,y-20],[x,y-11],[x+18,y-20],[x,y-29]]);X.fillStyle='#7a4422';poly([[x-18,y-20],[x,y-29],[x,y-46],[x-18,y-37]]);X.fillStyle='#5a3218';poly([[x,y-29],[x+18,y-20],[x+18,y-37],[x,y-46]])}
+  else{X.fillStyle='#8a5228';poly([[x-18,y-20],[x,y-11],[x+18,y-20],[x,y-29]])}
+  X.strokeStyle='#d9a93a';X.lineWidth=2;X.beginPath();X.moveTo(x-18,y-12);X.lineTo(x,y-3);X.lineTo(x+18,y-12);X.stroke();X.fillStyle='#d9a93a';X.fillRect(x-3,y-14,6,7)},
  // ---------- intérieurs des quatre maisons ----------
  drawBedS(x,y){X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(x,y+1,26,10,0,0,7);X.fill();X.fillStyle='#4a3019';X.beginPath();X.moveTo(x-26,y-4);X.lineTo(x,y+8);X.lineTo(x+26,y-4);X.lineTo(x,y-16);X.closePath();X.fill();
   X.fillStyle='#b89a6a';X.beginPath();X.moveTo(x-22,y-8);X.lineTo(x,y+2);X.lineTo(x+22,y-8);X.lineTo(x,y-18);X.closePath();X.fill();X.fillStyle='#8a2a24';X.beginPath();X.moveTo(x-6,y-6);X.lineTo(x+6,y-1);X.lineTo(x+22,y-8);X.lineTo(x+8,y-14);X.closePath();X.fill();X.fillStyle='#e8e0cc';X.beginPath();X.ellipse(x-14,y-11,6,3,.4,0,7);X.fill()},
@@ -2880,11 +3013,120 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],lever:0,port:null,g
   add('lamp',a+.6,b+.6,1,(x,y)=>I.drawLamp(x,y));light(a+.6,b+.6,130,'255,170,90',36);V();
   const TXT=[["Le bûcheron : Les files d'arbres ? Je les plante moi-même pour qu'on s'y perde. Moins de visiteurs, moins d'ennuis.","Le bûcheron : Quand une file d'arbres se referme, cherche l'ouverture. Il y en a toujours une."],
    ["La vieille aux bocaux : Mes lucioles m'éclairent la nuit. Les ombres ne les aiment pas, tu sais.","La vieille aux bocaux : Il y avait quelqu'un dans le château, autrefois. Il ne reste que des fantômes et une herse."],
-   ["Le pêcheur : L'eau claire se traverse, l'eau noire non. Reste là où tu vois tes pieds.","Le pêcheur : Les vieux pontons ? Personne n'y va. Le bois pourrit et on dit que quelque chose dort dessous."],
+   ["Le pêcheur : L'eau claire se traverse, l'eau noire non : elle t'avale. Reste là où tu vois tes pieds.","Le pêcheur : Les vieux pontons ? Personne n'y va. Le bois pourrit et on dit que quelque chose dort dessous."],
    ["Le passeur : Le chemin violet, tout au bout, au sud-est, derrière l'étang. C'est le seul qui sort d'ici.","Le passeur : Je te le dis tout de suite : tu n'iras pas loin sans lumière."]][n];
-  const PS=[[[a+5,b+2.2],[a+2.6,b+5.2]],[[a+4.8,b+5.2],[a+1.8,b+2.2]],[[a+4.2,b+1.8],[a+1.6,b+4.6]],[[a+1.4,b+3.6],[a+4.8,b+4.4]]][n],pos=[[PS[0],6,'idle'],[PS[1],4,'look']];r.npcs=[{t:n==1?'gobf':'gobm',name:['Le bûcheron','La vieille aux bocaux','Le pêcheur','Le passeur'][n],say:TXT,route:pos}]}};
+  const PS=[[[a+5,b+2.2],[a+2.6,b+5.2]],[[a+4.8,b+5.2],[a+1.8,b+2.2]],[[a+4.2,b+1.8],[a+1.6,b+4.6]],[[a+1.4,b+3.6],[a+4.8,b+4.4]]][n],pos=[[PS[0],6,'idle'],[PS[1],4,'look']];
+  r.npcs=[{t:n==1?'gobf':'gobm',name:['Le bûcheron','La vieille aux bocaux','Le pêcheur','Le passeur'][n],say:TXT,route:pos}]}};
 // maisons : quatre pièces de bois (même moteur que les maisons du village du niveau 5)
 ['mb0','mb1','mb2','mb3'].forEach((k,n)=>{Interieur.SPEC[k]={name:BQ_LV[n+1],w:8,h:7,floor:'wood'};Interieur['fill_'+k]=function(r,add,light){Bosquet.fillHouse(n,r,add,light)}});
+
+/* ===== NIVEAU 6 → 7 : LE PUITS SANS FOND, LA PIOCHE =====
+   Fin du niveau 6 : une fois les deux rochers brisés, le vieux puits au bout du couloir (ET_GOAL) répond au bouton. « Puits sans fond » : Reculer ou Sauter.
+   Sauter : Lucifer va au bord, hausse les épaules, regarde la caméra, « … », saute. Puis la chute plein écran (une toile au-dessus de l'interface) dans un
+   puits de briques bleues, « Aaaah ! », et la victoire. Le niveau 7 commence par l'atterrissage dans l'oubliette (Bosquet.cine).
+   Coordonnées : cases (i, j) de la carte ; temps en secondes. */
+const PUITS_RIM=[24,42.2];                                        // où Lucifer se tient, au bord nord du puits
+const PUITS_SIGN="Parfois la peur peut nous ralentir ou nous arrêter.";
+const PUITS_T={walk:.8,shrug:2.1,dots:3.5,crouch:3.85,jump:4.55,gone:5.4};   // fin de chaque temps de la scène
+const FALL_T=5.6,FALL_BRICK=[36,72];                              // durée de la chute plein écran ; brique (hauteur, largeur en px écran)
+const PICK_T=.42;                                                 // un coup de pioche (s), même rythme que Quete.cine
+const Puits={t:0,from:null,shrug:0,dots:0,sink:0,ov:-1,cv:null,pat:null,
+ // ---------- la pioche dans la main de Lucifer (remplace l'épée pendant qu'il creuse) ----------
+ pickSwing(x,cy,w,ry){const u=1-Math.max(0,Quete.s.swT)/PICK_T,th=u<.55?-.2-1*(u/.55):-1.2+3.5*Math.pow((u-.55)/.45,2),
+   hx=x-w-2,hy=cy+ry*.2,L=30,a=-Math.PI/2-th,ex=hx+L*Math.cos(a),ey=hy+L*Math.sin(a),px=-Math.sin(a),py=Math.cos(a);
+  X.save();X.lineCap='round';
+  if(u>.55){X.strokeStyle='rgba(255,255,255,'+.4*(1-u)+')';X.lineWidth=5;X.beginPath();X.arc(hx,hy,L,-Math.PI/2+1.2,a,false);X.stroke()}
+  X.strokeStyle='#4a2c14';X.lineWidth=4.5;X.beginPath();X.moveTo(hx,hy);X.lineTo(ex,ey);X.stroke();
+  X.strokeStyle='#8a5a2c';X.lineWidth=2;X.beginPath();X.moveTo(hx+1,hy);X.lineTo(ex+1,ey);X.stroke();
+  // fer : une lame recourbée de part et d'autre du manche, pointe plus longue vers l'avant
+  const tip=(s,l,b)=>[ex+px*s*l-Math.cos(a)*b,ey+py*s*l-Math.sin(a)*b];
+  X.fillStyle='#5d5f6a';X.beginPath();X.moveTo(...tip(1,15,7));X.quadraticCurveTo(ex+Math.cos(a)*4,ey+Math.sin(a)*4,...tip(-1,12,6));X.lineTo(...tip(-1,9,2));X.quadraticCurveTo(ex,ey,...tip(1,12,3));X.closePath();X.fill();
+  X.strokeStyle='#c9ccd6';X.lineWidth=1.2;X.beginPath();X.moveTo(...tip(1,14,6));X.quadraticCurveTo(ex+Math.cos(a)*3,ey+Math.sin(a)*3,...tip(-1,11,5));X.stroke();
+  X.fillStyle='#3a3c44';X.fillRect(ex-3,ey-3,6,6);X.restore()},
+ // ---------- le puits ----------
+ drawWell(){const [x,y]=P(...ET_GOAL),rx=40,ry=20,hR=24,s=Quete.s,hole=X.createRadialGradient(x,y-hR,2,x,y-hR,rx);
+  shadowAt(x,y+4,rx+6,ry+4,.5);
+  const stones=(y0,back)=>{for(let k=0;k<14;k++){const a0=k/14*Math.PI*2,a1=(k+1)/14*Math.PI*2,mid=(a0+a1)/2;if(back!=(Math.sin(mid)<0))continue;
+    const c=78+hash2(k,3,7)*36|0;X.fillStyle='rgb('+c+','+(c-4)+','+(c+8)+')';X.beginPath();
+    X.moveTo(x+Math.cos(a0)*rx,y0+Math.sin(a0)*ry);X.lineTo(x+Math.cos(a1)*rx,y0+Math.sin(a1)*ry);X.lineTo(x+Math.cos(a1)*rx,y0+Math.sin(a1)*ry+hR);X.lineTo(x+Math.cos(a0)*rx,y0+Math.sin(a0)*ry+hR);X.closePath();X.fill();
+    X.strokeStyle='rgba(20,16,24,.6)';X.lineWidth=1;X.stroke();X.beginPath();X.moveTo(x+Math.cos(a0)*rx,y0+Math.sin(a0)*ry+hR/2);X.lineTo(x+Math.cos(a1)*rx,y0+Math.sin(a1)*ry+hR/2);X.stroke()}};
+  // poteaux et toit de bois (derrière)
+  X.fillStyle='#4a3220';X.fillRect(x-rx+4,y-hR-60,6,62);X.fillRect(x+rx-10,y-hR-60,6,62);
+  X.strokeStyle='#3a2614';X.lineWidth=4;X.beginPath();X.moveTo(x-rx+7,y-hR-54);X.lineTo(x+rx-7,y-hR-54);X.stroke();
+  X.strokeStyle='#8a7a5a';X.lineWidth=1.2;X.beginPath();X.moveTo(x+4,y-hR-54);X.lineTo(x+4,y-hR-24);X.stroke();X.fillStyle='#5a4028';X.fillRect(x,y-hR-26,9,8);
+  stones(y-hR,1);
+  X.fillStyle='#7d7a86';X.beginPath();X.ellipse(x,y-hR,rx,ry,0,0,7);X.fill();
+  hole.addColorStop(0,'#000');hole.addColorStop(.7,'#05060c');hole.addColorStop(1,'#1d1f2c');X.fillStyle=hole;X.beginPath();X.ellipse(x,y-hR,rx-7,ry-4,0,0,7);X.fill();
+  // Lucifer qui s'enfonce dans le noir
+  if(this.sink>0&&this.sink<1){X.save();X.beginPath();X.ellipse(x,y-hR,rx-7,ry-4,0,0,7);X.clip();const k=this.sink,sc=1-k*.75,cy=y-hR-6+k*30,c=Shop.colors();
+   X.globalAlpha=1-k;X.fillStyle=c[0];X.beginPath();X.ellipse(x,cy,14*sc,17*sc,k*3,0,7);X.fill();X.restore()}
+  stones(y-hR,0);
+  X.fillStyle='#5b3a20';poly([[x-rx-6,y-hR-58],[x+rx+6,y-hR-58],[x+rx-6,y-hR-74],[x-rx+6,y-hR-74]]);X.fillStyle='#3c2614';poly([[x-rx-6,y-hR-58],[x+rx+6,y-hR-58],[x+rx+6,y-hR-55],[x-rx-6,y-hR-55]]);
+  if(!this.active()&&s.ph!='well')return;
+  const f=.6+.4*Math.sin(T*2.4),g=X.createRadialGradient(x,y-hR,4,x,y-hR,rx*1.4);g.addColorStop(0,'rgba(120,150,255,'+.18*f+')');g.addColorStop(1,'rgba(120,150,255,0)');X.fillStyle=g;X.fillRect(x-rx*1.4,y-hR-rx*1.4,rx*2.8,rx*2.8)},
+ active(){return Etages.rocks&&Etages.rocks.length&&Etages.rocks.every(o=>o.hp<=0)},
+ ask(){Panneaux.close();Quete.say(tr("Puits sans fond"),[[tr("Reculer"),()=>this.back()],[tr("Sauter"),()=>this.jump()]])},
+ back(){const j=Joueur;Quete.hideUi();j.path=[];Carte.tryMove(j,0,-.9);Quete.say(tr("Lucifer : Je ne le sens pas."),[])},
+ jump(){const j=Joueur;Quete.hideUi();Panneaux.close();j.path=[];j.act=0;j.c=0;this.t=0;this.from=[j.x,j.y];this.sink=0;this.ov=-1;Quete.s.ph='well';$('sagebtn').style.display='none'},
+ // ---------- la scène, appelée par Quete.cine tant que Quete.s.ph=='well' ----------
+ cine(dt){const j=Joueur,s=Quete.s,t=this.t+=dt,K=PUITS_T,ez=k=>k*k*(3-2*k),cl=v=>Math.max(0,Math.min(1,v)),lerp2=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+  j.path=[];j.act=0;this.shrug=0;this.dots=0;
+  if(t<K.walk){[j.x,j.y]=lerp2(this.from,PUITS_RIM,ez(cl(t/K.walk)));s.sq=null}
+  else if(t<K.shrug){const u=(t-K.walk)/(K.shrug-K.walk),k=Math.abs(Math.sin(u*Math.PI*2));this.shrug=k;s.sq=[1-.06*k,1+.08*k,3*k]}
+  else if(t<K.dots){this.dots=(t-K.shrug)/(K.dots-K.shrug);s.sq=[1+.02*Math.sin(t*3),1,0]}
+  else if(t<K.crouch){const k=ez(cl((t-K.dots)/(K.crouch-K.dots)));s.sq=[1+.2*k,1-.3*k,0]}
+  else if(t<K.jump){const k=cl((t-K.crouch)/(K.jump-K.crouch));[j.x,j.y]=lerp2(PUITS_RIM,ET_GOAL,ez(k));
+   s.sq=[.86,1.2,Math.sin(Math.PI*k)*70-(k>.75?(k-.75)*240:0)];if(k>.82&&!s.hide){s.hide=1;Snd.sfx('pick')}}
+  else if(t<K.gone){s.hide=1;this.sink=cl((t-K.jump)/(K.gone-K.jump-.3));if(!this.puff){this.puff=1;Quete.burst(ET_GOAL[0],ET_GOAL[1],'#c8d0e8',14,1)}}
+  else{if(this.ov<0){this.ov=0;this.sink=0;this.puff=0}this.ov+=dt;this.drawFall(this.ov);
+   if(this.ov>=FALL_T){[j.x,j.y]=PUITS_RIM;s.hide=0;s.sq=null;s.ph='done';Jeu.win();const c=this.cv;c.style.transition='opacity .8s';c.style.opacity=0;setTimeout(()=>{c.style.display='none';c.style.transition=''},850)}}},
+ // haussement d'épaules et « … » au-dessus de la tête (repère du monde, après les objets)
+ drawFx(){if(Quete.s.ph!='well'||Quete.s.hide)return;const j=Joueur,[x,y]=P(j.x,j.y),p=j.pose(),ry=30*p.sy/1.6,cy=y-p.h-ry*.6,w=15*p.sx;
+  if(this.shrug>0){const k=this.shrug;X.save();X.strokeStyle='#f6ead0';X.lineWidth=3;X.lineCap='round';
+   for(const sd of [-1,1]){X.beginPath();X.moveTo(x+sd*w*.95,cy+4);X.lineTo(x+sd*(w+9),cy-2-7*k);X.lineTo(x+sd*(w+15),cy-6-10*k);X.stroke()}X.restore()}
+  if(this.dots>0){const n=Math.min(3,Math.floor(this.dots*4)),bx=x+18,by=cy-ry-26;X.fillStyle='rgba(255,255,255,.95)';X.beginPath();X.ellipse(bx,by,22,13,0,0,7);X.fill();
+   X.beginPath();X.moveTo(bx-12,by+9);X.lineTo(bx-18,by+20);X.lineTo(bx-4,by+11);X.fill();X.fillStyle='#2a1a10';for(let k=0;k<n;k++){X.beginPath();X.arc(bx-9+k*9,by+1,2.6,0,7);X.fill()}}},
+ // ---------- la chute plein écran ----------
+ canvas(){if(!this.cv){const c=document.createElement('canvas');c.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:70;pointer-events:none;display:none';document.body.appendChild(c);this.cv=c}
+  const c=this.cv,d=Math.min(2,window.devicePixelRatio||1),w=innerWidth*d|0,h=innerHeight*d|0;if(c.width!=w||c.height!=h){c.width=w;c.height=h;this.pat=null}c.style.display='block';c.style.opacity=1;return c},
+ bricks(q){if(this.pat)return this.pat;const [bh,bw]=FALL_BRICK,c=document.createElement('canvas');c.width=bw*4;c.height=bh*6;const g=c.getContext('2d'),rn=seeded(17);
+  g.fillStyle='#0c1224';g.fillRect(0,0,c.width,c.height);
+  for(let r=0;r<6;r++)for(let k=-1;k<5;k++){const x=k*bw+(r%2)*bw/2,y=r*bh,v=rn(),cr=38+v*22|0,cg=56+v*26|0,cb=104+v*36|0;
+   g.fillStyle='rgb('+cr+','+cg+','+cb+')';g.fillRect(x+2,y+2,bw-4,bh-4);g.fillStyle='rgba(170,200,255,.22)';g.fillRect(x+2,y+2,bw-4,3);g.fillStyle='rgba(0,0,20,.35)';g.fillRect(x+2,y+bh-6,bw-4,4);
+   if(rn()<.25){g.fillStyle='rgba(60,110,80,.45)';g.fillRect(x+4+rn()*(bw-20),y+bh-8,10+rn()*12,5)}if(rn()<.2){g.strokeStyle='rgba(10,14,30,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(x+rn()*bw,y+3);g.lineTo(x+rn()*bw,y+bh-3);g.stroke()}}
+  return this.pat=q.createPattern(c,'repeat')},
+ blob(q,x,y,s,rot,scream){const c=Shop.colors(),w=15*s,ry=19*s;q.save();q.translate(x,y);q.rotate(rot);
+  const g=q.createLinearGradient(0,-ry,0,ry*.6);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);q.fillStyle=g;q.beginPath();q.ellipse(0,0,w,ry,0,0,7);q.fill();q.strokeStyle='rgba(255,248,225,.95)';q.lineWidth=1.5*s;q.stroke();
+  q.fillStyle='rgba(255,255,255,.6)';q.beginPath();q.ellipse(-w*.45,-ry*.5,3*s,5*s,-.5,0,7);q.fill();
+  q.fillStyle='#3a2010';for(const sd of [-1,1]){q.beginPath();q.ellipse(sd*w*.34,-ry*.08,2.2*s,3.8*s,0,0,7);q.fill()}
+  q.fillStyle='#fff';for(const sd of [-1,1]){q.beginPath();q.arc(sd*w*.34-.6*s,-ry*.08-1.6*s,.9*s,0,7);q.fill()}
+  q.fillStyle='#3a1010';q.beginPath();q.ellipse(0,ry*.32,(scream?3.6:2.2)*s,(scream?4.8:1.6)*s,0,0,7);q.fill();
+  q.fillStyle='rgba(255,110,150,.55)';for(const sd of [-1,1]){q.beginPath();q.arc(sd*w*.64,ry*.2,2.6*s,0,7);q.fill()}
+  q.strokeStyle='#111';q.lineWidth=2.4*s;q.lineCap='round';q.beginPath();q.moveTo(w*.3,ry*.2);q.lineTo(w*1.3,-ry*.9);q.stroke();q.restore()},
+ // u : temps depuis le début de la chute ; fondus d'entrée et de sortie, vitesse qui monte
+ drawFall(u,opt){const c=this.canvas(),q=c.getContext('2d'),W2=c.width,H2=c.height,sc=H2/720,o=opt||{},dur=o.dur||FALL_T,
+   off=(u<2?500*u+260*u*u:500*2+260*4+1540*(u-2))*sc;
+  q.setTransform(1,0,0,1,0,0);q.fillStyle=this.bricks(q);q.save();q.translate(0,-(off%(FALL_BRICK[0]*6)));q.scale(1,1);q.fillRect(0,0,W2,H2+FALL_BRICK[0]*6);q.restore();
+  // parois du puits : ombres sur les côtés, lumière qui vient d'en haut
+  let g=q.createLinearGradient(0,0,W2,0);g.addColorStop(0,'rgba(0,0,10,.85)');g.addColorStop(.22,'rgba(0,0,10,.15)');g.addColorStop(.78,'rgba(0,0,10,.15)');g.addColorStop(1,'rgba(0,0,10,.85)');q.fillStyle=g;q.fillRect(0,0,W2,H2);
+  g=q.createLinearGradient(0,0,0,H2);g.addColorStop(0,'rgba(150,180,255,'+Math.max(0,.3-u*.08)+')');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,8,.55)');q.fillStyle=g;q.fillRect(0,0,W2,H2);
+  // torches qui défilent
+  for(let k=0;k<40;k++){const ty=k*820*sc-off+H2*1.3;if(ty<-160*sc||ty>H2+160*sc)continue;const tx=(k%2?.24:.76)*W2,f=.8+.2*Math.sin(u*30+k);
+   const lg=q.createRadialGradient(tx,ty-30*sc,0,tx,ty-30*sc,170*sc);lg.addColorStop(0,'rgba(255,170,70,'+.5*f+')');lg.addColorStop(1,'rgba(255,140,40,0)');q.fillStyle=lg;q.fillRect(tx-170*sc,ty-200*sc,340*sc,340*sc);
+   q.fillStyle='#2a1a10';q.fillRect(tx-5*sc,ty-24*sc,10*sc,34*sc);q.fillStyle='#ffb040';q.beginPath();q.ellipse(tx,ty-38*sc,9*sc,(16+4*f)*sc,0,0,7);q.fill();q.fillStyle='#fff0a0';q.beginPath();q.ellipse(tx,ty-34*sc,4*sc,8*sc,0,0,7);q.fill()}
+  // traits de vitesse
+  q.strokeStyle='rgba(200,220,255,.22)';q.lineWidth=2*sc;for(let k=0;k<26;k++){const x=hash2(k,1,5)*W2,ln=(80+hash2(k,2,5)*160)*sc*Math.min(1,u*.7),y=((hash2(k,3,5)*H2*3-off*1.6)%(H2*1.6)+H2*1.6)%(H2*1.6)-H2*.3;q.beginPath();q.moveTo(x,y);q.lineTo(x,y+ln);q.stroke()}
+  // Lucifer qui tombe en tournoyant
+  const hx=W2/2+Math.sin(u*1.6)*W2*.05,hy=H2*.44+Math.sin(u*3.1)*8*sc;this.blob(q,hx,hy,3.2*sc,Math.sin(u*2.3)*.9+u*.6,u>.4);
+  if(u>.5&&u<3.6){const n=Math.min(6,1+Math.floor((u-.5)*5)),txt='A'+'a'.repeat(n)+'h !',bx=hx+95*sc,by=hy-120*sc;q.font='bold '+(30*sc|0)+'px Georgia,serif';const tw=q.measureText(txt).width;
+   q.fillStyle='rgba(255,255,255,.96)';q.beginPath();q.ellipse(bx,by,tw/2+26*sc,34*sc,0,0,7);q.fill();q.beginPath();q.moveTo(bx-30*sc,by+24*sc);q.lineTo(bx-60*sc,by+58*sc);q.lineTo(bx-10*sc,by+30*sc);q.fill();
+   q.fillStyle='#2a1a10';q.textAlign='center';q.textBaseline='middle';q.fillText(txt,bx,by)}
+  // fond du puits : l'eau des douves qui monte
+  if(u>dur-1.4){const k=(u-dur+1.4)/1.4,wy=H2*(1.1-k*.55);g=q.createLinearGradient(0,wy,0,H2);g.addColorStop(0,'#1d3f6a');g.addColorStop(1,'#06101e');q.fillStyle=g;q.fillRect(0,wy,W2,H2-wy);
+   q.strokeStyle='rgba(170,210,255,.5)';q.lineWidth=2*sc;for(let k2=0;k2<8;k2++){q.beginPath();q.ellipse(W2*(.15+k2*.1),wy+10*sc+k2%3*12*sc,40*sc,5*sc,0,0,7);q.stroke()}}
+  const fi=o.noIn?1:Math.min(1,u/.35),fo=Math.min(1,Math.max(0,(dur-u)/.6));q.fillStyle='rgba(0,0,0,'+(1-Math.min(fi,fo))+')';q.fillRect(0,0,W2,H2)},
+ flash(a){if(a<=0)return this.hideFall();const c=this.canvas(),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,c.width,c.height);q.fillStyle='rgba(255,255,255,'+Math.min(.85,a)+')';q.fillRect(0,0,c.width,c.height)},
+ hideFall(){if(this.cv)this.cv.style.display='none'}};
 
 /* ===== OBJETS EN PIXEL ART : épée et couronne (les fioles et lanternes gardent leurs images) ===== */
 const ItemArt={},ITEM_SIZE=24;
@@ -3127,8 +3369,8 @@ pose(){const dg=Plaine.on&&Plaine.dig;if(dg){const ph=(dg.t%PL_DIG_CYC)/PL_DIG_C
  else if(c<.75){const k=(c-.2)/.55,s=Math.sin(Math.PI*k);h=s*26*Jeu.jumpScale();sy=.78+.22*Math.min(1,k*4)+.2*s;sx=1.15-.15*Math.min(1,k*4)-.1*s}
  else if(c<.85){const k=(c-.75)/.1;sy=1-.28*Math.sin(Math.PI*k);sx=1+.2*Math.sin(Math.PI*k)}
  else{const k=(c-.85)/.15,w=Math.sin(k*20)*(1-k);sy=1+.08*w;sx=1-.06*w}
- h+=Skills.jh()+(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].bq?Quete.heroH():LEVELS[Jeu.lvl].hl?Colline.heroH():0);const jk=Skills.jk();if(jk>0){sx=1-.1*jk;sy=1+.15*jk}if(Skills.dsh){sx=1.4;sy=.72}return{sx,sy,h}},
-draw(alpha,noShadow){const p=this.pose(),[x,y]=P(this.x,this.y);X.save();X.globalAlpha=alpha;
+ h+=Skills.jh()+(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].bq?Quete.heroH():LEVELS[Jeu.lvl].hl?Colline.heroH():0);const jk=Skills.jk();if(jk>0){sx=1-.1*jk;sy=1+.15*jk}if(Skills.dsh){sx=1.4;sy=.72}const q=Quete.s.sq;if(q){sx*=q[0];sy*=q[1];h+=q[2]}return{sx,sy,h}},
+draw(alpha,noShadow){if(Quete.s.hide&&!noShadow)return;const p=this.pose(),[x,y]=P(this.x,this.y);X.save();X.globalAlpha=alpha;
  const sh=Math.max(.25,1-p.h/130);if(!noShadow)shadowAt(x,y,13*sh,5*sh,.45)
  const w=15*p.sx,hh=30*p.sy,ry=hh/1.6,cb=y-p.h,cy=cb-ry*.6;
  X.beginPath();for(let k=0;k<=28;k++){const a=k/28*Math.PI*2,s=Math.sin(a),rx=w*(1+.05*Math.sin(a*3+T*4)),rr=ry*(1+.05*Math.sin(a*4+T*5));
@@ -3139,7 +3381,8 @@ draw(alpha,noShadow){const p=this.pose(),[x,y]=P(this.x,this.y);X.save();X.globa
  X.strokeStyle='#111';X.lineWidth=2.2;X.lineCap='round';X.beginPath();X.moveTo(x+w*.25,cy+ry*.15);X.lineTo(x+w*1.3,cy-ry*1.1);X.stroke();X.fillStyle='#111';poly([[x+w*1.3-3,cy-ry*1.1+1],[x+w*1.3+3,cy-ry*1.1-3],[x+w*1.6,cy-ry*1.45],[x+w*1.0,cy-ry*1.6]]);
  const fy=cy-ry*.05,bl=(T%3.4)<.12;X.fillStyle='#3a2010';[-1,1].forEach(s=>{X.beginPath();X.ellipse(x+s*w*.32,fy,1.8,bl?.6:3.6,0,0,7);X.fill()});if(!bl){X.fillStyle='rgba(255,255,255,.9)';[-1,1].forEach(s=>{X.beginPath();X.ellipse(x+s*w*.32-.5,fy-1.5,.7,1.2,0,0,7);X.fill()})}
  X.strokeStyle='#3a2010';X.lineWidth=1.3;X.beginPath();X.arc(x,fy+3.5,3,.15*Math.PI,.85*Math.PI);X.stroke();X.fillStyle='rgba(255,110,150,.55)';[-1,1].forEach(s=>{X.beginPath();X.arc(x+s*w*.62,fy+4,2.6,0,7);X.fill()});
- if(Plaine.on&&Plaine.dig)Plaine.shovelDraw(x,cy,w,ry,Plaine.dig.t);
+ if(Quete.s.digT>0)Puits.pickSwing(x,cy,w,ry);
+ else if(Plaine.on&&Plaine.dig)Plaine.shovelDraw(x,cy,w,ry,Plaine.dig.t);
  else if(Jeu.swing>0){/* Coup d'épée de haut en bas : th = angle depuis la verticale (0 = vers le haut), canvas = -PI/2 - th */
   const u=1-Jeu.swing/SWING_T,th=-.4+3.2*u*u,hx=x-w-2,hy=cy+ry*.2,L=30,ang=a=>-Math.PI/2-a,ex=hx+L*Math.cos(ang(th)),ey=hy+L*Math.sin(ang(th));
   X.save();X.lineCap='round';X.strokeStyle='rgba(255,255,255,'+(.55*Jeu.swing/SWING_T+.15)+')';X.lineWidth=5;X.beginPath();X.arc(hx,hy,L*.85,ang(-.4),ang(th),true);X.stroke();
@@ -3505,7 +3748,7 @@ const Prog={KEY:'foretProg',items:{},map:0,coins:0,purse:0, // purse : bourse de
 Prog.load();
 const SWING_T=.35;/* durée du coup d'épée (s) */
 const Jeu={metal:0,speedM:1,haloM:1,jumpM:1,scoreM:1,magnetR:0,bonus:0,regen:null,swing:0,paused:0,kills:0,killPts:0,armorT:0,got:{},lives:3,mana:100,fxMax:{},lant:1,sword:0,inv:0,over:0,won:0,mode:'arcade',lvl:0,storyPts:0,slot:0,fx:{},msgT:0,hT:0,
-new(){Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Objets.gen();Panneaux.gen();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
+new(){Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Objets.gen();Panneaux.gen();Puits.hideFall();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
 enemies(){return LEVELS[this.lvl].ombres},
 // Composition des ennemis du niveau (hasard à graine) : au moins un de chaque type déjà apparu, les plus faibles étant les plus nombreux
 roster(){const L=this.lvl,rn=seeded(LEVELS[L].seed+555),av=ENEMY_TYPES.map((t,i)=>i).filter(i=>ENEMY_TYPES[i].lvl<=L+1),n=LEVELS[L].ombres,out=av.slice(),w=i=>4-ENEMY_TYPES[i].hp+(i==av[av.length-1]?1:0),tot=av.reduce((a,i)=>a+w(i),0);
@@ -3586,7 +3829,7 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
   else if(o.bd)o.bd(x,y)
   else if(o.gr)Plaine.draw(o,x,y)
   else if(o.cr)Life.draw(o,x,y);else if(o.sg)Sage.draw(x,y);else if(o.t2)Objets.draw(o,x,y);else if(o.t=='loc')Spr.loc(o);else if(o.t=='sign')Panneaux.draw(o,x,y);else if(o.t=='pf')Plaine.drawCell(o,x,y);else Spr[o.t](x,y,o.h)}
- if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et||LEVELS[Jeu.lvl].bq)Quete.drawFx();if(LEVELS[Jeu.lvl].bq)Bosquet.drawFx();Plaine.fxDraw();const r=Lum.fog(tf);X.setTransform(1,0,0,1,0,0);X.drawImage(fc,0,0);X.setTransform(...tf);X.globalCompositeOperation='lighter';
+ if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et||LEVELS[Jeu.lvl].bq)Quete.drawFx();if(LEVELS[Jeu.lvl].bq)Bosquet.drawFx();if(LEVELS[Jeu.lvl].et)Puits.drawFx();Plaine.fxDraw();const r=Lum.fog(tf);X.setTransform(1,0,0,1,0,0);X.drawImage(fc,0,0);X.setTransform(...tf);X.globalCompositeOperation='lighter';
  const LG=Opt.lightMul(),[px,py]=p.s,cr=this.fx.crystal>0,tg=X.createRadialGradient(px,py-8,0,px,py-8,r);tg.addColorStop(0,cr?'rgba(70,150,255,'+.2*LG+')':'rgba(255,140,50,'+.18*LG+')');tg.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=tg;X.fillRect(px-r,py-8-r,r*2,r*2);
  for(const l of Carte.locs)if(l.w&&vis(l.w[0],l.w[1])){const fl=Opt.noFlash?.9:.75+.25*Math.sin(T*7+l.i),g=X.createRadialGradient(l.w[0],l.w[1],0,l.w[0],l.w[1],28);g.addColorStop(0,'rgba(255,200,110,'+.7*fl*LG+')');g.addColorStop(1,'rgba(255,150,50,0)');X.fillStyle=g;X.fillRect(l.w[0]-28,l.w[1]-28,56,56)}
  if(typeof Grotte!='undefined'){Grotte.glow(vis,LG);Quete.glow(vis,LG)}
@@ -4747,10 +4990,10 @@ busy(){return this.st=='read'},
 // Bouton « Lire » (le bouton du sage sert aussi pour les panneaux) quand un panneau est à portée
 tick(){const p=Joueur,b=$('sagebtn'),sg=Sage.state=='wait'&&Math.hypot(p.x-Sage.x,p.y-Sage.y)<SAGE_TALK_DIST;let n=null,bd=SIGN_TALK_DIST;
  if(!sg&&!Plaine.canDig())for(const o of this.list){const d=Math.hypot(p.x-o.i-.5,p.y-o.j-.5);if(d<bd){bd=d;n=o}}
- if(n){if(!this.near)b.textContent=tr('📖 Lire');b.style.display='block'}else if(this.near){b.textContent=tr('💬 Parler');if(!sg)b.style.display='none'}
+ if(n){if(this.near!==n)b.textContent=tr(n.btn||'📖 Lire');b.style.display='block'}else if(this.near){b.textContent=tr('💬 Parler');if(!sg)b.style.display='none'}
  this.near=n},
 act(){if(!this.near)return false;this.open(this.near);return true},
-open(o){const j=Joueur;j.path=[];j.act=0;j.c=0;j.k=-1;drag=0;$('sagebtn').style.display='none';this.cur=o;o.read=1;this.st='read';
+open(o){if(o.act){o.read=1;o.act(o);return}const j=Joueur;j.path=[];j.act=0;j.c=0;j.k=-1;drag=0;$('sagebtn').style.display='none';this.cur=o;o.read=1;this.st='read';
  const t=o.talk?o.talk(o):SIGN_TXT[Jeu.lvl][o.txt];$('sagech').innerHTML='';$('sagetx').textContent=(t[0]=='h'?'💡 ':t[0]=='n'?'💬 ':'📜 ')+tr(t[1]);$('sagenx').style.display='block';$('sage').style.display='block';Snd.blip();this.layout()},
 tap(){if(this.st=='read')this.close()},
 close(){this.st=null;this.cur=null;$('sage').style.display='none';$('sagenx').style.display='none'},

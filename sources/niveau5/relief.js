@@ -39,7 +39,12 @@ const Relief={tiles:[],byKey:null,
    for(let k=0;k<22;k++){let x=rn()*S,y=rn()*S;q.strokeStyle='rgba(30,22,20,.55)';q.lineWidth=1;q.beginPath();q.moveTo(x,y);for(let n=0;n<4;n++){x+=(rn()-.5)*6;y+=2+rn()*7;q.lineTo(x,y)}q.stroke();q.strokeStyle='rgba(200,180,150,.25)';q.beginPath();q.moveTo(x+1,y);q.lineTo(x+1,y-6);q.stroke()}
    for(let k=0;k<12;k++){const x=rn()*S,y=rn()*S,w=6+rn()*10,h=4+rn()*6;q.fillStyle='rgba(40,30,26,.35)';q.fillRect(x,y+h-1,w,1.5);q.fillStyle='rgba(190,170,140,.22)';q.fillRect(x,y,w,1)}
    return this.pats[style]=X.createPattern(c,'repeat')}
-  const base=style=='bas'?[86,74,82]:style=='eau'?[46,92,150]:[122,100,82];const col=(k,a=1)=>'rgba('+base.map(v=>Math.max(0,Math.min(255,v*k|0))).join(',')+','+a+')';
+  if(style=='brique'){ // château : pierres de taille en rangs décalés, joints sombres, arête claire en haut, ombre en bas, un peu de mousse
+    q.fillStyle='#22212a';q.fillRect(0,0,S,S);const BH=11;for(let r=0;r<S/BH;r++){let x=-(r%2)*15;while(x<S){const w=22+rn()*12|0,k=.8+rn()*.35,b=[90,92,110].map(v=>Math.min(255,v*k|0));
+     for(const ox of [-S,0,S]){const xx=x+ox+1;q.fillStyle='rgb('+b.join(',')+')';q.fillRect(xx,r*BH+1,w-2,BH-2);q.fillStyle='rgba(225,228,245,.22)';q.fillRect(xx,r*BH+1,w-2,1);q.fillStyle='rgba(8,8,18,.4)';q.fillRect(xx,r*BH+BH-2,w-2,1)}
+     if(rn()<.08){q.fillStyle='rgba(60,100,55,.5)';q.fillRect(x+3,r*BH+BH-4,6+rn()*8,3)}x+=w}}
+    return this.pats[style]=X.createPattern(c,'repeat')}
+   const base=style=='bas'?[86,74,82]:style=='eau'?[46,92,150]:[122,100,82];const col=(k,a=1)=>'rgba('+base.map(v=>Math.max(0,Math.min(255,v*k|0))).join(',')+','+a+')';
   q.fillStyle=col(1);q.fillRect(0,0,S,S);
   if(style=='bas'){ // grotte : roche en blocs arrondis, arêtes claires en haut à gauche, creux sombres, veines minérales
    for(let k=0;k<70;k++){const x=rn()*S,y=rn()*S,r=5+rn()*13,e=.6+rn()*.5,sh=.7+rn()*.5;
