@@ -10,7 +10,8 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
   - la zone coupée au pied du pilier du nid ;
   - l'entrée de la mine (porte A), la seconde sortie de la grotte (porte B) et l'endroit où planter le bâton.
 - `zones.js` : le changement de carte (monde du dessus ↔ grotte) et la grotte des gobelins. La grotte comprend le village, le mur fissuré, la salle cachée, les cristaux, la mine, les gobelins et leurs routines.
-- `quete.js` : la quête (pioche, mur, boule, bâton), l'escalade, le nid, les combats contre les aiglons puis le griffon, et la fin (éruption, nuage, choix de sauter).
+- `volcan.js` : le volcan en pixel art (colonnes de basalte, veines de lave, fumée en choux-fleurs), utilisé à deux endroits : décor inaccessible au nord-est de la carte (`Monde.mkVolcano`) et cinématique de la fin (`Volcan.play`, fondu au noir, grondement puis éruption).
+- `quete.js` : la quête (pioche, mur, boule, bâton), l'escalade, le nid, les combats contre les aiglons puis le griffon, et la fin : tremblement, réplique de Lucifer, cinématique du volcan, pluie de bombes et de pierres, dialogue du petit gobelin à 3 choix (sauter / non / j'hésite : les trois mènent au nuage).
 - `gobelins.js`, `gob.json` : les sprites des gobelins, tirés des images fournies par Mél.
 - `regions.json` : le dessin de Mél, numérisé en cases.
 - `patch.py` : applique tout ça au fichier du jeu d'origine. Le chemin d'entrée est en dur au début du script : `/home/claude/orig.html`, c'est-à-dire `index.html` sans les deux lignes PWA. La sortie est `jeu.html`.
@@ -35,3 +36,9 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
 - Liste des clins d'œil pop culture discrets à tenir.
 - Le compteur « Lieux » compte la carte en cours, pas le total des deux cartes.
 - Performance à vérifier sur téléphone.
+
+
+## Décisions
+- Montée de la mine des gobelins : `Monde.drawEarth` (rampe de terre à marches creusées) remplace l'escalier de pierre quand la paroi est dans la mine.
+- Le volcan de la carte est un objet décor non bloquant (jamais atteignable : bordé par la forêt du nord-est) ; sa lueur est dessinée après le brouillard.
+- Accessibilité vérifiée par parcours en largeur : seules les 115 cases de la zone verrouillée (pied du pilier, atteint par la grotte B) et le sommet du griffon (bâton) sont hors d'atteinte à pied.

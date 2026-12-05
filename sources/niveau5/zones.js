@@ -17,7 +17,7 @@ const Zone={cur:'haut',saved:{},busy:0,cool:0,el:null,zm:1,
   if(!Boss._qw){const u=Boss.upd.bind(Boss),l=Boss.locked.bind(Boss),h=Plaine.hides.bind(Plaine),mt=()=>LEVELS[Jeu.lvl].mt;
    Boss.upd=dt=>{u(dt);if(mt()&&Quete.locked())Quete.cine(dt)};Boss.locked=()=>l()||!!(mt()&&Quete.locked());Plaine.hides=()=>h()||!!(mt()&&Quete.s.hideHero);const bh=Boss.hole.bind(Boss);Boss.hole=F=>{bh(F);if(mt())Interieur.hole(F)};const hop=Boss.hop.bind(Boss);Boss.hop=()=>hop()+(mt()?Quete.heroAlt():0);Boss._qw=1}
   Monde.gen(C)},
- afterNew(){this.music();Quete.mkNest();for(const o of Monde.mineSigns||[])Panneaux.list.push(o)},
+ afterNew(){this.music();Quete.mkNest();Monde.mkVolcano();for(const o of Monde.mineSigns||[])Panneaux.list.push(o)},
  music(k){try{if(Opt.mv>0)LevelMusic.play(k??(this.cur=='haut'?MUS_MONT:MUS_GROTTE))}catch(e){}},
  // passage d'une zone à l'autre par la porte 'A' ou 'B'
  go(to,via){if(this.busy||to==this.cur)return;this.busy=1;const el=this.fade();el.style.opacity=1;

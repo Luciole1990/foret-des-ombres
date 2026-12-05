@@ -81,20 +81,24 @@ const Quete={s:{},fx:[],ui:null,
    for(const b of this.birds){b.st='circle';b.tt=2+b.n*1.6;b.a=b.n*Math.PI}
    Zone.music(MUS_BOSS);Jeu.msg('Les petits griffons attaquent !');s.ph='eaglets';s.t=0}}
   else if(s.ph=='dance'){if(t>.2&&Skills.jt<=0&&t<3)Skills.jt=JUMP_T*.55;if(Math.random()<dt*14)this.burst(Joueur.x,Joueur.y,['#ffd36a','#9fd0ff','#ff9fd0'][Math.random()*3|0],1);if(t>3.4)this.go('quake')}
-  else if(s.ph=='quake'){if(t<.05){Jeu.msg('La terre tremble…');Snd.sfx('bad')}Weather.quake=Math.max(Weather.quake,.6+t);if(t>1.8){this.go('volcano');Volcan.play(()=>this.go('erupt'))}}
+  else if(s.ph=='quake'){if(t<.05){Jeu.msg('La terre tremble…');Snd.sfx('bad');Volcan.rumble(5,.5)}Weather.quake=Math.max(Weather.quake,.5+Math.min(t,3)*.45);if(Math.random()<dt*10)this.burst(cam.x+(Math.random()-.5)*10,cam.y+(Math.random()-.5)*8,'#8a7a66',3);
+   if(t>1.2&&!s.said){s.said=1;this.say("Lucifer : Je ne peux pas descendre… le sol s'effondre derrière moi !",[])}
+   if(t>4.6){this.hideUi();this.go('volcano');Volcan.play(()=>this.go('erupt'))}}
   else if(s.ph=='volcano'){}
-  else if(s.ph=='erupt'){if(t<.05){Weather.quake=2;Jeu.msg('Le volcan se réveille ! Des bombes de lave pleuvent partout…')}if(Math.random()<dt*14)this.bomb();if(t>2.6&&!s.saidStuck){s.saidStuck=1;Jeu.msg("Le bâton est en bas… Impossible de redescendre.")}if(t>4.8)this.go('cloud')}
-  else if(s.ph=='cloud'){if(Math.random()<dt*8)this.bomb();if(!this.cl){this.cl={t:'cloud',x:nx+10,y:ny+3,alt:40,i:0,j:0,h:0,d:0,bd:(x,y)=>this.drawCloud(this.cl,x,y)};Carte.objs.push(this.cl)}
+  else if(s.ph=='erupt'){if(t<.05){Weather.quake=2;Jeu.msg('Le volcan se réveille ! Des bombes de lave pleuvent partout…')}if(Math.random()<dt*16)this.bomb();if(Math.random()<dt*5)this.jet();if(t>2.6&&!s.saidStuck){s.saidStuck=1;Jeu.msg("Le bâton est en bas… Impossible de redescendre.")}if(t>4.8)this.go('cloud')}
+  else if(s.ph=='cloud'||s.ph=='choice'){if(Math.random()<dt*8)this.bomb();if(Math.random()<dt*2.5)this.jet();if(!this.cl){this.cl={t:'cloud',x:nx+10,y:ny+3,alt:40,i:0,j:0,h:0,d:0,bd:(x,y)=>this.drawCloud(this.cl,x,y)};Carte.objs.push(this.cl)}
    if(t>1.5&&!s.stickBack){s.stickBack=1;Snd.sfx('pick');const [px,py]=Monde.climb.spot;this.burst(px,py,'#ffd36a',14);this.burst(this.cl.x,this.cl.y,'#ffd36a',14);Jeu.msg('Le bâton revient dans la main du petit gobelin !')} // il rappelle son bâton tombé au pied de la Cime
    const c=this.cl,k=Math.min(1,t/2.4);c.x=nx+10*(1-k)+2.6*k;c.y=ny+3*(1-k)+1.4*k;c.alt=40;this.place(c);
-   if(t>2.6&&!s.talked){s.talked=1;this.say("Le petit gobelin : Hé, la guimauve ! Je reprends mon bâton, merci. Le volcan s'est réveillé, il faut partir.",[["Suite",()=>this.say("Le petit gobelin : Mon nuage ne porte que les cœurs purs. Si ton cœur ne l'est pas, tu tomberas… À toi de voir si tu sautes, ou pas.",[["Sauter",()=>this.jump()],["Ne pas sauter",()=>this.wait()]])]])}}
+   if(t>2.6&&!s.talked){s.talked=1;this.say("Le petit gobelin : Lucifer ! Monte vite sur mon nuage !",[["Suite",()=>this.say("Le petit gobelin : Attention : seuls les cœurs purs tiennent sur mon nuage. Si ton cœur ne l'est pas, tu tomberas. Est-ce que tu es sûr d'avoir le cœur pur ?",[["Oui, je saute !",()=>this.jump()],["Non…",()=>this.no()],["Je sais pas, j'hésite…",()=>this.maybe()]])]])}}
   else if(s.ph=='ride'){const c=this.cl;if(t<.9){Joueur.x+=(c.x-Joueur.x)*Math.min(1,dt*4);Joueur.y+=(c.y-Joueur.y)*Math.min(1,dt*4)}else{s.hideHero=1;c.x-=dt*2.5;c.y-=dt*2.5;c.alt+=dt*55;Joueur.x=c.x;Joueur.y=c.y;Joueur.c=0}
    this.place(c);cam.x=Joueur.x;cam.y=Joueur.y;
-   if(t>1&&!s.pure){s.pure=1;Jeu.msg("Le nuage le porte : Lucifer a le cœur pur. Il est né de la Lanterne.")}
-   if(t>4.6&&!s.done){s.done=1;s.ph='done';Jeu.win()}}},
+   if(t>1&&!s.pure){s.pure=1;Jeu.msg("Le nuage le porte : Lucifer a le cœur pur, car il est un morceau de la Lanterne.")}
+   if(t>6.5&&!s.done){s.done=1;s.ph='done';Jeu.win()}}},
  go(ph){this.s.ph=ph;this.s.t=0},
- jump(){this.hideUi();Skills.jt=JUMP_T;Snd.sfx('pick');this.go('ride')},
- wait(){this.hideUi();this.say("Le petit gobelin : Prends ton temps… mais le volcan, lui, ne t'attendra pas.",[]);setTimeout(()=>{this.say("Le petit gobelin : Alors, tu sautes ?",[["Sauter",()=>this.jump()],["Ne pas sauter",()=>this.wait()]])},3200)},
+ jump(){if(this.s.ph=='ride'||this.s.ph=='done')return;this.hideUi();Skills.jt=JUMP_T;Snd.sfx('pick');this.go('ride')},
+ // « non » et « j'hésite » : le petit gobelin répond, puis le nuage embarque Lucifer quand même (le volcan n'attend pas)
+ no(){this.hideUi();this.say("Le petit gobelin : Bah, je crois que tu n'as plus grand-chose à perdre.",[]);setTimeout(()=>this.jump(),3000)},
+ maybe(){this.hideUi();this.say("Le petit gobelin : Il n'y a qu'une seule façon de le savoir.",[]);setTimeout(()=>this.jump(),3000)},
  // ----- combats -----
  hurt(){const J=Jeu;if(J.inv>0||J.fx.crown>0||J.fx.shard>0||Cheat.inv)return;if(!Cheat.life)J.lives--;Snd.sfx('hurt');J.inv=1.8;Weather.quake=.4;if(J.lives<=0){J.over=1;Snd.sfx('over');$('over').style.display='flex'}},
  strike(b){b.hp--;b.hurt=.3;Jeu.swing=SWING_T;Snd.sfx(b.hp>0?'sword':'kill');this.burst(b.x,b.y,'#e8d8b0',10);Jeu.msg(b.hp>0?tr('Touché ! Encore {0}',b.hp):(b.t=='eag'?'Un petit griffon est à terre !':'Le griffon s\'effondre !'))},
@@ -130,14 +134,19 @@ const Quete={s:{},fx:[],ui:null,
  burst(x,y,c,n,big){for(let k=0;k<n;k++){const a=Math.random()*6.28,v=(big?2.2:1.2)*(.4+Math.random());this.fx.push({x,y,alt:4+Math.random()*10,vx:Math.cos(a)*v,vy:Math.sin(a)*v,va:20+Math.random()*40,t:0,l:.6+Math.random()*(big?1.4:.6),c,r:big?3+Math.random()*5:1.5+Math.random()*2})}},
  bomb(){const near=Math.random()<.25,a=Math.random()*6.28,r=near?2+Math.random()*3:Math.random()*BOMB_R,cx=near?Joueur.x:cam.x,cy=near?Joueur.y:cam.y,va=-(220+Math.random()*120);
   this.fx.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,alt:260+Math.random()*120,vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1.5,va,t:0,l:2.2,c:Math.random()<.5?'#ff6a20':'#ff9a30',r:3+Math.random()*3,bomb:1})}, // partout sur la carte visible, pas seulement sur le héros
+ // jet de pierres : un bloc retombe après un temps de vol, son ombre au sol le annonce
+ jet(){const a=Math.random()*6.28,r=3+Math.random()*(BOMB_R-3);this.fx.push({x:cam.x+Math.cos(a)*r,y:cam.y+Math.sin(a)*r,alt:360+Math.random()*80,vx:0,vy:0,va:-(260+Math.random()*80),t:0,l:2.4,c:'#4a3c34',r:4+Math.random()*3,bomb:1,rock:1})},
+ // jauge de lave du volcan de la carte et progression de l'éruption (0 → 1), lues par Monde.mkVolcano
+ volK(){const p=this.s.ph;return p=='quake'?.55+Math.min(this.s.t,4)*.1:['volcano','erupt','cloud','choice','ride','done'].includes(p)?1:.32},
  tickFx(dt){for(const p of this.fx){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.alt=Math.max(0,p.alt+p.va*dt);if(!p.bomb)p.va-=90*dt;if(p.bomb&&p.alt<=0&&!p.hit){p.hit=1;p.l=p.t+1.2;p.vx=p.vy=0;this.burst(p.x,p.y,'#ff9a40',7);if(Math.hypot(p.x-Joueur.x,p.y-Joueur.y)<6)Weather.quake=Math.max(Weather.quake,.2)}}this.fx=this.fx.filter(p=>p.t<p.l)},
  drawFx(){if(!this.fx.length)return;for(const p of this.fx){const [x,y]=P(p.x,p.y),k=1-p.t/p.l;X.globalAlpha=Math.max(0,k);X.fillStyle=p.c;
    if(p.bomb){if(p.hit){X.globalAlpha=Math.max(0,1-(p.t-p.l+1.2)/1.2);X.fillStyle='rgba(30,10,5,.7)';X.beginPath();X.ellipse(x,y,10,5,0,0,7);X.fill();X.fillStyle='rgba(255,120,40,.8)';X.beginPath();X.ellipse(x,y,4,2,0,0,7);X.fill()}
-    else{const g=X.createLinearGradient(x,y-p.alt-30,x,y-p.alt);g.addColorStop(0,'rgba(80,60,60,0)');g.addColorStop(1,'rgba(255,150,60,.7)');X.fillStyle=g;X.fillRect(x-1.5-p.vx,y-p.alt-30,3,30);X.fillStyle=p.c;X.beginPath();X.arc(x,y-p.alt,p.r+1,0,7);X.fill();X.fillStyle='#ffe0a0';X.beginPath();X.arc(x-1,y-p.alt-1,p.r*.45,0,7);X.fill()}}else{X.beginPath();X.arc(x,y-p.alt,p.r*(p.r>3?1+p.t:1),0,7);X.fill()}}X.globalAlpha=1;
+    else{X.fillStyle='rgba(0,0,0,'+Math.min(.4,.4*(1-p.alt/420))+')';X.beginPath();X.ellipse(x,y,6+Math.max(0,1-p.alt/420)*8,3+Math.max(0,1-p.alt/420)*4,0,0,7);X.fill();X.fillStyle=p.c;const g=X.createLinearGradient(x,y-p.alt-30,x,y-p.alt);g.addColorStop(0,'rgba(80,60,60,0)');g.addColorStop(1,'rgba(255,150,60,.7)');X.fillStyle=g;X.fillRect(x-1.5-p.vx,y-p.alt-30,3,30);X.fillStyle=p.c;X.beginPath();X.arc(x,y-p.alt,p.r+1,0,7);X.fill();X.fillStyle='#ffe0a0';X.beginPath();X.arc(x-1,y-p.alt-1,p.r*.45,0,7);X.fill()}}else{X.beginPath();X.arc(x,y-p.alt,p.r*(p.r>3?1+p.t:1),0,7);X.fill()}}X.globalAlpha=1;
 },
  // après le brouillard (mode « lighter ») : ciel rougi par l'éruption, lueur des bombes volcaniques, du cristal
  glow(vis,LG){if(!LEVELS[Jeu.lvl].mt||Zone.cur!='haut')return;const s=this.s;
   if(['erupt','cloud','choice','ride','done'].includes(s.ph)){X.save();X.setTransform(1,0,0,1,0,0);const k=Math.min(1,s.ph=='erupt'?s.t/1.5:1),g=X.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'rgba(150,40,0,'+.45*k+')');g.addColorStop(.6,'rgba(90,20,0,'+.2*k+')');g.addColorStop(1,'rgba(40,5,0,0)');X.fillStyle=g;X.fillRect(0,0,cv.width,cv.height);X.restore()}
+  {const [vx,vy]=P(...VOLC_B);VolcanArt.glow(vx,vy,VOLC_SC,this.volK(),T,LG)}
   for(const p of this.fx)if(p.bomb){const [x,y]=P(p.x,p.y),yy=y-p.alt,g=X.createRadialGradient(x,yy,0,x,yy,30);g.addColorStop(0,'rgba(255,140,40,'+.6*LG+')');g.addColorStop(1,'rgba(255,60,0,0)');X.fillStyle=g;X.fillRect(x-30,yy-30,60,60)}
   if(s.ph=='loot'&&this.drop||s.ph=='intro'){const [x,y]=this.drop?P(this.drop.x,this.drop.y):P(...this.N),g=X.createRadialGradient(x,y-20,0,x,y-20,60);g.addColorStop(0,'rgba(120,190,255,'+.45*LG+')');g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-60,y-80,120,120)}},
  // ----- dessins -----
@@ -256,55 +265,5 @@ const Quete={s:{},fx:[],ui:null,
  say(text,btns){this.hideUi();const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:45;max-width:min(560px,90vw);padding:14px 18px;background:rgba(24,16,10,.94);border:2px solid #c9a35a;border-radius:10px;color:#f3e6c4;font:16px/1.45 Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.6)';
   d.textContent=text;const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:center;margin-top:12px';
   for(const [lab,fn] of btns){const b=document.createElement('button');b.textContent=lab;b.style.cssText='font:15px Georgia,serif;padding:8px 16px;border-radius:8px;border:2px solid #c9a35a;background:#4a2e18;color:#ffe7b0;cursor:pointer';b.onclick=e=>{e.stopPropagation();fn()};b.onpointerdown=e=>e.stopPropagation();row.appendChild(b)}
-  if(btns.length)d.appendChild(row);document.body.appendChild(d);this.ui=d;if(btns.length&&this.s.ph=='cloud')this.s.ph='choice'},
+  if(btns.length)d.appendChild(row);document.body.appendChild(d);this.ui=d;if(btns.length&&this.s.ph=='cloud')this.s.ph='choice';if(!btns.length){clearTimeout(this.uiT);this.uiT=setTimeout(()=>{if(this.ui===d)this.hideUi()},3200)}},
  hideUi(){if(this.ui){this.ui.remove();this.ui=null}}};
-/* ===== CINÉMATIQUE DU VOLCAN : fondu au noir, la grande montagne au loin, son sommet explose, pluie de lave =====
-   Dessinée sur un calque plein écran au-dessus du jeu (la montagne n'existe que dans cette scène). */
-const VOL_FADE=.7,VOL_T=6.4,VOL_BOOM=2.4; // durée des fondus, de la scène, instant de l'explosion (s)
-const Volcan={cv:null,
- play(done){const c=this.cv=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:45;opacity:0;transition:opacity '+VOL_FADE+'s;pointer-events:none';document.body.appendChild(c);
-  const dpr=Math.min(2,window.devicePixelRatio||1);c.width=innerWidth*dpr;c.height=innerHeight*dpr;this.q=c.getContext('2d');this.q.scale(dpr,dpr);this.w=innerWidth;this.h=innerHeight;
-  this.p=[];this.rocks=[];this.flows=[];this.t=-VOL_FADE;this.last=performance.now();this.boom=0;this.done=done;this.seed=seeded(77);
-  this.stars=Array.from({length:90},()=>[this.seed()*this.w,this.seed()*this.h*.55,this.seed()]);this.trees=Array.from({length:40},(_,k)=>[k/40*this.w+this.seed()*20,.86+this.seed()*.06,.6+this.seed()*.6]);
-  // noir d'abord (le jeu disparaît), puis la scène
-  const el=Zone.fade();el.style.opacity=1;setTimeout(()=>{c.style.opacity=1;el.style.opacity=0;this.t=0;this.loop()},VOL_FADE*1000)},
- loop(){const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;this.t+=dt;this.step(dt);this.draw();
-  if(this.t<VOL_T)requestAnimationFrame(()=>this.loop());
-  else{const el=Zone.fade();el.style.opacity=1;setTimeout(()=>{this.cv.remove();this.cv=null;el.style.opacity=0;this.done()},VOL_FADE*1000)}},
- cone(){const w=this.w,h=this.h,cx=w*.52,base=h*.9,top=h*.44,hw=w*.42,cw=w*.07;return{cx,base,top,hw,cw}},
- step(dt){const {cx,top,cw}=this.cone(),t=this.t,r=this.seed;
-  if(t>VOL_BOOM&&!this.boom){this.boom=1;try{Snd.sfx('over')}catch(e){}
-   for(let k=0;k<14;k++)this.rocks.push({x:cx+(r()-.5)*cw*1.6,y:top+r()*10,vx:(r()-.5)*340,vy:-220-r()*300,a:0,va:(r()-.5)*6,s:6+r()*18,sh:Array.from({length:6},()=>.6+r()*.5)});
-   for(let k=0;k<5;k++)this.flows.push({side:k%2?1:-1,off:(r()-.5)*.5,len:0,sp:.12+r()*.1})}
-  if(t>VOL_BOOM){const n=t<VOL_BOOM+.6?40:8;for(let k=0;k<n*dt*10;k++)this.p.push({x:cx+(r()-.5)*cw,y:top,vx:(r()-.5)*(t<VOL_BOOM+.6?420:220),vy:-200-r()*(t<VOL_BOOM+.6?520:330),l:1.6+r()*1.6,t:0,s:1.5+r()*3.5,ash:0});
-   for(let k=0;k<(t<VOL_BOOM+1?14:7)*dt*10;k++)this.p.push({x:cx+(r()-.5)*cw*.9,y:top-10,vx:(r()-.5)*70,vy:-150-r()*140,l:4.5,t:0,s:18+r()*26,ash:1})}
-  else if(t>.8&&r()<dt*8)this.p.push({x:cx+(r()-.5)*cw*.6,y:top,vx:(r()-.5)*10,vy:-30-r()*20,l:3,t:0,s:8+r()*8,ash:1});
-  for(const p of this.p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.ash){p.vy*=.985;p.vx+=(p.x-this.cone().cx)*.15*dt;p.s+=dt*22}else p.vy+=300*dt}this.p=this.p.filter(p=>p.t<p.l);
-  for(const o of this.rocks){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=280*dt;o.a+=o.va*dt}for(const f of this.flows)f.len=Math.min(1,f.len+f.sp*dt)},
- draw(){const q=this.q,w=this.w,h=this.h,t=this.t,{cx,base,top,hw,cw}=this.cone(),k=Math.max(0,Math.min(1,(t-VOL_BOOM)/1.5)),sh=t<VOL_BOOM?Math.min(1,t/VOL_BOOM)*3:Math.max(0,6-(t-VOL_BOOM)*2);
-  q.save();q.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
-  const sky=q.createLinearGradient(0,0,0,h);sky.addColorStop(0,'rgb('+(14+40*k|0)+','+(10+6*k|0)+','+(30-10*k|0)+')');sky.addColorStop(.7,'rgb('+(40+140*k|0)+','+(24+30*k|0)+','+(48-20*k|0)+')');sky.addColorStop(1,'rgb('+(60+120*k|0)+','+(30+30*k|0)+',30)');q.fillStyle=sky;q.fillRect(-10,-10,w+20,h+20);
-  for(const [x,y,b] of this.stars){q.fillStyle='rgba(255,255,255,'+(.2+.6*b)*(1-k)+')';q.fillRect(x,y,1.5,1.5)}
-  // chaîne lointaine
-  q.fillStyle='rgb('+(34+30*k|0)+',30,52)';q.beginPath();q.moveTo(0,h*.72);for(let x=0;x<=w;x+=w/12)q.lineTo(x,h*(.6+.08*Math.sin(x*.013+1)+.04*Math.sin(x*.05)));q.lineTo(w,h);q.lineTo(0,h);q.fill();
-  // le volcan : cône de roche sombre, arêtes, cratère
-  const g=q.createLinearGradient(cx-hw,0,cx+hw,0);g.addColorStop(0,'#2a2230');g.addColorStop(.45,'#4a3a44');g.addColorStop(.55,'#3a2e38');g.addColorStop(1,'#1c1622');
-  const bk=this.boom?Math.min(1,(t-VOL_BOOM)*3):0,tp=top+bk*h*.05; // le sommet s'arrache
-  q.fillStyle=g;q.beginPath();q.moveTo(cx-hw,base);q.quadraticCurveTo(cx-hw*.4,base-(base-top)*.5,cx-cw,tp);q.lineTo(cx-cw*.4,tp+(this.boom?8:-4));q.lineTo(cx+cw*.3,tp+(this.boom?10:-2));q.lineTo(cx+cw,tp);q.quadraticCurveTo(cx+hw*.45,base-(base-top)*.45,cx+hw,base);q.closePath();q.fill();
-  q.strokeStyle='rgba(0,0,0,.35)';q.lineWidth=2;for(let n=0;n<7;n++){const s=n/6*2-1;q.beginPath();q.moveTo(cx+s*cw*.9,tp+6);q.quadraticCurveTo(cx+s*hw*.35,base-(base-top)*.4,cx+s*hw*.95,base);q.stroke()}
-  for(let n=0;n<26;n++){const s=(this.stars[n][0]/w)*2-1,v=.15+this.stars[n][2]*.75,x0=cx+s*cw*.8,x1=cx+s*hw*.9;q.strokeStyle=s<0?'rgba(140,120,140,.12)':'rgba(0,0,0,.18)';q.lineWidth=1+this.stars[n][2]*3;q.beginPath();q.moveTo(x0+(x1-x0)*v*.3,tp+(base-tp)*v*.3);q.lineTo(x0+(x1-x0)*v,tp+(base-tp)*v);q.stroke()}
-  q.strokeStyle='rgba(255,220,200,.08)';q.lineWidth=3;q.beginPath();q.moveTo(cx-cw*.8,tp+4);q.quadraticCurveTo(cx-hw*.3,base-(base-top)*.45,cx-hw*.7,base);q.stroke();
-  // lueur du cratère, puis coulées de lave
-  const glow=t<VOL_BOOM?Math.max(0,(t-1)/(VOL_BOOM-1)):1,cg=q.createRadialGradient(cx,tp,0,cx,tp,cw*3+glow*cw*4);cg.addColorStop(0,'rgba(255,170,60,'+.8*glow+')');cg.addColorStop(1,'rgba(255,60,0,0)');q.fillStyle=cg;q.fillRect(cx-cw*8,tp-cw*8,cw*16,cw*16);
-  q.lineCap='round';for(const f of this.flows){const L=f.len;q.strokeStyle='rgba(255,'+(120+60*Math.sin(t*6+f.off*9)|0)+',30,.95)';q.lineWidth=5;q.beginPath();q.moveTo(cx+f.off*cw,tp+6);
-   for(let s=0;s<=L;s+=.05){const y=tp+6+(base-tp)*s*.9,x=cx+f.off*cw+f.side*hw*.55*s*s+Math.sin(s*14+f.off*5)*6;q.lineTo(x,y)}q.stroke();q.strokeStyle='rgba(255,240,180,.7)';q.lineWidth=1.5;q.stroke()}
-  if(t<VOL_BOOM&&t>1){q.strokeStyle='rgba(255,120,40,'+glow+')';q.lineWidth=2;q.beginPath();q.moveTo(cx-cw*.3,tp+4);q.lineTo(cx-cw*.6,tp+40*glow);q.moveTo(cx+cw*.2,tp+4);q.lineTo(cx+cw*.5,tp+55*glow);q.stroke()}
-  // cendres et lave projetées, blocs du sommet
-  for(const p of this.p){const a=1-p.t/p.l;if(p.ash){q.fillStyle='rgba('+(70+60*k|0)+','+(50+20*k|0)+',50,'+.55*a+')';q.beginPath();q.arc(p.x,p.y,p.s,0,7);q.fill();q.fillStyle='rgba(255,120,40,'+.18*a+')';q.beginPath();q.arc(p.x,p.y+p.s*.4,p.s*.7,0,7);q.fill()}
-   else{q.fillStyle='rgba(255,'+(160+80*a|0)+',60,'+a+')';q.beginPath();q.arc(p.x,p.y,p.s,0,7);q.fill();q.strokeStyle='rgba(255,120,40,'+.4*a+')';q.lineWidth=p.s*.8;q.beginPath();q.moveTo(p.x,p.y);q.lineTo(p.x-p.vx*.04,p.y-p.vy*.04);q.stroke()}}
-  for(const o of this.rocks){q.save();q.translate(o.x,o.y);q.rotate(o.a);q.fillStyle='#2e242c';q.beginPath();o.sh.forEach((m,n)=>{const a=n/6*6.28;n?q.lineTo(Math.cos(a)*o.s*m,Math.sin(a)*o.s*m):q.moveTo(Math.cos(a)*o.s*m,Math.sin(a)*o.s*m)});q.closePath();q.fill();q.strokeStyle='rgba(255,130,40,.9)';q.lineWidth=1.5;q.stroke();q.fillStyle='rgba(255,170,60,.7)';q.beginPath();q.arc(-o.s*.2,-o.s*.2,o.s*.25,0,7);q.fill();q.restore()}
-  // forêt au premier plan
-  q.fillStyle='#07060c';q.fillRect(0,h*.93,w,h*.07);for(const [x,y,s] of this.trees){const tw=26*s,th=70*s;q.beginPath();q.moveTo(x-tw,h*y+th*.15);q.lineTo(x,h*y-th);q.lineTo(x+tw,h*y+th*.15);q.fill();q.fillRect(x-3,h*y,6,h)}
-  // éclair blanc de l'explosion
-  if(this.boom&&t<VOL_BOOM+.5){q.fillStyle='rgba(255,240,220,'+(1-(t-VOL_BOOM)/.5)+')';q.fillRect(-10,-10,w+20,h+20)}
-  q.restore()}};

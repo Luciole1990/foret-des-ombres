@@ -10,6 +10,7 @@ const MT_STEP=40;                                   // hauteur d'un étage (px)
 const MT_RISE=13;                                   // montée du terrain par case en s'éloignant du bord d'une montagne (px)
 const CLOUD_LO=124,CLOUD_HI=172;                    // ceinture de nuages : altitude moyenne des tuiles couvertes (px)
 const LOCK_R=7.6,H_LOCK=80,NEST_R=3.4,H_NEST=240;      // zone coupée au pied du nid (rayon en cases, altitude px) ; pilier du nid (rayon, altitude du sommet)
+const VOLC_B=[20.5,.6],VOLC_SC=2;                    // volcan inaccessible du nord-est : pied (cases, au bord de la carte) et échelle de son dessin
 const MT_MIX=[.2,.05,.07,0,.03,.05];               // décor : pin, arbre mort, rocher, (rien), souche, champignon
 const Monde={
  // points du dessin (coordonnées de la carte de 42) → cases
@@ -122,8 +123,11 @@ const Monde={
    {const keep=O.filter(o=>!rm.has(o));O.length=0;O.push(...keep)}seen=flood()}
   C.free=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!g[i][j]){if(!seen[i][j]){if(!this.inLock(i,j))add('rock',i,j)}else if(Math.hypot(i+.5-sp[0],j+.5-sp[1])>5)C.free.push([i,j])}
   HM_ON=0;C.ground=Terrain.build(C);this.paintWater(C.ground);HM_ON=1},
+ // volcan du nord-est : décor posé derrière la forêt du bord (jamais atteignable). Sa lueur reste visible dans le noir (voir Quete.glow).
+ // i, j servent seulement à décider s'il est à l'écran : ils visent le milieu du dessin, alors que bd le dessine depuis son pied.
+ mkVolcano(){const [bi,bj]=VOLC_B;this.volc={t:'volc',i:bi-6.4,j:bj-6.4,h:0,d:bi+bj+.5,bd:()=>{const [x,y]=P(bi,bj);VolcanArt.drawMap(x,y,VOLC_SC,Quete.volK(),T)}};Carte.objs.push(this.volc)},
  // échelle (bois) ou escalier (pierre) de la paroi c : du milieu du bord haut au milieu du bord bas, en coordonnées écran
- drawPass(p){const sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],{i,j,a,b,hu,hl}=p,A=a?sc(a>0?i:i+1,j+.5,hu):sc(i+.5,b>0?j:j+1,hu),B=a?sc(a>0?i+1:i,j+.5,hl):sc(i+.5,b>0?j+1:j,hl),
+ drawPass(p){if(p.kind=='stairs'&&this.inMine(p.i+.5,p.j+.5))return this.drawEarth(p);const sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],{i,j,a,b,hu,hl}=p,A=a?sc(a>0?i:i+1,j+.5,hu):sc(i+.5,b>0?j:j+1,hu),B=a?sc(a>0?i+1:i,j+.5,hl):sc(i+.5,b>0?j+1:j,hl),
    L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uy=(B[1]-A[1])/L,px=a?.9:-.9,py=.45;
   if(p.kind=='ladder'){const w=7;X.lineCap='round';
    X.strokeStyle='rgba(0,0,0,.45)';X.lineWidth=3;for(const s of [-w,w]){X.beginPath();X.moveTo(A[0]+px*s+1,A[1]+py*s+2);X.lineTo(B[0]+px*s+1,B[1]+py*s+2);X.stroke()}
@@ -143,6 +147,30 @@ const Monde={
    for(const s of [-1,1]){const o=s*(w+4); // murets : gros blocs le long des marches
     poly(s<0?'#7a746c':'#625c56',pt(E0,o-4,hu+8),pt(E0,o+4,hu+8),pt(E1,o+4,hl+8),pt(E1,o-4,hl+8));
     for(let k=0;k<=n;k+=2){const t=tt(k),h=hu-dz*k/n+8;poly(k%4?'#8a847c':'#968f86',pt(t,o-5,h+4),pt(t,o+5,h+4),pt(Math.min(E1,t+.2),o+5,h-2),pt(Math.min(E1,t+.2),o-5,h-2))}}}},
+ // montée de terre de la petite montagne (mine des gobelins) : rampe creusée dans la paroi, marches taillées dans la terre, talus et touffes d'herbe sur les bords
+ drawEarth(p){const sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],{i,j,a,b,hu,hl}=p,px=a?.9:-.9,py=.45,dz=hu-hl,w=27,E0=-.3,E1=1.35,n=Math.max(4,Math.round(dz/9)),
+   Ag=a?sc(a>0?i:i+1,j+.5,0):sc(i+.5,b>0?j:j+1,0),Bg=a?sc(a>0?i+1:i,j+.5,0):sc(i+.5,b>0?j+1:j,0),gx=Bg[0]-Ag[0],gy=Bg[1]-Ag[1],
+   pt=(t,s,h)=>[Ag[0]+gx*t+px*s,Ag[1]+gy*t+py*s-h],poly=(c,...q)=>{X.fillStyle=c;X.beginPath();q.forEach((v,k)=>k?X.lineTo(...v):X.moveTo(...v));X.closePath();X.fill()},tt=k=>E0+(E1-E0)*k/n,hh=k=>hu-dz*k/n,rr=(u,v,s)=>hash2(i*13+u,j*7+v,s);
+  // tranchée : ombre sur la paroi autour de la rampe, puis talus de terre de chaque côté
+  poly('rgba(14,8,4,.28)',pt(E0,-w-6,hu+4),pt(E0,w+6,hu+4),pt(E1,w+7,hl-2),pt(E1,-w-7,hl-2));
+  for(const s of [-1,1]){const o=s*(w+2);poly('#4a3523',pt(E0,o,hu+9),pt(E0,o+s*7,hu+9),pt(E1,o+s*7,hl+8),pt(E1,o,hl+8));
+   poly('#68492f',pt(E0,o,hu+9),pt(E0,o+s*2.5,hu+9),pt(E1,o+s*2.5,hl+8),pt(E1,o,hl+8));
+   for(let k=0;k<=n;k++){const t=tt(k),h=hh(k)+8,q=pt(t,o+s*3,h),r=2.5+rr(k,s,1)*2.5; // mottes de terre le long du talus
+    X.fillStyle=rr(k,s,2)<.5?'#5a4029':'#7a5a3a';X.beginPath();X.ellipse(q[0],q[1],r+1,r*.7,0,0,7);X.fill();
+    if(rr(k,s,3)>.35){X.strokeStyle=rr(k,s,4)<.5?'#4b6a3a':'#6a8a4a';X.lineWidth=1.2;for(let m=-1;m<=1;m++){X.beginPath();X.moveTo(q[0]+m*1.8,q[1]-r*.4);X.lineTo(q[0]+m*2.4+(rr(k,m,5)-.5)*2,q[1]-r*.4-3-rr(k,m,6)*3);X.stroke()}}}}
+  // marches creusées : dessus de terre tassée, contremarche sombre, bord avant arrondi en mottes, grains de terre et cailloux (pas de lignes droites : ça ferait « planches »)
+  for(let k=0;k<n;k++){const t0=tt(k),t1=tt(k+1),h0=hh(k),h1=hh(k+1),v=rr(k,0,7)*16,wo=w-1+rr(k,1,8)*2;
+   poly('rgb('+(176+v|0)+','+(128+v*.8|0)+','+(84+v*.5|0)+')',pt(t0,-wo,h0),pt(t0,wo,h0),pt(t1,wo,h0),pt(t1,-wo,h0));
+   poly('rgba(110,74,44,.4)',pt(t0+.02,-w*.35,h0),pt(t0+.02,w*.35,h0),pt(t1,w*.35,h0),pt(t1,-w*.35,h0)); // centre usé par les pas
+   poly('rgb('+(100+v*.6|0)+','+(66+v*.5|0)+','+(40+v*.3|0)+')',pt(t1,-wo,h0),pt(t1,wo,h0),pt(t1,wo,h1),pt(t1,-wo,h1));
+   for(let m=0;m<10;m++){const s=(rr(k,m,20)-.5)*2*(wo-2),tq=t0+(t1-t0)*rr(k,m,21),q=pt(tq,s,h0),dk=rr(k,m,22)<.55; // grains
+    X.fillStyle=dk?'rgba(70,44,26,.55)':'rgba(222,178,124,.55)';X.fillRect(q[0],q[1],1.5,1.5)}
+   for(let m=0;m<6;m++){const s=(rr(k,m,23)-.5)*2*(wo-3),q=pt(t1,s,h0-(h0-h1)*(.2+.6*rr(k,m,24)));X.fillStyle='rgba(54,34,20,.5)';X.fillRect(q[0],q[1],2,1.5)} // éclats sur la contremarche
+   for(let m=-wo+2;m<wo;m+=4.5){const q=pt(t0,m+(rr(k,m|0,25)-.5)*2,h0),r=2.3+rr(k,m|0,26)*1.6;X.fillStyle='rgba(60,38,22,.45)';X.beginPath();X.ellipse(q[0],q[1]+1.5,r+1,r*.6,0,0,7);X.fill();X.fillStyle='rgb('+(190+v|0)+','+(142+v*.8|0)+','+(96+v*.5|0)+')';X.beginPath();X.ellipse(q[0],q[1],r+.5,r*.62,0,0,7);X.fill()} // lèvre arrondie de la marche
+   if(rr(k,2,10)>.5){const q=pt((t0+t1)/2,(rr(k,3,11)-.5)*w*1.4,h0),r=1.4+rr(k,4,12)*1.5;X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(q[0]+1,q[1]+1,r*1.3,r*.7,0,0,7);X.fill();X.fillStyle=rr(k,5,13)<.5?'#8a8278':'#a49a8c';X.beginPath();X.ellipse(q[0],q[1],r*1.3,r*.8,0,0,7);X.fill()}}
+  // haut : lèvre de terre et herbe qui retombe ; bas : terre éboulée en éventail
+  for(let s=-w;s<=w;s+=3){const q=pt(E0+.04,s,hu);X.strokeStyle=rr(s|0,0,14)<.5?'#4b6a3a':'#6a8a4a';X.lineWidth=1.3;X.beginPath();X.moveTo(q[0],q[1]);X.lineTo(q[0]+(rr(s|0,1,15)-.5)*2,q[1]-3-rr(s|0,2,16)*4);X.stroke()}
+  {const q=pt(E1,0,hl);X.fillStyle='rgba(120,88,56,.55)';X.beginPath();X.ellipse(q[0],q[1]+3,w+8,6,0,0,7);X.fill();X.fillStyle='rgba(160,124,84,.35)';X.beginPath();X.ellipse(q[0],q[1]+2,w*.6,3.5,0,0,7);X.fill()}},
  nearRiv(i,j){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<N&&y<N&&this.riv[x][y])return 1}return 0},
  // ponts : une zone de terre coupée de l'arrivée par l'eau reçoit un pont au plus court (de préférence sur un chemin)
  bridges(){const K=(i,j)=>i*N+j,riv=this.riv;this.br=this.br||[];
