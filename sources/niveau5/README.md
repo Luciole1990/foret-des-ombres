@@ -48,3 +48,10 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
 - Scène du nuage (`quete.js`) : brouillard effacé (`Quete.clearK()` lu par `Lum.fog`), le nuage flotte avec une ombre au sol, le héros hésite, saute (`Quete.heroH()` ajouté à la hauteur du héros), le gobelin dit « Alors… je te dépose où ? » et le nuage part vers la droite de l'écran, caméra fixe.
 - `metiers.js` : marchand et forgeronne (fenêtre d'achat en pièces, mêmes articles que `Shop`, plus l'épée neuve de la forge). Les gobelins reçoivent `shop:'marchand'|'forge'`.
 - `colline.js` : générateur de colline à pentes douces (aucune paroi), route en lacets + 2 embranchements, lieux le long de la route. Drapeau `hl:1` dans `LEVELS` : niveau 6 (départ au sommet, arrivée en nuage) et niveau 4 (départ en bas, on monte). Les niveaux 1, 2, 3, 7, 8, 9, 10 utilisent encore le générateur commun.
+
+## Niveau 6 en trois étages (`etages.js`)
+- Niveau 6 = `et:1` dans `LEVELS`. `Etages.gen` remplace la génération normale : surface à reliefs (A montagne NO, B petite montagne SO, C centre, D plateau NE avec cercle de pierres/pins et sortie 6, E centre-droit avec 2 rochers `brock` à casser à la pioche et la sortie `ET_GOAL`), plus 4 grottes générées (`Etages.makeCave`, ET_CN=34, graine fixe).
+- Chaîne obligatoire : entrée A → grotte 1 → sortie **1** (C) → grotte 2 → **4** (B) → grotte 3 → **6** (D) → grotte 4 → **7** (E) → casser les 2 rochers → sortie. Les sorties 2, 3 et 5 sont des impasses (leurre).
+- `zones.js` : `Zone.hook()` extrait de `Zone.start` ; `arrive`/`make`/`go`/`Grotte.glow` testent `Etages.on`.
+- `quete.js` : la cinématique de pioche (`digT`) appelle `Etages.rockDone()` quand `Etages.on`.
+- Tests : réseau de grottes et chaîne vérifiés par parcours (BFS), traversée réelle des 4 grottes, casse des rochers et victoire testées, 10 niveaux sans erreur console.

@@ -41,8 +41,8 @@ const Quete={s:{},fx:[],ui:null,
   if(s.ph=='eaglets'||s.ph=='griffon'||s.ph=='loot')this.fight(dt)},
  // ----- cinématiques (la partie est figée : appelé à la place de la mise à jour normale) -----
  cine(dt){const s=this.s,j=Joueur;this.tickFx(dt);
-  if(s.digT>0){s.digT-=dt;s.swT-=dt;if(s.swT<=0){s.swT=.42;Jeu.swing=SWING_T;Snd.sfx('sword');const [x,y]=[GR_CRACK_X+.5,j.y];this.burst(x,y,'#8a8090',6)}
-   if(s.digT<=0)this.collapse();return}
+  if(s.digT>0){s.digT-=dt;s.swT-=dt;if(s.swT<=0){s.swT=.42;Jeu.swing=SWING_T;Snd.sfx('sword');const [x,y]=Etages.on?Etages.digAt:[GR_CRACK_X+.5,j.y];this.burst(x,y,'#8a8090',6)}
+   if(s.digT<=0){if(Etages.on)Etages.rockDone();else this.collapse()}return}
   if(s.climbT>0){const c=Monde.climb,t=CLIMB_T-(s.climbT-=dt),u=[c.i-c.a+.5,c.j-c.b+.5],[sx,sy]=c.spot,ez=k=>k*k*(3-2*k);
    s.clT=t;j.x=sx;j.y=sy;s.alt=0;
    if(t<CL_PLANT){if(t<.05){Snd.sfx('pick');this.burst(sx,sy,'#9a8a70',6)}}
