@@ -44,13 +44,13 @@ const Interieur={rooms:{},cur:null,
   for(let k=0;k<3;k++)add('shelf',a+1.6+k*2,b+.55,0,(x,y)=>this.drawShelf(x,y,k+1));
   add('sack',a+.7,b+3.6,1,(x,y)=>this.drawSack(x,y));add('sack2',a+.8,b+4.6,1,(x,y)=>this.drawSack(x,y,1));add('crate',a+6.2,b+3.8,1,(x,y)=>Grotte.drawProp('crate',x,y));add('crate2',a+6.3,b+4.8,1,(x,y)=>Grotte.drawProp('barrel',x,y));
   add('lamp',a+6.4,b+.6,1,(x,y)=>this.drawLamp(x,y));light(a+6.4,b+.6,130,'255,180,100',36);light(a+3.5,b+2.4,90,'255,200,120',60);
-  r.npcs=[{t:'gobm',name:'Le marchand',say:["Bienvenue ! Mon étal n'est pas encore tout à fait prêt… Reviens avec ta bourse bien remplie.","Le griffon a encore volé une de mes chèvres. Une chèvre ! Tu te rends compte ?","On dit que le roi ne lève la porte de pierre que pour ceux qui ont rendu service au village."],route:[[[a+3,b+1.3],5,'idle'],[[a+4.6,b+1.3],3,'look']]}]},
+  r.npcs=[{t:'gobm',name:'Le marchand',shop:'marchand',say:["Bienvenue ! Regarde mon étal : des couleurs pour ta guimauve, un cœur, une lanterne…","Le griffon a encore volé une de mes chèvres. Une chèvre ! Tu te rends compte ?","On dit que le roi ne lève la porte de pierre que pour ceux qui ont rendu service au village."],route:[[[a+3,b+1.3],5,'idle'],[[a+4.6,b+1.3],3,'look']]}]},
  fill_forge(r,add,light){const a=IN_I0,b=IN_J0;
   this.furnace=add('furnace',a+1.3,b+1.3,[[0,0],[1,0],[0,1],[1,1]],(x,y)=>this.drawFurnace(x,y));light(a+1.6,b+1.9,170,'255,120,40',20);
   add('anvil',a+4.5,b+3.5,1,(x,y)=>this.drawAnvil(x,y));add('quench',a+6.4,b+2,1,(x,y)=>this.drawQuench(x,y));
   add('rack',a+4.6,b+.55,0,(x,y)=>this.drawRack(x,y));add('coal',a+.8,b+4.2,1,(x,y)=>this.drawSack(x,y,2));
   add('lamp',a+7.3,b+.6,1,(x,y)=>this.drawLamp(x,y));light(a+7.3,b+.6,120,'255,170,90',36);
-  r.npcs=[{t:'gobf',name:'La forgeronne',say:["Si tu as des pièces, je te forge une lame qui ne se casse pas au premier coup. Enfin… bientôt.","Le fer des Mines vertes chante sous le marteau.","Le griffon ? Ses serres coupent la roche. Esquive-le quand il bondit, et frappe tant qu'il est étourdi."],route:[[[a+4.5,b+4.5],4,'work'],[[a+3,b+2.2],2,'look'],[[a+4.5,b+4.5],4,'work'],[[a+5.6,b+2.6],2,'idle']]}]},
+  r.npcs=[{t:'gobf',name:'La forgeronne',shop:'forge',say:["Des pièces ? Je te forge une lame qui ne se casse pas au premier coup.","Le fer des Mines vertes chante sous le marteau.","Le griffon ? Ses serres coupent la roche. Esquive-le quand il bondit, et frappe tant qu'il est étourdi."],route:[[[a+4.5,b+4.5],4,'work'],[[a+3,b+2.2],2,'look'],[[a+4.5,b+4.5],4,'work'],[[a+5.6,b+2.6],2,'idle']]}]},
  fill_roi(r,add,light){const a=IN_I0,b=IN_J0;
   add('throne',a+4.5,b+1.2,[[0,0],[-1,0],[1,0]],(x,y)=>this.drawThrone(x,y));
   for(const s of [-1,1]){add('braz',a+4.5+s*2.4,b+1.6,1,(x,y)=>this.drawBrazier(x,y));light(a+4.5+s*2.4,b+1.6,150,'255,150,60',34)}

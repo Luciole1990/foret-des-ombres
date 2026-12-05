@@ -1660,7 +1660,7 @@ const Grotte={gobs:null,
   this.mkGobs(G);
   for(const o of [this.crackObj,...this.signs]){o.txt=-1;o.read=0;Panneaux.list.push(o)}},
  mkGobs(G){this.gobs=[];
-  for(const d of G){let n=0;const r0=d.route[0][0];const o={t:d.t,i:r0[0]-.5,j:r0[1]-.5,h:0,d:r0[0]+r0[1],txt:-1,read:0,id:d.id,carry:0,crown:d.crown,talk:()=>['n',d.name+' : '+(typeof d.say=='function'?d.say():d.say[n++%d.say.length])],
+  for(const d of G){let n=0;const r0=d.route[0][0];const o={t:d.t,i:r0[0]-.5,j:r0[1]-.5,h:0,d:r0[0]+r0[1],txt:-1,read:0,id:d.id,carry:0,crown:d.crown,talk:()=>{if(d.shop)setTimeout(()=>Metiers.open(d.shop),700);return['n',d.name+' : '+(typeof d.say=='function'?d.say():d.say[n++%d.say.length])]},
     route:d.route,wp:0,path:[],wait:d.route[0][1]*R(),act:d.route[0][2],fl:R()<.5,ph:R()*6,mv:0,task:d.task||null};
    o.bd=(x,y)=>this.drawGob(o,x,y);Carte.objs.push(o);Panneaux.list.push(o);this.gobs.push(o)}},
  upd(dt){if(!this.gobs||Zone.cur=='haut')return;Interieur.upd(dt);for(const o of this.gobs){const x=o.i+.5,y=o.j+.5;o.mv=0;
@@ -1729,13 +1729,13 @@ const Interieur={rooms:{},cur:null,
   for(let k=0;k<3;k++)add('shelf',a+1.6+k*2,b+.55,0,(x,y)=>this.drawShelf(x,y,k+1));
   add('sack',a+.7,b+3.6,1,(x,y)=>this.drawSack(x,y));add('sack2',a+.8,b+4.6,1,(x,y)=>this.drawSack(x,y,1));add('crate',a+6.2,b+3.8,1,(x,y)=>Grotte.drawProp('crate',x,y));add('crate2',a+6.3,b+4.8,1,(x,y)=>Grotte.drawProp('barrel',x,y));
   add('lamp',a+6.4,b+.6,1,(x,y)=>this.drawLamp(x,y));light(a+6.4,b+.6,130,'255,180,100',36);light(a+3.5,b+2.4,90,'255,200,120',60);
-  r.npcs=[{t:'gobm',name:'Le marchand',say:["Bienvenue ! Mon étal n'est pas encore tout à fait prêt… Reviens avec ta bourse bien remplie.","Le griffon a encore volé une de mes chèvres. Une chèvre ! Tu te rends compte ?","On dit que le roi ne lève la porte de pierre que pour ceux qui ont rendu service au village."],route:[[[a+3,b+1.3],5,'idle'],[[a+4.6,b+1.3],3,'look']]}]},
+  r.npcs=[{t:'gobm',name:'Le marchand',shop:'marchand',say:["Bienvenue ! Regarde mon étal : des couleurs pour ta guimauve, un cœur, une lanterne…","Le griffon a encore volé une de mes chèvres. Une chèvre ! Tu te rends compte ?","On dit que le roi ne lève la porte de pierre que pour ceux qui ont rendu service au village."],route:[[[a+3,b+1.3],5,'idle'],[[a+4.6,b+1.3],3,'look']]}]},
  fill_forge(r,add,light){const a=IN_I0,b=IN_J0;
   this.furnace=add('furnace',a+1.3,b+1.3,[[0,0],[1,0],[0,1],[1,1]],(x,y)=>this.drawFurnace(x,y));light(a+1.6,b+1.9,170,'255,120,40',20);
   add('anvil',a+4.5,b+3.5,1,(x,y)=>this.drawAnvil(x,y));add('quench',a+6.4,b+2,1,(x,y)=>this.drawQuench(x,y));
   add('rack',a+4.6,b+.55,0,(x,y)=>this.drawRack(x,y));add('coal',a+.8,b+4.2,1,(x,y)=>this.drawSack(x,y,2));
   add('lamp',a+7.3,b+.6,1,(x,y)=>this.drawLamp(x,y));light(a+7.3,b+.6,120,'255,170,90',36);
-  r.npcs=[{t:'gobf',name:'La forgeronne',say:["Si tu as des pièces, je te forge une lame qui ne se casse pas au premier coup. Enfin… bientôt.","Le fer des Mines vertes chante sous le marteau.","Le griffon ? Ses serres coupent la roche. Esquive-le quand il bondit, et frappe tant qu'il est étourdi."],route:[[[a+4.5,b+4.5],4,'work'],[[a+3,b+2.2],2,'look'],[[a+4.5,b+4.5],4,'work'],[[a+5.6,b+2.6],2,'idle']]}]},
+  r.npcs=[{t:'gobf',name:'La forgeronne',shop:'forge',say:["Des pièces ? Je te forge une lame qui ne se casse pas au premier coup.","Le fer des Mines vertes chante sous le marteau.","Le griffon ? Ses serres coupent la roche. Esquive-le quand il bondit, et frappe tant qu'il est étourdi."],route:[[[a+4.5,b+4.5],4,'work'],[[a+3,b+2.2],2,'look'],[[a+4.5,b+4.5],4,'work'],[[a+5.6,b+2.6],2,'idle']]}]},
  fill_roi(r,add,light){const a=IN_I0,b=IN_J0;
   add('throne',a+4.5,b+1.2,[[0,0],[-1,0],[1,0]],(x,y)=>this.drawThrone(x,y));
   for(const s of [-1,1]){add('braz',a+4.5+s*2.4,b+1.6,1,(x,y)=>this.drawBrazier(x,y));light(a+4.5+s*2.4,b+1.6,150,'255,150,60',34)}
@@ -2052,6 +2052,29 @@ const CL_PLANT=.5,CL_HOP=.9,CL_GROW=2.9,CL_JUMP=3.5,CL_HOP_H=20,CL_OVER=26; // �
 const EAG_HP=3,GRIF_HP=3,EAG_R=1.9,DIVE_WARN=.9,DIVE_T=.5,EAG_STUN=1.8,POUNCE_H=46; // petits griffons : vie, rayon de leur ronde autour du nid, alerte et durée du bond, temps étourdis, hauteur du bond (px)
 const BOMB_R=14,NEST_RX=112,NEST_H=16,GRIF_SC=2,CUB_SC=.82,SPR_FPS=10;                  // échelle d'affichage des sprites (adulte, petits) ; images par seconde
 const GRIF_WARN=1.1,GRIF_LEAP=.6,GRIF_STUN=2.6,HIT_R=.9; // griffon : alerte avant le bond (s), durée du bond (s), étourdi s'il rate sa cible (s) ; portée d'un contact
+/* ===== MÉTIERS DU VILLAGE : le marchand et la forgeronne vendent contre les pièces de la bourse (Prog.coins) =====
+   Même monnaie et mêmes achats que la boutique secrète de l'écran d'accueil (Shop) ; la forge ajoute l'épée neuve. */
+const SWORD_PRICE=25; // épée neuve forgée sur place (3 coups en normal, +2 avec l'épée renforcée)
+const Metiers={ui:null,
+ stock:{marchand:['menthe','ciel','violette','rose','heart','lamp'],forge:['blade']},
+ title:{marchand:['🛒 Le marchand','🛒 The merchant','🛒 El mercader'],forge:['⚒️ La forgeronne','⚒️ The blacksmith','⚒️ La herrera']},
+ open(k){if(this.ui||Jeu.over||Jeu.won)return;Jeu.paused=1;const d=this.ui=document.createElement('div');d.id='metiers';
+  d.style.cssText='position:fixed;inset:0;z-index:48;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif';
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a=='x')this.close();else{this.buy(a);this.render(k)}};
+  document.body.appendChild(d);this.render(k)},
+ close(){if(this.ui){this.ui.remove();this.ui=null}Jeu.paused=0},
+ sword(){return DIFF[Opt.diff].sword+(Shop.has('blade')?2:0)},
+ row(id,k){const it=SHOP_ITEMS.find(x=>x.id==id),own=Shop.has(id),no=!own&&Prog.coins<it.p,
+   sw=it.k=='skin'?'<i style="display:inline-block;width:22px;height:22px;border-radius:50%;margin-right:10px;background:linear-gradient('+it.c[0]+','+it.c[1]+')"></i>':'<i style="margin-right:10px">'+(id=='blade'?'⚔️':id=='heart'?'❤️':'🏮')+'</i>',
+   st=own?(it.k=='skin'?(Shop.skin==id?G('Équipé','Equipped','Equipado'):G('Équiper','Equip','Equipar')):'✔'):'🪙 '+it.p;
+  return this.btn(id,sw+'<span>'+G(it.n[0],it.n[1],it.n[2])+(it.d?'<small style="display:block;opacity:.75;font-size:12px">'+G(it.d[0],it.d[1],it.d[2])+'</small>':'')+'</span>',st,no)},
+ btn(a,l,r,no){return'<button data-a="'+a+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin:5px 0;padding:10px 12px;border:2px solid '+(no?'#6a5a40':'#c9a35a')+';border-radius:8px;background:rgba(60,40,20,.85);color:'+(no?'#9a8a70':'#f6e6c0')+';font:inherit;font-size:15px;text-align:left"><span style="display:flex;align-items:center">'+l+'</span><em style="font-style:normal;white-space:nowrap;margin-left:12px">'+r+'</em></button>'},
+ render(k){const t=this.title[k],has=Prog.purse;
+  const rows=this.stock[k].map(id=>this.row(id,k)).join('')+(k=='forge'&&!Jeu.metal?this.btn('sword','<i style="margin-right:10px">🗡️</i><span>'+G('Épée neuve','New sword','Espada nueva')+'<small style="display:block;opacity:.75;font-size:12px">'+G('Forgée sur place : ','Forged on the spot: ','Forjada al momento: ')+this.sword()+G(' coups',' hits',' golpes')+'</small></span>','🪙 '+SWORD_PRICE,Prog.coins<SWORD_PRICE):'');
+  this.ui.innerHTML='<div style="width:min(440px,92vw);max-height:84vh;overflow:auto;padding:16px 18px;background:rgba(28,18,10,.97);border:3px solid #c9a35a;border-radius:12px;color:#f6e6c0"><h2 style="margin:0 0 6px;font-size:20px">'+G(t[0],t[1],t[2])+'</h2>'
+   +'<p style="margin:0 0 8px;font-size:14px">🪙 <b>'+Prog.coins+'</b> '+G('pièces','coins','monedas')+(has?'':' — '+G("Il te faut une bourse (coffre de Sylvestris) pour garder tes pièces.","You need a purse (Sylvestris' chest) to keep your coins.","Necesitas una bolsa (cofre de Sylvestris) para guardar tus monedas."))+'</p>'+rows+this.btn('x',G('Fermer','Close','Cerrar'),'',0)+'</div>'},
+ buy(id){if(id=='sword'){if(Prog.coins<SWORD_PRICE||Jeu.metal)return Snd.sfx('bad');Prog.coins-=SWORD_PRICE;Prog.save();Jeu.sword=this.sword();Snd.sfx('pick');Jeu.msg(G('Épée neuve !','New sword!','¡Espada nueva!'));return}
+  const it=SHOP_ITEMS.find(x=>x.id==id);if(!it)return;const had=Shop.has(id)||(it.k=='skin'&&Shop.skin==id);Shop.buy(id);if(!had&&Shop.has(id))Snd.sfx('pick');else if(!Shop.has(id))Snd.sfx('bad')}};
 const CLOUD_ALT=46,RIDE_GAP=1.9,RIDE_WALK=.9,RIDE_HESIT=2.7,RIDE_LAND=3.7,RIDE_ARC=44,RIDE_TALK=4.4; // scène du nuage : altitude du nuage, distance d'élan, chronologie (s) : marche, hésitation, saut, atterrissage, départ
 const Quete={s:{},fx:[],ui:null,
  reset(){this.nest=null;this.cl=null;this.gr=null;this.s={pick:0,dug:0,digT:0,ball:0,stick:0,gate:0,gateT:-1,top:0,ph:'off',t:0,crystal:0,climbT:0,warned:0};this.fx=[];this.birds=[];this.hideUi()},
