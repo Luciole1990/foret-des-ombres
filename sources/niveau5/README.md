@@ -55,3 +55,10 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
 - `zones.js` : `Zone.hook()` extrait de `Zone.start` ; `arrive`/`make`/`go`/`Grotte.glow` testent `Etages.on`.
 - `quete.js` : la cinématique de pioche (`digT`) appelle `Etages.rockDone()` quand `Etages.on`.
 - Tests : réseau de grottes et chaîne vérifiés par parcours (BFS), traversée réelle des 4 grottes, casse des rochers et victoire testées, 10 niveaux sans erreur console.
+
+## Griffon HD, nid, cristal (v15)
+- Griffon adulte : sheet HD généré par `sources/niveau5/griffon_hd/build_hd.py` (poses idle/run/atk/hurt/die → animation procédurale par calques aile/corps), intégré dans `GRIF_DATA` (index.html, une seule ligne). `GRIF_SC=.52`.
+- Nid : `Quete.drawNest` (cache offscreen ×2) + `nestBody` ; paille, brindilles, os, œufs. PRNG `h(k,m)` basé sur sin (l'ancien LCG donnait des motifs réguliers).
+- Cristal : `Quete.gem(x,y,r,tilt)` et `drawCrystalDrop`.
+- Vues d'ensemble : `/home/claude/out/iso.py <niveau0-9> <sortie.png> <zoom> <js_pre>` (viewport 3600×2300, HUD masqué en CSS).
+- Limite : l'animation du griffon est procédurale à partir de poses HD uniques, pas de vrais frames dessinés.

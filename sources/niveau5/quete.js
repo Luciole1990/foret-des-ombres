@@ -5,7 +5,7 @@
 const DIG_T=1.7,CLIMB_T=4.8;                               // creuser le mur (s) ; escalade au bâton (s)
 const CL_PLANT=.5,CL_HOP=.9,CL_GROW=2.9,CL_JUMP=3.5,CL_HOP_H=20,CL_OVER=26; // étapes de l'escalade (s) : planter, sauter dessus, s'allonger, sauter sur le sommet ; hauteur du bâton planté, dépassement au-dessus du sommet (px)
 const EAG_HP=3,GRIF_HP=3,EAG_R=1.9,DIVE_WARN=.9,DIVE_T=.5,EAG_STUN=1.8,POUNCE_H=46; // petits griffons : vie, rayon de leur ronde autour du nid, alerte et durée du bond, temps étourdis, hauteur du bond (px)
-const BOMB_R=14,NEST_RX=112,NEST_H=16,GRIF_SC=2,CUB_SC=.82,SPR_FPS=10;                  // échelle d'affichage des sprites (adulte, petits) ; images par seconde
+const BOMB_R=14,NEST_RX=112,NEST_H=16,GRIF_SC=.52,CUB_SC=.82,SPR_FPS=10;                  // échelle d'affichage des sprites (adulte, petits) ; images par seconde
 const GRIF_WARN=1.1,GRIF_LEAP=.6,GRIF_STUN=2.6,HIT_R=.9; // griffon : alerte avant le bond (s), durée du bond (s), étourdi s'il rate sa cible (s) ; portée d'un contact
 const CLOUD_ALT=46,RIDE_GAP=1.9,RIDE_WALK=.9,RIDE_HESIT=2.7,RIDE_LAND=3.7,RIDE_ARC=44,RIDE_TALK=4.4; // scène du nuage : altitude du nuage, distance d'élan, chronologie (s) : marche, hésitation, saut, atterrissage, départ
 const Quete={s:{},fx:[],ui:null,
@@ -175,34 +175,77 @@ const Quete={s:{},fx:[],ui:null,
      g=[c.a?32:-32,16],gl=Math.hypot(...g),ux=g[0]/gl,uy=g[1]/gl,L=Lmax*.85,a=th-bo;
     this.drawStick(bx,by,bx+ux*Math.sin(a)*L,by-Math.cos(a)*L+uy*Math.sin(a)*L*.5)}}
   else{X.fillStyle='#6a6070';for(const [a,b,r] of [[-10,-2,4],[-4,-5,3],[9,-1,4]]){X.beginPath();X.arc(x+a,y+b,r,0,7);X.fill()}}},
- // nid façon nid de cigogne : épaisse couronne de branches tressées qui couvre presque tout le sommet ;
- // l'arrière (cuvette + rebord du fond) passe sous les personnages, l'avant (flanc + rebord) devant eux
- drawNest(x,y,front){const RX=NEST_RX,RY=RX*.5,RI=.62,H=NEST_H,E=(a,r,dy)=>[x+Math.cos(a)*RX*r,y+Math.sin(a)*RY*r-dy],h=(k,m)=>((k*9301+m*49297)%233280)/233280;
+ // nid façon nid de cigogne : épaisse couronne de branches tressées qui couvre presque tout le sommet, garnie de paille, de duvet, d'œufs et d'os.
+ // Dessiné une seule fois dans deux tampons (arrière : sol, cuvette, rebord du fond ; avant : flanc et rebord) puis recopié : l'arrière passe sous les personnages, l'avant devant eux.
+ drawNest(x,y,front){const RX=NEST_RX,K=2,CW=Math.ceil(RX*3.8),CH=Math.ceil(RX*2.6),AX=CW/2,AY=Math.ceil(RX*1.75);this.nc=this.nc||{};let c=this.nc[front?1:0];
+  if(!c){c=this.nc[front?1:0]=document.createElement('canvas');c.width=CW*K;c.height=CH*K;const o=X;X=c.getContext('2d');X.scale(K,K);try{this.nestBody(AX,AY,front)}finally{X=o}}
+  const sv=X.globalAlpha;if(front){const [hx,hy]=P(Joueur.x,Joueur.y),dx=(hx-x)/RX,dy=(hy-y)/(RX*.5);if(dx*dx+dy*dy<1.3&&hy>y-RX*.2)X.globalAlpha=.45}
+  X.drawImage(c,x-AX,y-AY,CW,CH);X.globalAlpha=sv;
+  if(!front&&(this.s.ph=='intro'||this.s.ph=='steal'&&!this.s.stolen))this.drawCrystalDrop(x,y-6,1)},
+ nestBody(x,y,front){const RX=NEST_RX,RY=RX*.5,RI=.62,H=NEST_H,E=(a,r,dy)=>[x+Math.cos(a)*RX*r,y+Math.sin(a)*RY*r-dy],h=(k,m)=>{const s=Math.sin(k*12.9898+m*78.233)*43758.5453;return s-Math.floor(s)};
   const band=(a0,a1,r0,r1,d0,d1,c)=>{X.fillStyle=c;X.beginPath();for(let k=0;k<=24;k++){const p=E(a0+(a1-a0)*k/24,r0,d0);k?X.lineTo(...p):X.moveTo(...p)}for(let k=24;k>=0;k--)X.lineTo(...E(a0+(a1-a0)*k/24,r1,d1));X.closePath();X.fill()};
-  const sticks=(a0,a1,n,r0,r1,dy,cols,lw,seed)=>{for(let k=0;k<n;k++){const a=a0+(a1-a0)*h(k,seed),r=r0+(r1-r0)*h(k,seed+1),[px,py]=E(a,r,dy+h(k,seed+2)*4),L=14+h(k,seed+3)*22,t=Math.atan2(Math.cos(a)*RY,-Math.sin(a)*RX)+(h(k,seed+4)-.5)*.9;
+  const sticks=(a0,a1,n,r0,r1,dy,cols,lw,seed,Lmul=1)=>{for(let k=0;k<n;k++){const a=a0+(a1-a0)*h(k,seed),r=r0+(r1-r0)*h(k,seed+1),[px,py]=E(a,r,dy+h(k,seed+2)*4),L=(14+h(k,seed+3)*22)*Lmul,t=Math.atan2(Math.cos(a)*RY,-Math.sin(a)*RX)+(h(k,seed+4)-.5)*.9;
    X.strokeStyle=cols[k%cols.length];X.lineWidth=lw+h(k,seed+5)*1.6;X.beginPath();X.moveTo(px-Math.cos(t)*L/2,py-Math.sin(t)*L/2);X.lineTo(px+Math.cos(t)*L/2,py+Math.sin(t)*L/2);X.stroke()}};
+  // brins de paille : petits arcs dorés, posés à plat sur un anneau (r0..r1, en rayons du nid)
+  const straw=(n,a0,a1,r0,r1,dy,L,seed,al)=>{const cols=['#e3c06a','#d2a94a','#f0d78c','#b98c3a','#c99a46'];X.lineCap='round';X.globalAlpha=al;
+   for(let k=0;k<n;k++){const a=a0+(a1-a0)*h(k,seed),r=r0+(r1-r0)*Math.sqrt(h(k,seed+1)),[px,py]=E(a,r,dy),t=(h(k,seed+2)-.5)*2.6,l=L*(.5+h(k,seed+3)),cx=px+Math.cos(t)*l*.5,cy=py+Math.sin(t)*l*.2-(h(k,seed+4)-.4)*3;
+    X.strokeStyle=cols[k%cols.length];X.lineWidth=.9+h(k,seed+5)*1.1;X.beginPath();X.moveTo(px-Math.cos(t)*l*.5,py-Math.sin(t)*l*.25);X.quadraticCurveTo(cx,cy,px+Math.cos(t)*l*.5,py+Math.sin(t)*l*.25);X.stroke()}X.globalAlpha=1};
+  const feather=(px,py,t,L,col,tip)=>{X.save();X.translate(px,py);X.rotate(t);X.fillStyle=col;X.beginPath();X.ellipse(0,0,L,L*.22,0,0,7);X.fill();X.fillStyle=tip;X.beginPath();X.ellipse(L*.55,0,L*.45,L*.18,0,0,7);X.fill();X.strokeStyle='rgba(60,40,24,.55)';X.lineWidth=.7;X.beginPath();X.moveTo(-L,0);X.lineTo(L,0);X.stroke();X.restore()};
+  const bone=(px,py,t,L)=>{X.save();X.translate(px,py);X.rotate(t);X.strokeStyle='#e9e1cf';X.lineWidth=2.2;X.beginPath();X.moveTo(-L,0);X.lineTo(L,0);X.stroke();X.fillStyle='#e9e1cf';for(const s of[-1,1]){X.beginPath();X.arc(s*L,-1.3,1.7,0,7);X.arc(s*L,1.3,1.7,0,7);X.fill()}X.restore()};
+  const egg=(px,py,s)=>{X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(px+1,py+s*.8,s*.95,s*.38,0,0,7);X.fill();
+   const g=X.createRadialGradient(px-s*.3,py-s*.5,1,px,py,s*1.2);g.addColorStop(0,'#fff6dc');g.addColorStop(.6,'#eadbb4');g.addColorStop(1,'#b59f74');X.fillStyle=g;X.beginPath();X.ellipse(px,py,s*.72,s,0,0,7);X.fill();
+   X.fillStyle='rgba(120,86,52,.7)';for(let k=0;k<9;k++){const a=h(k,s*7)*6.28,r=Math.sqrt(h(k,s*7+1))*s*.6;X.beginPath();X.arc(px+Math.cos(a)*r*.7,py+Math.sin(a)*r,.9+h(k,5)*.9,0,7);X.fill()}};
   const dark=['#3a2614','#4a3019','#2e1e10'],mid=['#6a4828','#7d5632','#93683c','#5a3c20'],lite=['#a87c48','#b88c54','#c49a60'];
   X.lineCap='round';
-  if(!front){X.fillStyle='rgba(0,0,0,.4)';X.beginPath();X.ellipse(x,y+5,RX+12,RY+7,0,0,7);X.fill();
-   // cuvette : fond creux garni de paille et de duvet
-   const g=X.createRadialGradient(x,y-H*.4,4,x,y-H*.4,RX*RI);g.addColorStop(0,'#7a5a34');g.addColorStop(.75,'#4e3820');g.addColorStop(1,'#2a1a0c');
+  if(!front){
+   // sol du sommet autour du nid : terre sombre, paille éparpillée, brindilles, plumes, os, cailloux
+   const gg=X.createRadialGradient(x,y,RX*.5,x,y,RX*1.75);gg.addColorStop(0,'rgba(20,12,6,.55)');gg.addColorStop(.7,'rgba(30,20,10,.22)');gg.addColorStop(1,'rgba(30,20,10,0)');X.fillStyle=gg;X.beginPath();X.ellipse(x,y+4,RX*1.75,RY*1.75,0,0,7);X.fill();
+   straw(190,0,6.283,1.0,1.75,0,15,101,.9);
+   for(let k=0;k<26;k++){const a=h(k,111)*6.28,r=1.05+h(k,112)*.6,[px,py]=E(a,r,0),t=h(k,113)*3.1,L=10+h(k,114)*14;X.strokeStyle=k%2?'#4a3019':'#5e4024';X.lineWidth=1.4+h(k,115);X.beginPath();X.moveTo(px-Math.cos(t)*L,py-Math.sin(t)*L*.4);X.lineTo(px+Math.cos(t)*L,py+Math.sin(t)*L*.4);X.stroke()}
+   for(let k=0;k<9;k++){const a=h(k,121)*6.28,r=1.08+h(k,122)*.5,[px,py]=E(a,r,0);feather(px,py,(h(k,123)-.5)*1.2,6+h(k,124)*5,k%3?'#efe6d2':'#8a6a48',k%2?'#6a4a30':'#d9cdb4')}
+   for(let k=0;k<5;k++){const a=h(k,131)*6.28,r=1.1+h(k,132)*.45,[px,py]=E(a,r,0);bone(px,py,(h(k,133)-.5)*1.4,4+h(k,134)*4)}
+   for(let k=0;k<14;k++){const a=h(k,141)*6.28,r=1.05+h(k,142)*.6,[px,py]=E(a,r,0);X.fillStyle=k%2?'#6a6070':'#4e4658';X.beginPath();X.ellipse(px,py,2.5+h(k,143)*2,1.4+h(k,144),0,0,7);X.fill()}
+   X.fillStyle='rgba(0,0,0,.4)';X.beginPath();X.ellipse(x,y+5,RX+12,RY+7,0,0,7);X.fill();
+   // cuvette : fond creux, épais lit de paille et de duvet
+   const g=X.createRadialGradient(x,y-H*.4,4,x,y-H*.4,RX*RI);g.addColorStop(0,'#8a6a3c');g.addColorStop(.75,'#4e3820');g.addColorStop(1,'#2a1a0c');
    X.fillStyle=g;X.beginPath();X.ellipse(x,y-H*.4,RX*RI,RY*RI,0,0,7);X.fill();
-   X.strokeStyle='rgba(214,186,120,.45)';X.lineWidth=1;for(let k=0;k<70;k++){const a=h(k,7)*6.28,r=Math.sqrt(h(k,8))*RX*RI*.85,px=x+Math.cos(a)*r,py=y-H*.4+Math.sin(a)*r*.5,t=h(k,9)*3;X.beginPath();X.moveTo(px,py);X.lineTo(px+Math.cos(t)*7,py+Math.sin(t)*2);X.stroke()}
-   X.fillStyle='rgba(244,236,220,.85)';for(let k=0;k<14;k++){const a=h(k,11)*6.28,r=Math.sqrt(h(k,12))*RX*RI*.7;X.beginPath();X.ellipse(x+Math.cos(a)*r,y-H*.4+Math.sin(a)*r*.5,3.2,1.6,a,0,7);X.fill()}
    // paroi intérieure du fond (visible au-dessus de la cuvette) puis dessus du rebord arrière
    band(Math.PI,2*Math.PI,RI,RI,H,H*.4,'#3e2a16');sticks(Math.PI,2*Math.PI,40,RI,RI,H*.7,dark,2,3);
-   band(Math.PI-.05,2*Math.PI+.05,RI,1,H,H,'#5e4024');sticks(Math.PI-.1,2*Math.PI+.1,110,RI,1.04,H,mid,2.2,17);sticks(Math.PI,2*Math.PI,40,RI+.05,.98,H+2,lite,1.4,29);
-   if(this.s.ph=='intro'||this.s.ph=='steal'&&!this.s.stolen){const f=.7+.3*Math.sin(T*4),g2=X.createRadialGradient(x,y-26,0,x,y-26,40);g2.addColorStop(0,'rgba(150,210,255,'+.6*f+')');g2.addColorStop(1,'rgba(100,170,255,0)');X.fillStyle=g2;X.fillRect(x-40,y-66,80,80);this.gem(x,y-24,9)}}
-  else{ // flanc extérieur avant puis dessus du rebord avant, branches qui dépassent ; translucide si quelqu'un est derrière
-   const [hx,hy]=P(Joueur.x,Joueur.y),dx=(hx-x)/RX,dy=(hy-y)/RY;if(dx*dx+dy*dy<1.3&&hy>y-RY*.4)X.globalAlpha=.45;
-   band(0,Math.PI,1,1,0,H,'#3a2614');sticks(0,Math.PI,60,1,1.02,H*.5,dark.concat(mid),2,41);
-   band(-.05,Math.PI+.05,RI,1,H,H,'#5e4024');sticks(-.1,Math.PI+.1,120,RI,1.05,H,mid,2.2,53);sticks(0,Math.PI,45,RI+.05,1,H+2,lite,1.4,67);
-   sticks(0,Math.PI,18,1.02,1.14,H*.3,dark,1.6,79);X.globalAlpha=1}},
- gem(x,y,r){X.fillStyle='#bfe6ff';X.beginPath();X.moveTo(x,y-r*1.4);X.lineTo(x+r,y-r*.2);X.lineTo(x,y+r);X.lineTo(x-r,y-r*.2);X.closePath();X.fill();X.fillStyle='#7cc4ff';X.beginPath();X.moveTo(x,y-r*1.4);X.lineTo(x+r,y-r*.2);X.lineTo(x,y+r);X.closePath();X.fill();X.fillStyle='#fff';X.beginPath();X.moveTo(x-r*.5,y-r*.4);X.lineTo(x-r*.1,y-r*.9);X.lineTo(x,y-r*.3);X.fill()},
- drawCrystalDrop(x,y){if(this.cry&&this.cry.gone)return;const f=.7+.3*Math.sin(T*4),g=X.createRadialGradient(x,y-20,0,x,y-20,40);g.addColorStop(0,'rgba(150,210,255,'+.7*f+')');g.addColorStop(1,'rgba(100,170,255,0)');X.fillStyle=g;X.fillRect(x-40,y-60,80,80);this.gem(x,y-18-Math.sin(T*3)*3,10)},
+   straw(300,0,6.283,.05,RI*.97,H*.4,15,201,.95);                       // le lit de paille, par couches
+   X.fillStyle='rgba(244,236,220,.9)';for(let k=0;k<34;k++){const a=h(k,11)*6.28,r=Math.sqrt(h(k,12))*RX*RI*.78,px=x+Math.cos(a)*r,py=y-H*.4+Math.sin(a)*r*.5;X.beginPath();X.ellipse(px,py,3+h(k,13)*2,1.5+h(k,14),a,0,7);X.fill()} // duvet
+   for(let k=0;k<7;k++){const a=h(k,151)*6.28,r=Math.sqrt(h(k,152))*RX*RI*.6;feather(x+Math.cos(a)*r,y-H*.4+Math.sin(a)*r*.5,(h(k,153)-.5)*2,5+h(k,154)*4,k%2?'#f2ead8':'#9a7550',k%2?'#b9a98a':'#5e4024')}
+   for(let k=0;k<3;k++){const px=x-40+k*34+(h(k,161)-.5)*10,py=y-H*.4+4+Math.sin(k*2)*8;bone(px,py,(h(k,162)-.5)*2,4+h(k,163)*3)}
+   egg(x-30,y-H*.4+4,12.5);egg(x+3,y-H*.4-4,12);egg(x+34,y-H*.4+6,11.5);                                  // trois œufs tachetés
+   X.strokeStyle='#f7f0dc';X.lineWidth=1.6;X.beginPath();X.arc(x-6,y-H*.4+11,5,3.3,6.1);X.stroke();X.beginPath();X.arc(x+18,y-H*.4+13,4,3.6,6.3);X.stroke(); // coquilles cassées
+   band(Math.PI-.05,2*Math.PI+.05,RI,1,H,H,'#5e4024');sticks(Math.PI-.1,2*Math.PI+.1,150,RI,1.04,H,mid,2.2,17);sticks(Math.PI,2*Math.PI,60,RI+.05,.98,H+2,lite,1.4,29);
+   straw(36,Math.PI,2*Math.PI,.65,1.0,H+1,12,211,.95);sticks(Math.PI,2*Math.PI,14,1,1.12,H*.4,dark,1.7,223,1.1)}
+  else{ // flanc extérieur avant puis dessus du rebord avant, branches qui dépassent
+   band(0,Math.PI,1,1,0,H,'#3a2614');sticks(0,Math.PI,90,1,1.02,H*.5,dark.concat(mid),2,41);
+   // mousse et fientes sur le flanc
+   for(let k=0;k<26;k++){const a=h(k,301)*Math.PI,[px,py]=E(a,1.01,h(k,302)*H*.9);X.fillStyle=k%3?'rgba(94,120,58,.75)':'rgba(214,206,190,.55)';X.beginPath();X.ellipse(px,py,2+h(k,303)*3,1+h(k,304),0,0,7);X.fill()}
+   band(-.05,Math.PI+.05,RI,1,H,H,'#5e4024');sticks(-.1,Math.PI+.1,170,RI,1.05,H,mid,2.2,53);sticks(0,Math.PI,70,RI+.05,1,H+2,lite,1.4,67);
+   straw(70,0,Math.PI,.7,1.04,H+2,13,311,.95);                       // paille qui déborde du rebord
+   for(let k=0;k<5;k++){const a=.25+h(k,321)*2.6,r=.82+h(k,322)*.15,[px,py]=E(a,r,H+3);feather(px,py,(h(k,323)-.5)*1.6-.3,6+h(k,324)*4,k%2?'#f2ead8':'#9a7550',k%2?'#b9a98a':'#5e4024')}
+   for(let k=0;k<3;k++){const a=.5+k*1.0,[px,py]=E(a,.9,H+4);bone(px,py,(h(k,331)-.5)*1.6,4+h(k,332)*3)}
+   sticks(0,Math.PI,30,1.02,1.2,H*.3,dark,1.8,79,1.2);X.globalAlpha=1}},
+ // cristal de la Lanterne : prisme à six pans bien taillé, deux pointes, facettes claires à gauche, sombres en bas, reflet blanc ; tilt = inclinaison
+ gem(x,y,r,tilt){X.save();X.translate(x,y);if(tilt)X.rotate(tilt);X.scale(r,r);X.lineJoin='round';X.lineWidth=Math.max(.05,.9/r);X.strokeStyle='#143a78';
+  const Tp=[0,-1.95],B=[.03,1.5],U=[[-.8,-.7],[-.22,-.56],[.36,-.56],[.8,-.7]],Lw=[[-.8,.55],[-.22,.7],[.36,.7],[.8,.55]],poly=(c,pts)=>{X.fillStyle=c;X.beginPath();pts.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.closePath();X.fill();X.stroke()};
+  const body=['#8fd0ff','#d9f3ff','#4a9bec'],top=['#c6ecff','#ffffff','#9bd4ff'],bot=['#3b86d8','#2b69c2','#1f4fa0'];
+  for(let i=0;i<3;i++){poly(body[i],[U[i],U[i+1],Lw[i+1],Lw[i]]);poly(top[i],[Tp,U[i],U[i+1]]);poly(bot[i],[Lw[i],Lw[i+1],B])}
+  X.fillStyle='rgba(255,255,255,.8)';X.beginPath();X.moveTo(-.62,-.5);X.lineTo(-.46,-.55);X.lineTo(-.46,.3);X.lineTo(-.62,.38);X.closePath();X.fill();
+  X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.moveTo(-.1,-1.5);X.lineTo(.02,-1.25);X.lineTo(-.14,-.9);X.closePath();X.fill();
+  X.globalCompositeOperation='lighter';const g=X.createRadialGradient(0,0,0,0,0,1.3);g.addColorStop(0,'rgba(170,225,255,.35)');g.addColorStop(1,'rgba(170,225,255,0)');X.fillStyle=g;X.fillRect(-1.4,-2,2.8,3.8);X.restore()},
+ // le cristal posé (nid, butin) : halo, lames de lumière qui tournent, deux éclats au pied, étoiles qui scintillent ; sit = posé dans le nid (toujours visible)
+ drawCrystalDrop(x,y,sit){if(!sit&&this.cry&&this.cry.gone)return;const f=.7+.3*Math.sin(T*4),by=y-(sit?22:20)-Math.sin(T*2.4)*3,R0=sit?66:54;
+  X.save();X.globalCompositeOperation='lighter';let g=X.createRadialGradient(x,by,0,x,by,R0);g.addColorStop(0,'rgba(170,225,255,'+.8*f+')');g.addColorStop(.45,'rgba(100,170,255,'+.3*f+')');g.addColorStop(1,'rgba(80,140,255,0)');X.fillStyle=g;X.fillRect(x-R0,by-R0,R0*2,R0*2);
+  for(let k=0;k<8;k++){const a=T*.45+k*.785,L=(k%2?30:46)*(.85+.15*f),w=.1;X.fillStyle='rgba(190,230,255,'+(.2*f)+')';X.beginPath();X.moveTo(x,by);X.lineTo(x+Math.cos(a-w)*L,by+Math.sin(a-w)*L*.8);X.lineTo(x+Math.cos(a+w)*L,by+Math.sin(a+w)*L*.8);X.closePath();X.fill()}X.restore();
+  X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(x,by+22,16,5,0,0,7);X.fill();
+  this.gem(x-15,by+13,5.5,-.5);this.gem(x+14,by+15,5,.45);this.gem(x,by,sit?13:11);
+  X.save();X.globalCompositeOperation='lighter';for(let k=0;k<5;k++){const q=T*1.6+k*1.26,sx=x+Math.cos(q)*26,sy=by+Math.sin(q*1.3)*22,s=1.6+2.2*Math.abs(Math.sin(T*5+k*1.7));X.fillStyle='rgba(255,255,255,.9)';X.fillRect(sx-s,sy-.6,s*2,1.2);X.fillRect(sx-.6,sy-s,1.2,s*2)}X.restore()},
  // ----- sprites du griffon (planche GRIF_DATA : adulte et petit, de profil vers la droite) -----
  spr(n,f,x,y,sc,flip,flash){const A=GRIF_DATA.a[n];if(!this.gim){this.gim=new Image();this.gim.src=GRIF_DATA.img}if(!this.gim.complete)return;
-  const k=((f|0)%A.n+A.n)%A.n,w=A.w*sc,h=A.h*sc;X.save();X.imageSmoothingEnabled=false;X.translate(x,y);if(flip)X.scale(-1,1);
+  const k=((f|0)%A.n+A.n)%A.n,w=A.w*sc,h=A.h*sc;X.save();X.imageSmoothingEnabled=sc<1;X.imageSmoothingQuality='high';X.translate(x,y+4*sc);if(flip)X.scale(-1,1);
   X.drawImage(this.gim,k*A.w,A.y,A.w,A.h,-w/2,-h,w,h);
   if(flash){X.globalCompositeOperation='lighter';X.globalAlpha=flash;X.drawImage(this.gim,k*A.w,A.y,A.w,A.h,-w/2,-h,w,h)}X.restore()},
  face(o){let vx=o.vx||0,vy=o.vy||0;if(o.st=='aim'||o.st=='warn'||o.st=='stun'||o.st=='ground'){vx=Joueur.x-o.x;vy=Joueur.y-o.y}if(Math.abs(vx-vy)>1e-3)o.fl=(vx-vy)<0;return o.fl}, // vers la gauche de l'écran : on retourne le sprite
@@ -226,8 +269,8 @@ const Quete={s:{},fx:[],ui:null,
   else if(a<6){n='idle';f=T*SPR_FPS}
   else yy+=Math.sin(T*6)*3;
   this.spr(n,f,x,yy,GRIF_SC,fl,fx);
-  if(!this.s.crystal&&g.hp>0&&st!='stun')this.gem(x+(fl?-14:14),yy-12,6); // le cristal dans les serres
-  if(st=='stun')this.stars(x,y-118,22)},
+  if(!this.s.crystal&&g.hp>0&&st!='stun')this.gem(x+(fl?-26:26),yy-10,6); // le cristal dans les serres
+  if(st=='stun')this.stars(x,y-140,24)},
  // ----- le petit gobelin (« Kogo ») : peau verte, grandes oreilles, cheveux noirs en pics, kimono orange d'arts martiaux, ceinture et poignets bleus -----
  drawKogo(x,y,sc,pose){X.save();X.translate(x,y);X.scale(sc,sc);const sick=pose=='lie',skin=sick?'#94b58c':'#6fbf5c',skinD=sick?'#6f9068':'#4a9a3e',skinL=sick?'#b4cfac':'#9ad885',OL='#1d1622';
   X.lineJoin='round';X.lineWidth=1.4;X.strokeStyle=OL;
