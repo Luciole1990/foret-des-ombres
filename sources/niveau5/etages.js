@@ -106,7 +106,13 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   if(!s.pick)return['n',"Un gros rocher. Il faudrait une pioche."];
   s.digT=DIG_T;s.swT=0;this.digAt=[o.i+.5,o.j+.5];this.digging=o;return['n',"Tu frappes la roche avec la pioche…"]},
  rockDone(){const o=this.digging;if(!o)return;o.hp=0;Carte.g[o.i][o.j]=0;Snd.sfx('kill');Weather.quake=1;Quete.burst(o.i+.5,o.j+.5,'#8a8090',16,1);this.digging=null;
-  if(this.rocks.every(r=>r.hp<=0))Jeu.msg('La voie est libre : la sortie est au bout du couloir.')},
+  if(this.rocks.every(r=>r.hp<=0)){Quete.s.ph='etend';this.et=0;this.eFrom=[Joueur.x,Joueur.y];this.eSaid=0}},
+ // scène de fin : Lucifer saute de joie, parle, marche jusqu'à la sortie (commandes rendues inutiles le temps de la scène), puis victoire
+ endCine(dt){const j=Joueur,t=this.et+=dt,[gx,gy]=ET_GOAL,k=Math.max(0,Math.min(1,(t-2.4)/2.6)),e=k*k*(3-2*k);
+  if(t>.7&&!this.eSaid){this.eSaid=1;Quete.say("Lucifer : Deux cailloux de moins… et de la lumière au bout du tunnel !",[]);Snd.sfx('pick')}
+  if(t>.7&&t<2.2&&Skills.jt<=0){Skills.jt=JUMP_T*.6;Quete.burst(j.x,j.y,'#fff0a0',10,1)}
+  if(t>2.4){j.x=this.eFrom[0]+(gx-this.eFrom[0])*e;j.y=this.eFrom[1]+(gy-this.eFrom[1])*e}
+  if(t>5.4){Quete.hideUi();Quete.s.ph='done';Jeu.win()}},
  // ---------- grottes ----------
  title(to){return to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(ET_CAVES[to].name)},
  arrive(to,via){const l=this.link(via);return to=='haut'?l.f.back:this.caves[to].open[via].arr},
@@ -182,5 +188,5 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   if(Z.busy||Z.cool>0||Quete.locked()||Jeu.won)return;
   const j=Joueur,near=(p,r)=>Math.hypot(j.x-p[0],j.y-p[1])<r;
   if(Z.cur=='haut'){for(const l of this.links)if(near(l.f.trig,.8)){Z.go(l.cave,l.id);return}
-   if(this.rocks.every(o=>o.hp<=0)&&near(ET_GOAL,ET_WIN_R))Jeu.win()}
+   if(this.rocks.every(o=>o.hp<=0)&&Quete.s.ph!='etend'&&near(ET_GOAL,ET_WIN_R))Jeu.win()}
   else{const cv=this.caves[Z.cur];if(cv)for(const id in cv.open)if(near(cv.open[id].pos,.9)){Z.go('haut',id);return}}}};
