@@ -21,15 +21,22 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     # 1. monter vers l'entrée de la mine (échelles)
     walk("Monde.cave.door[0]","Monde.cave.door[1]",80,'bas'); pg.wait_for_timeout(1500); print('grotte',E("Zone.cur"))
-    # 2. le petit malade
-    walk("Grotte.bed.i+.5","Grotte.bed.j+1.6",60); talk("Grotte.bed",6)
-    # 3. le mur fissuré
+    def house(k,fn):
+        walk(f"Grotte.doors['{k}'].at[0]",f"Grotte.doors['{k}'].at[1]",60,'in_'+k); pg.wait_for_timeout(1400); fn()
+        walk("Interieur.rooms[Interieur.cur].exit[0]","Interieur.rooms[Interieur.cur].exit[1]",40,'bas'); pg.wait_for_timeout(1200)
+    # 2. le petit malade (dans sa maison) donne sa pioche
+    house('malade',lambda:(walk("Interieur.bed.i+.5","Interieur.bed.j+1.7",30),talk("Interieur.bed",6)))
+    # 3. le mur fissuré, la boule
     walk("GR_CRACK_X+1.5","Grotte.crack[Grotte.crack.length>>1]+.5",60); talk("Grotte.crackObj",1.5); pg.wait_for_timeout(4500)
-    # 4. la boule, retour au malade
     walk("Grotte.ball.i+.5","Grotte.ball.j+1.5",30); pg.wait_for_timeout(2500)
-    walk("Grotte.bed.i+.5","Grotte.bed.j+1.6",60); talk("Grotte.bed",7)
+    # 4. la boule au petit malade : le bâton ; un tour à la mine ; le roi lève la porte de pierre
+    house('malade',lambda:(walk("Interieur.bed.i+.5","Interieur.bed.j+1.7",30),talk("Interieur.bed",7)))
+    house('mine',lambda:(walk("IN_I0+6","IN_J0+3.5",20),pg.wait_for_timeout(3000)))
+    house('roi',lambda:(walk("IN_I0+4.5","IN_J0+4",30),talk("Grotte.gobs.find(g=>g.crown)",7)))
+    walk("Grotte.gate[1]+.5","GR_GATE_J-1.5",60); pg.wait_for_timeout(3000); print('porte',E("Quete.s.gateT"))
     # 5. puits B → zone coupée → pied du pilier
     walk("Grotte.exitB[0]","Grotte.exitB[1]",80,'haut'); pg.wait_for_timeout(1500); print('B',E("Zone.cur"))
+    walk("Monde.caveB.back[0]+(Monde.caveB.a?1.5:2.5)","Monde.caveB.back[1]+(Monde.caveB.b?1.5:.2)",15)
     walk("Monde.climb.spot[0]","Monde.climb.spot[1]",30); pg.wait_for_timeout(12000); print('nid',E("Quete.s.ph"))
     # 6. combat (déplacements scriptés)
     for k in range(1400):

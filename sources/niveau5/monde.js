@@ -9,7 +9,7 @@ const MT_N=60,MT_SC=MT_N/42;                       // taille de la carte (cases)
 const MT_STEP=40;                                   // hauteur d'un étage (px)
 const MT_RISE=13;                                   // montée du terrain par case en s'éloignant du bord d'une montagne (px)
 const CLOUD_LO=124,CLOUD_HI=172;                    // ceinture de nuages : altitude moyenne des tuiles couvertes (px)
-const LOCK_R=7.6,H_LOCK=80,NEST_R=3.9,H_NEST=240;      // zone coupée au pied du nid (rayon en cases, altitude px) ; pilier du nid (rayon, altitude du sommet)
+const LOCK_R=7.6,H_LOCK=80,NEST_R=3.4,H_NEST=240;      // zone coupée au pied du nid (rayon en cases, altitude px) ; pilier du nid (rayon, altitude du sommet)
 const MT_MIX=[.2,.05,.07,0,.03,.05];               // décor : pin, arbre mort, rocher, (rien), souche, champignon
 const Monde={
  // points du dessin (coordonnées de la carte de 42) → cases
@@ -70,13 +70,14 @@ const Monde={
    for(let i=4;i<N-4;i++)for(let j=4;j<N-4;j++){if(!this.steep(i,j)||this.riv[i][j]||this.pass.has(i*N+j))continue;
     if(this.inLock(i,j))continue;
     for(const [a,b,a2] of [[1,0,1],[0,1,1],[-1,0,-1],[0,-1,-1]]){ // la case basse est en (i+a, j+b) ; côté caméra (+i/+j) de préférence : paroi visible
+     if(a2<0&&this.inMine(i+.5,j+.5))continue; // vers la mine : escalier toujours sur une paroi vue de face
      const r=[i+a,j+b],u=[i-a,j-b],ir=id[r[0]*N+r[1]],iu=id[u[0]*N+u[1]];
      const up=iu==tgt&&ir==0,down=iu==0&&ir==tgt;if(!up&&!down)continue;
      const hu=this.tH(...u),hr=this.tH(...r),dh=hu-hr;if(dh<MT_STEP*.6||dh>MT_STEP*2+4)continue;
      // la paroi doit être droite (les deux sommets du haut au même niveau, ceux du bas aussi)
      const W=N+1,top=a?[HM[i*W+j],HM[i*W+j+1]]:[HM[i*W+j],HM[(i+1)*W+j]],bot=a?[HM[(i+1)*W+j],HM[(i+1)*W+j+1]]:[HM[i*W+j+1],HM[(i+1)*W+j+1]];
      const straight=Math.abs(top[0]-top[1])<=1&&Math.abs(bot[0]-bot[1])<=1;
-     const path=this.onPath(i,j),sc=(path?6:0)+(straight?3:0)+(a2<0?-6:0)-dh/MT_STEP-(ed(i,j)<6?3:0)+R()*.5;if(sc>bs){bs=sc;best={i,j,a,b,hu,hl:hr,kind:path||dh>MT_STEP+4?'stairs':'ladder',u,r}}}}
+     const path=this.onPath(i,j),sc=(path?6:0)+(straight?3:0)+(a2<0?-6:0)-dh/MT_STEP-(ed(i,j)<6?3:0)+R()*.5;if(sc>bs){bs=sc;best={i,j,a,b,hu,hl:hr,kind:path||dh>MT_STEP+4||this.inMine(i+.5,j+.5)?'stairs':'ladder',u,r}}}}
    if(!best){tried.add(tgt);continue}
    this.pass.set(best.i*N+best.j,best)}},
  gen(C){const W=N+1;HM_ON=0;this.spawn=this.sc([21.5,21.5]);
@@ -95,10 +96,17 @@ const Monde={
   for(const pts of C.trails)for(const [x,y] of pts)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const i=Math.floor(x)+a,j=Math.floor(y)+b;if(i>=0&&j>=0&&i<N&&j<N&&Math.hypot(i+.5-x,j+.5-y)<PATH_CLEAR+.5)pm[i][j]=1}
   // échelles et escaliers : dessinés sur la paroi ; leurs deux bouts restent dégagés
   for(const p of this.pass.values()){for(const [x,y] of [p.u,p.r,[p.i,p.j]])pm[x][y]=1;O.push({t:'pass',i:p.i,j:p.j,h:0,d:p.i+p.j+.6,bd:()=>this.drawPass(p)})}
+  // panneau au pied des escaliers qui montent vers l'entrée de la mine
+  this.mineSigns=[];for(const p of this.pass.values()){if(!this.inMine(p.i+.5,p.j+.5)||p.hl>MT_STEP*.5)continue;const s=[p.r[0]+p.a+p.b,p.r[1]+p.b+p.a];
+   {const e=[p.r[0]+.5,p.r[1]+.5];let bp=null,bd=9;for(const pts of C.trails)for(const q of pts){const d=Math.hypot(q[0]-e[0],q[1]-e[1]);if(d<bd&&d>1.5){bd=d;bp=q}} // chemin de terre jusqu'au pied de l'escalier
+    if(bp){const seg=this.dense([bp,e],PATH_STEP);if(seg.every(([x,y])=>this.walk(Math.floor(x),Math.floor(y)))){C.trails.push(seg);for(const [x,y] of seg)pm[Math.floor(x)][Math.floor(y)]=1}}}
+   if(s[0]<N&&s[1]<N&&this.walk(...s)&&!g[s[0]][s[1]]&&!pm[s[0]][s[1]]){const o={t:'sign',i:s[0],j:s[1],h:0,d:s[0]+s[1]+1,kind:1,txt:-1,read:0,talk:()=>['h',"↑ Mines vertes — Kräkfosskreux, le village des gobelins. Prends l'escalier de pierre."]};O.push(o);g[s[0]][s[1]]=1;this.mineSigns.push(o)}}
   this.place(C,g,O,L,pm);
   const sp=this.spawn,cc=this.comps(),reach0=cc.id.map(v=>v==0?1:0);
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(g[i][j]||pm[i][j]||ed(i,j)<4||Math.hypot(i+.5-sp[0],j+.5-sp[1])<6||this.nearRiv(i,j)||this.dNest(i+.5,j+.5)<NEST_R+.6)continue;
    const hv=this.tH(i,j),r=hv>1?R()*(1+hv/60):R();let acc=0;for(let k=0;k<6;k++){acc+=MT_MIX[k];if(r<acc){add(MIX_TYPES[k],i,j,k<5?1:0);break}}}
+  // devant les escaliers de la mine : pas d'arbres entre eux et la caméra (on doit bien les voir)
+  for(const p of this.pass.values()){if(!this.inMine(p.i+.5,p.j+.5))continue;for(let k=O.length-1;k>=0;k--){const t=O[k];if((t.t=='pine'||t.t=='dead'||MIX_TYPES.includes(t.t)&&!t.bd)&&t.i+t.j>=p.i+p.j-2&&Math.hypot(t.i-p.i,t.j-p.j)<5){g[t.i][t.j]=0;O.splice(k,1)}}}
   // zone atteignable depuis l'arrivée. Un arbre ne doit jamais couper un passage : on retire ceux qui bouchent une rampe ou un col
   const flood=()=>{const s=Array.from({length:N},()=>Array(N).fill(0)),q=[[sp[0]|0,sp[1]|0]].concat(this.caveB?[this.caveB.r]:[]);for(const [a,b] of q)s[a][b]=1;
    while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!s[x][y]){s[x][y]=1;q.push([x,y])}}}return s};
@@ -121,10 +129,20 @@ const Monde={
    X.strokeStyle='rgba(0,0,0,.45)';X.lineWidth=3;for(const s of [-w,w]){X.beginPath();X.moveTo(A[0]+px*s+1,A[1]+py*s+2);X.lineTo(B[0]+px*s+1,B[1]+py*s+2);X.stroke()}
    X.strokeStyle='#8a5e34';X.lineWidth=2.5;for(const s of [-w,w]){X.beginPath();X.moveTo(A[0]+px*s,A[1]+py*s-4);X.lineTo(B[0]+px*s,B[1]+py*s);X.stroke()}
    X.strokeStyle='#b07a44';X.lineWidth=2;for(let t=5;t<L-2;t+=6){const x=A[0]+ux*t,y=A[1]+uy*t;X.beginPath();X.moveTo(x-px*w,y-py*w);X.lineTo(x+px*w,y+py*w);X.stroke()}}
-  else{const w=13,n=Math.max(3,Math.round(L/7));for(let k=0;k<n;k++){const t0=k/n*L,x=A[0]+ux*t0,y=A[1]+uy*t0,d=L/n;
-    X.fillStyle=k%2?'#7c7886':'#8a8694';X.beginPath();X.moveTo(x-px*w,y-py*w);X.lineTo(x+px*w,y+py*w);X.lineTo(x+px*w+ux*d,y+py*w+uy*d);X.lineTo(x-px*w+ux*d,y-py*w+uy*d);X.fill();
-    X.fillStyle='rgba(225,228,240,.35)';X.fillRect(Math.min(x-px*w,x+px*w),y-1+Math.min(-py*w,py*w),Math.abs(2*px*w),1.5)}
-   X.strokeStyle='rgba(0,0,0,.4)';X.lineWidth=1.5;for(const s of [-w,w]){X.beginPath();X.moveTo(A[0]+px*s,A[1]+py*s);X.lineTo(B[0]+px*s,B[1]+py*s);X.stroke()}}},
+  else{ // escalier taillé dans la roche : marches (dessus clair, contremarche sombre) entre deux murets de pierre ; il déborde un peu sur les replats
+   const w=19,E0=-.3,E1=1.3,Ag=a?sc(a>0?i:i+1,j+.5,0):sc(i+.5,b>0?j:j+1,0),Bg=a?sc(a>0?i+1:i,j+.5,0):sc(i+.5,b>0?j+1:j,0),gx=Bg[0]-Ag[0],gy=Bg[1]-Ag[1],dz=hu-hl,n=Math.max(5,Math.round(dz/6)),
+    pt=(t,s,h)=>[Ag[0]+gx*t+px*s,Ag[1]+gy*t+py*s-h],poly=(c,...q)=>{X.fillStyle=c;X.beginPath();q.forEach((p,k)=>k?X.lineTo(...p):X.moveTo(...p));X.closePath();X.fill()},tt=k=>E0+(E1-E0)*k/n;
+   poly('rgba(0,0,0,.4)',pt(E0,-w-4,hu),pt(E0,w+4,hu),pt(E1,w+6,hl-3),pt(E1,-w-6,hl-3));
+   X.lineWidth=1;X.strokeStyle='rgba(30,24,20,.7)';
+   for(let k=0;k<n;k++){const t0=tt(k),t1=tt(k+1),h0=hu-dz*k/n,h1=hu-dz*(k+1)/n,v=hash2(i*7+k,j,5)*14;
+    poly('rgb('+(176+v)+','+(168+v)+','+(152+v)+')',pt(t0,-w,h0),pt(t0,w,h0),pt(t1,w,h0),pt(t1,-w,h0)); // dessus de la marche
+    poly('rgb('+(96+v)+','+(88+v)+','+(82+v)+')',pt(t1,-w,h0),pt(t1,w,h0),pt(t1,w,h1),pt(t1,-w,h1));     // contremarche
+    X.beginPath();X.moveTo(...pt(t1,-w,h0));X.lineTo(...pt(t1,w,h0));X.stroke();
+    X.fillStyle='rgba(255,250,235,.45)';X.beginPath();X.moveTo(...pt(t0,-w,h0));X.lineTo(...pt(t0,w,h0));X.lineTo(...pt(t0+.03,w,h0));X.lineTo(...pt(t0+.03,-w,h0));X.fill();
+    if(hash2(i+k,j*3,8)>.55){X.fillStyle='rgba(96,130,74,.9)';const p=pt((t0+t1)/2,(hash2(k,i,2)-.5)*w*1.6,h0);X.fillRect(p[0]-2,p[1]-2,4,2)}}
+   for(const s of [-1,1]){const o=s*(w+4); // murets : gros blocs le long des marches
+    poly(s<0?'#7a746c':'#625c56',pt(E0,o-4,hu+8),pt(E0,o+4,hu+8),pt(E1,o+4,hl+8),pt(E1,o-4,hl+8));
+    for(let k=0;k<=n;k+=2){const t=tt(k),h=hu-dz*k/n+8;poly(k%4?'#8a847c':'#968f86',pt(t,o-5,h+4),pt(t,o+5,h+4),pt(Math.min(E1,t+.2),o+5,h-2),pt(Math.min(E1,t+.2),o-5,h-2))}}}},
  nearRiv(i,j){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<N&&y<N&&this.riv[x][y])return 1}return 0},
  // ponts : une zone de terre coupée de l'arrivée par l'eau reçoit un pont au plus court (de préférence sur un chemin)
  bridges(){const K=(i,j)=>i*N+j,riv=this.riv;this.br=this.br||[];

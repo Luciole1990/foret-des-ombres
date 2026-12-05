@@ -9,7 +9,7 @@ rep("const P=(x,y,z=0)=>[(x-y)*32+OX,(x+y)*16-z];","let HM=null,HM_ON=0; // reli
 import json
 gs=json.load(open('gob.json'));mont='const DESSIN='+json.dumps(json.load(open('regions.json')))+';\n'+open('relief.js',encoding='utf-8').read()+open('monde.js',encoding='utf-8').read()
 rep("/* ===== SPRITES (décor) :",mont+"\n/* ===== SPRITES (décor) :")
-rep("/* ===== OBJETS EN PIXEL ART : épée et couronne","const GOB_SRC="+json.dumps(gs)+";\n"+open('gobelins.js',encoding='utf-8').read()+'\n'+open('zones.js',encoding='utf-8').read()+'\n'+open('quete.js',encoding='utf-8').read()+"\n/* ===== OBJETS EN PIXEL ART : épée et couronne")
+rep("/* ===== OBJETS EN PIXEL ART : épée et couronne","const GOB_SRC="+json.dumps(gs)+";\n"+open('gobelins.js',encoding='utf-8').read()+'\n'+open('zones.js',encoding='utf-8').read()+'\n'+open('interieur.js',encoding='utf-8').read()+'\n'+"const GRIF_DATA="+open('grif.json').read()+"; // sprites du griffon (images de Mél)\n"+open('quete.js',encoding='utf-8').read()+"\n/* ===== OBJETS EN PIXEL ART : épée et couronne")
 rep(" build(map){\n  const vr=seeded"," build(map){const _ho=HM_ON;HM_ON=0;try{return this._build(map)}finally{HM_ON=_ho}},\n _build(map){\n  const vr=seeded")
 rep("gen(){const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=","gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;if(LEVELS[Jeu.lvl].mt){Zone.start(this);return}const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=")
 rep("name:\"La grotte\",seed:152,n:44,lieux:12,ombres:14","name:\"Cîmterremïne\",seed:152,n:60,mt:1,lieux:6,ombres:6")
@@ -35,6 +35,18 @@ grjs="const GR_IMG="+json.dumps({k:GR_IMG[k] for k in GR_DESC})+",GR_DESC="+json
 rep(" pow(){return'<h3>'+tr('Pouvoirs')+'</h3>'"," pow(){return'<h3>'+tr('Pouvoirs')+'</h3>'+grSkills()")
 rep("Bag.pg={",grjs+"Bag.pg={")
 s=s.replace("</head>","<style>#bagp .gsk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0 10px}#bagp .gsk-c{background:linear-gradient(#1c1f3a,#12142a);border:2.5px solid #c8933a;border-radius:8px;box-shadow:0 0 0 2px #3a1d0c;overflow:hidden;color:#fff1cc}#bagp .gsk-c img{display:block;width:100%;height:auto;image-rendering:auto}#bagp .gsk-c p{color:#f3e3c0!important;font-style:normal;margin:0;padding:5px 7px 7px;font-size:12px;line-height:1.3}#bagp .gsk-c i{display:block;color:#ffd75e;font-style:normal;font-size:11px;margin-bottom:2px}</style></head>",1)
+# menu Lucifer d'après les maquettes de Mél (succès, fiche personnage, options)
+rep("/* ===== OPTIONS, AUDIO, MANETTE ===== */",open('menus.js',encoding='utf-8').read()+"\n/* ===== OPTIONS, AUDIO, MANETTE ===== */")
+s=s.replace("</head>","<style>"+open('menus.css',encoding='utf-8').read()+"</style></head>",1)
+# panneaux du monde du dessus de Cîmterremïne : tout le monde parle du griffon, et quelques astuces
+_a=s.index(" [ // 5 · La grotte\n");_b=s.index(" [ // 6 · La colline de la tour\n")
+s=s[:_a]+""" [ // 5 · Cîmterremïne
+   ["l","Là-haut, sur la Cime de l'aigle, vit un griffon : moitié lion, moitié aigle. Il ne quitte jamais son nid.","Up on the Eagle's Peak lives a griffin: half lion, half eagle. It never leaves its nest.","Allá arriba, en la Cima del águila, vive un grifo: mitad león, mitad águila. Nunca deja su nido."],
+   ["h","Les gobelins des Mines vertes vivent sous la petite montagne. Prends l'escalier de pierre jusqu'à l'entrée de la mine.","The goblins of the Green Mines live under the small mountain. Take the stone stairs up to the mine entrance.","Los goblins de las Minas verdes viven bajo la pequeña montaña. Sube por la escalera de piedra hasta la entrada de la mina."],
+   ["l","On raconte que le griffon garde dans son nid un cristal qui brille comme la Lanterne.","They say the griffin keeps in its nest a crystal that shines like the Lantern.","Dicen que el grifo guarda en su nido un cristal que brilla como la Linterna."],
+   ["h","Le griffon bondit sur sa proie. Écarte-toi du cercle rouge : s'il te rate, il reste étourdi. C'est le moment de frapper.","The griffin pounces on its prey. Step out of the red circle: if it misses, it is stunned. That is the moment to strike.","El grifo salta sobre su presa. Sal del círculo rojo: si falla, queda aturdido. Es el momento de golpear."],
+   ["l","Les nuages s'accrochent aux sommets. Plus tu montes, plus la vallée paraît petite.","The clouds cling to the peaks. The higher you climb, the smaller the valley looks.","Las nubes se aferran a las cumbres. Cuanto más subes, más pequeño parece el valle."]],
+"""+s[_b:]
 rep("const skSvg=k=>'<svg viewBox=","const SK_IMG="+open('sk_img.json').read()+"; // icônes des boutons d'action dessinées par Mél (image 1)\nconst skSvg=k=>SK_IMG[k]?'<img class=\"skimg\" src=\"'+SK_IMG[k]+'\" alt=\"\" draggable=\"false\">':'<svg viewBox=")
 s=s.replace("</head>","<style>.ab:has(.skimg){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}.skimg{position:absolute;left:50%;top:50%;width:122%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%) scale(1.18);display:block;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}.cp-c .skimg{position:static;width:100%;transform:none}</style></head>",1)
 open('jeu.html','w',encoding='utf-8').write(s)

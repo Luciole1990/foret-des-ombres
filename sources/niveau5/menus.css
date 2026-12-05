@@ -1,0 +1,41 @@
+/* ----- Menu Lucifer d'après les maquettes : contenu à gauche, cadre illustré à droite ----- */
+#bagi .lq.lm{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);row-gap:12px}
+.lm>:first-child{grid-column:1;grid-row:1;align-self:stretch}
+.lm .lq-c{grid-column:2;grid-row:1;align-self:start;padding:6px 6px 16px;background:radial-gradient(circle at 50% 42%,#6a4512 0,#2a1806 55%,#140a04 100%);border:3px solid #c8933a;border-radius:9px;box-shadow:0 0 0 2px #3a1d0c,inset 0 0 18px #000}
+.lm .lq-c .lm-art{display:block;width:100%;height:auto;aspect-ratio:1}
+.lm .lq-c #bperso{aspect-ratio:1;height:auto}
+.lm .lm-gear{animation:lmspin 14s linear infinite;transform-origin:0 0}@keyframes lmspin{to{transform:rotate(360deg)}}
+.lm .lq-d{grid-column:1/3;grid-row:2}
+.lm .lq-b{grid-column:1;grid-row:3;align-self:center}
+.lm .lq-lv{grid-column:2;grid-row:3;display:flex;align-items:center;gap:8px;align-self:center}
+.lq-lv span{flex:1;padding:6px 8px;text-align:center;white-space:nowrap;font:700 clamp(11px,3.2vw,15px)/1.1 Georgia,'Times New Roman',serif;color:#fff1cc;text-shadow:0 1px 0 #2a1408;background:linear-gradient(#5e3419,#41230f);border:2.5px solid #c8933a;border-radius:7px;box-shadow:0 0 0 2px #3a1d0c,inset 0 2px 0 #7a4a26}
+.lq-lv b{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:52px;font:700 19px/1 Georgia,serif;color:#fff1cc;text-shadow:0 1px 0 #2a1408;background:linear-gradient(#5e3419,#2e180a);border:2.5px solid #c8933a;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);box-shadow:inset 0 0 0 2px #3a1d0c}
+.lq-lv b small{font-size:10px;margin-bottom:1px;color:#d9b46a}
+/* Fiche personnage : deux plaques par ligne */
+.fps{gap:6px}
+.fps .fp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:6px}
+.fps .fp span,.fps .fp b{position:relative;display:flex;align-items:center;padding:4px 8px;font:700 clamp(10px,2.8vw,14px)/1.05 Georgia,'Times New Roman',serif;color:#fff1cc;text-shadow:0 1px 0 #2a1408;background:linear-gradient(#5e3419,#3e220f);border:2px solid #c8933a;border-radius:6px;box-shadow:0 0 0 1.5px #3a1d0c,inset 0 2px 0 #7a4a26}
+.fps .fp b{justify-content:center;color:#ffe7a8;white-space:nowrap}
+.fps .fbar{height:14px;margin-top:2px;border:2px solid #5a3412;border-radius:7px;background:#120c08;overflow:hidden;box-shadow:0 0 0 1.5px #c8933a}
+.fps .fbar i{display:block;height:100%;background:linear-gradient(#8fdcff,#2f86e6 55%,#1c4ea6)}
+.fps .fsk{display:flex;gap:5px;flex-wrap:wrap}
+.fps .fsk i{position:relative;width:34px;height:34px;display:block;background:#1a120c;border:2px solid #c8933a;border-radius:6px;box-shadow:0 0 0 1.5px #3a1d0c;overflow:hidden}
+.fps .fsk i .skimg{position:absolute;left:50%;top:50%;width:118%;transform:translate(-50%,-50%)}.fps .fsk i svg{width:100%;height:100%}
+.fps .fsk small{color:#fff1cc;opacity:.7}
+/* Succès : coupe, nom, coche, barre */
+#bagi .lq.lm-suc,#bagi .lq.lm-opt{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.lq-a .ac{margin:0 0 5px;padding:5px 8px;gap:6px}.lq-a .ac .ai{flex-basis:20px;font-size:18px}.lq-a .ac .at{font-size:clamp(11px,3vw,13.5px)}.lq-a .ac small{font-size:clamp(9.5px,2.6vw,11px)}.lq-a .ac .pg{flex:0 0 28%}
+/* Options : plaques, glissières à embouts dorés, interrupteurs */
+.lq-o .oc{margin:0 0 6px;padding:6px 10px;color:#fff1cc;font:700 clamp(11px,3.2vw,14px)/1.1 Georgia,serif;background:linear-gradient(#5e3419,#3e220f);border:2.5px solid #c8933a;border-radius:7px;box-shadow:0 0 0 2px #3a1d0c,inset 0 2px 0 #7a4a26}
+.lq-o .oc span{flex:1;min-width:0;line-height:1.05}
+.lq-o input[type=range]{-webkit-appearance:none;appearance:none;flex:0 0 48%;width:48%;height:14px;margin:0;background:#120c08;border:2px solid #c8933a;border-radius:3px;box-shadow:inset 0 2px 3px #000}
+.lq-o input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;background:linear-gradient(#ffe08a,#c8891e);border:2px solid #5a3412;border-radius:3px;cursor:pointer}
+.lq-o input[type=range]::-moz-range-thumb{width:10px;height:20px;background:linear-gradient(#ffe08a,#c8891e);border:2px solid #5a3412;border-radius:3px;cursor:pointer}
+#bagp .lq-o .sw{position:relative;flex:0 0 auto;width:68px;height:28px;padding:0;border-radius:14px;background:#2a1608;border:2.5px solid #c8933a;box-shadow:0 0 0 1.5px #3a1d0c,inset 0 2px 4px #000}
+#bagp .lq-o .sw.on{background:linear-gradient(#f5b040,#c87414)}
+#bagp .lq-o .sw *{pointer-events:none}
+#bagp .lq-o .sw i{position:absolute;top:2px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0008;transition:left .2s}
+#bagp .lq-o .sw.on i{left:41px}
+#bagp .lq-o .sw em{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;padding-left:8px;font:700 11px/1 Georgia,serif;font-style:normal;color:#fff1cc;text-shadow:0 1px 1px #000}
+#bagp .lq-o .ba{margin-top:6px}
+@media(max-height:450px){.lm{grid-template-columns:minmax(0,1fr) 170px}.lm .lq-c{padding:4px 4px 14px}.lm .lq-b{grid-column:1;grid-row:3}.lm .lq-lv{grid-column:2;grid-row:3}.lm .lq-d{grid-column:1/3}.lm .lq-c #bperso{width:100%;height:auto}}

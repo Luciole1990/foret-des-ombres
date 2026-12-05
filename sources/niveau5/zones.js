@@ -11,25 +11,29 @@ const Zone={cur:'haut',saved:{},busy:0,cool:0,el:null,zm:1,
  restore(o){setSize(o.N);TH=o.TH;HM=o.HM;HM_ON=o.HM_ON;Object.assign(Relief,o.rel);for(const [k,M] of Object.entries(this.MODS()))Object.assign(M,o.m[k]);
   Panneaux.cur=null;Panneaux.near=null;E.clearRect(0,0,ec.width,ec.height);E.drawImage(o.ec,0,0);Grotte.gobs=o.gobs},
  // début du niveau : monde du dessus
- start(C){this.cur='haut';this.saved={};this.cool=ZONE_COOL;this.zm=1;Grotte.gobs=null;Relief.style='haut';Quete.reset();
+ start(C){this.cur='haut';this.saved={};Interieur.rooms={};Interieur.cur=null;this.cool=ZONE_COOL;this.zm=1;Grotte.gobs=null;Relief.style='haut';Quete.reset();
   if(!Skills._zw){const f=Skills.zoom.bind(Skills);Skills.zoom=()=>f()*Zone.zm;Skills._zw=1}
   // cinématiques de la quête : la partie est figée comme pendant celles du boss ; le héros peut être caché (il est sur le nuage)
   if(!Boss._qw){const u=Boss.upd.bind(Boss),l=Boss.locked.bind(Boss),h=Plaine.hides.bind(Plaine),mt=()=>LEVELS[Jeu.lvl].mt;
-   Boss.upd=dt=>{u(dt);if(mt()&&Quete.locked())Quete.cine(dt)};Boss.locked=()=>l()||!!(mt()&&Quete.locked());Plaine.hides=()=>h()||!!(mt()&&Quete.s.hideHero);Boss._qw=1}
+   Boss.upd=dt=>{u(dt);if(mt()&&Quete.locked())Quete.cine(dt)};Boss.locked=()=>l()||!!(mt()&&Quete.locked());Plaine.hides=()=>h()||!!(mt()&&Quete.s.hideHero);const bh=Boss.hole.bind(Boss);Boss.hole=F=>{bh(F);if(mt())Interieur.hole(F)};const hop=Boss.hop.bind(Boss);Boss.hop=()=>hop()+(mt()?Quete.heroAlt():0);Boss._qw=1}
   Monde.gen(C)},
- afterNew(){this.music()},
- music(k){try{if(Opt.mv>0)LevelMusic.play(k??(this.cur=='bas'?MUS_GROTTE:MUS_MONT))}catch(e){}},
+ afterNew(){this.music();Quete.mkNest();for(const o of Monde.mineSigns||[])Panneaux.list.push(o)},
+ music(k){try{if(Opt.mv>0)LevelMusic.play(k??(this.cur=='haut'?MUS_MONT:MUS_GROTTE))}catch(e){}},
  // passage d'une zone à l'autre par la porte 'A' ou 'B'
  go(to,via){if(this.busy||to==this.cur)return;this.busy=1;const el=this.fade();el.style.opacity=1;
   setTimeout(()=>{this.saved[this.cur]=this.snap();this.cur=to;
    if(this.saved[to])this.restore(this.saved[to]);else this.make(to);
-   const a=to=='bas'?(via=='B'?Grotte.arriveB:Grotte.arriveA):(via=='B'?Monde.caveB.back:Monde.cave.back);
+   const a=this.arrive(to,via);
    Object.assign(Joueur,{x:a[0],y:a[1],path:[],k:-1,act:0,c:0});cam.x=Joueur.x;cam.y=Joueur.y;
-   Life.reset();Weather.reset(to=='bas'?{}:LEVELS[Jeu.lvl].wx);this.cool=ZONE_COOL;this.music();
-   Jeu.msg(to=='bas'?tr('Grotte des gobelins'):tr(LEVELS[Jeu.lvl].name));Jeu.hud();
+   Life.reset();Weather.reset(to=='haut'?LEVELS[Jeu.lvl].wx:{});this.cool=ZONE_COOL;this.music();
+   Jeu.msg(to=='bas'?(via&&via.startsWith('in_')?'':tr('Kräkfosskreux, le village des gobelins')):to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(Interieur.SPEC[to.slice(3)].name));Jeu.hud();if(to=='bas')Quete.enterCave();
    el.style.opacity=0;setTimeout(()=>{this.busy=0},ZONE_FADE*1000)},ZONE_FADE*1000)},
- // première visite de la grotte : génération (sans ennemis)
- make(to){if(to!='bas')return;setSize(GR_N);HM=null;HM_ON=0;Relief.style='bas';const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+4242);
+ // point d'arrivée : depuis une porte du monde du dessus (A, B), d'une maison du village (in_…) ou dans une maison
+ arrive(to,via){if(to=='haut')return via=='B'?Monde.caveB.back:Monde.cave.back;
+  if(to=='bas')return via=='A'?Grotte.arriveA:via=='B'?Grotte.arriveB:Grotte.doors[via.slice(3)].front;
+  Interieur.cur=to.slice(3);return Interieur.rooms[Interieur.cur].arrive},
+ // première visite d'une zone : génération (sans ennemis)
+ make(to){if(to.startsWith('in_'))return Interieur.make(to.slice(3));if(to!='bas')return;setSize(GR_N);HM=null;HM_ON=0;Relief.style='bas';const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+4242);
   Grotte.gen(Carte);Objets.list=[];Panneaux.list=[];Panneaux.cur=null;Panneaux.near=null;
   Grotte.items();Grotte.npcs();Ennemis.list=[];rng=r0;Lum.reset()},
  fade(){if(!this.el){const e=this.el=document.createElement('div');e.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity '+ZONE_FADE+'s';document.body.appendChild(e)}return this.el},
@@ -39,12 +43,18 @@ const Zone={cur:'haut',saved:{},busy:0,cool:0,el:null,zm:1,
   if(this.busy||this.cool>0||Quete.locked())return;
   const j=Joueur,near=(p,r=.8)=>p&&Math.hypot(j.x-p[0],j.y-p[1])<r;
   if(this.cur=='haut'){if(Monde.cave&&near([Monde.cave.door[0]+.5,Monde.cave.door[1]]))this.go('bas','A');else if(Monde.caveB&&near([Monde.caveB.door[0]+.5,Monde.caveB.door[1]]))this.go('bas','B')}
-  else{if(near(Grotte.exitA))this.go('haut','A');else if(near(Grotte.exitB))this.go('haut','B')}}};
+  else if(this.cur=='bas'){if(near(Grotte.exitA))this.go('haut','A');else if(near(Grotte.exitB))this.go('haut','B');
+   else for(const k in Grotte.doors)if(near(Grotte.doors[k].at,.62)){this.go('in_'+k,'bas');break}}
+  else{const r=Interieur.rooms[this.cur.slice(3)];if(near(r.exit,.7))this.go('bas',this.cur)}}};
 
 /* ===== LA GROTTE DES GOBELINS : le monde du dessous =====
    Parois de roche (relief), sol de pierre sombre, village au centre, galeries de mine.
    À l'ouest, un mur fissuré cache une salle (coffres, boule à quatre étoiles) et la galerie qui mène à la seconde sortie, au pied du nid. */
-const GR_N=46,GR_WALL=72,GR_CRACK_X=9; // taille de la carte (cases) ; hauteur des parois (px) ; colonne du mur fissuré
+const GR_N=46,GR_WALL=72,GR_CRACK_X=9,GR_GATE_J=27,GR_PLAZA_R=9.5,GR_DOOR_SC=1.3; // taille de la carte (cases) ; hauteur des parois (px) ; colonne du mur fissuré ; ligne de la porte de pierre ; rayon de la place du village
+// maisons du village : direction de leur porte depuis le centre de la place (degrés, repère des cases) ; rideau, icône de l'enseigne
+const GR_DOORS=[['malade',148],['marchand',203],['forge',226],['roi',249],['mine',300]]; // seulement entre 135° et 315° : la paroi est alors vue de face
+const GR_HOUSE={malade:{cloth:'#6a7a5a',icon:'☾',ic:'#f2e6b0'},marchand:{cloth:'#7a5a2a',icon:'⚖',ic:'#ffd36a'},forge:{cloth:'#5a4a40',icon:'⚒',ic:'#e8e8f0'},roi:{cloth:'#8a2a24',icon:'♛',ic:'#ffd36a'},mine:{cloth:'#4a4038',icon:'⛏',ic:'#d8d8e0'}};
+const GR_SIGNS=[['roi',['l',"Kräkfosskreux, village des Mines vertes. Ici on creuse, on forge, et on salue le roi."],4],['forge',['h',"Forge : si tu as des pièces dans ta bourse, la forgeronne fait de belles lames."],0],['mine',['l',"Le griffon de la Cime de l'aigle garde son nid. Personne n'y monte sans la permission du roi."],2]];
 const Grotte={gobs:null,
  VIL:[24,22],                                    // centre du village
  ROOM:[5.6,22.5],ROOM_R:3.2,                     // salle cachée derrière le mur fissuré
@@ -62,12 +72,18 @@ const Grotte={gobs:null,
  gen(C){const W=N+1,fl=Array.from({length:N},()=>Array(N).fill(0)),[vx,vy]=this.VIL;
   // sol : « ouverture » de chaque forme (1 au centre, 0 au bord), le maximum des formes, plus du bruit → bords de roche naturels
   const segD=(px,py,[ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-ax-dx*t,py-ay-dy*t)};
-  const open=(x,y)=>{let o=-1;const a=Math.atan2(y-vy,x-vx),rv=10+1.4*Math.sin(a*3+1)+.8*Math.sin(a*5+2);o=Math.max(o,1-Math.hypot(x-vx,(y-vy)*1.1)/rv);
+  const open=(x,y)=>{let o=-1;const a=Math.atan2(y-vy,x-vx),rv=10+1.4*Math.sin(a*3+1)+.8*Math.sin(a*5+2);o=Math.max(o,1-Math.hypot(x-vx,y-vy)/GR_PLAZA_R);
    o=Math.max(o,1-Math.hypot(x-this.ROOM[0],y-this.ROOM[1])/this.ROOM_R,1-Math.hypot(x-this.CRYS[0],y-this.CRYS[1])/this.CRYS_R);
    for(const [pts,rad] of this.GAL)for(let k=0;k<pts.length-1;k++)o=Math.max(o,1-segD(x,y,pts[k],pts[k+1])/(rad+1.1));return o};
-  for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const x=i+.5,y=j+.5,o=open(x,y)+(this.fbm(x,y,21)-.5)*.55;
+  for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const x=i+.5,y=j+.5,o=open(x,y)+(this.fbm(x,y,21)-.5)*.55*Math.min(1,Math.max(.25,(Math.hypot(x-vx,y-vy)-6)/5));
    // à l'ouest du mur fissuré, seules la salle cachée et la galerie B existent (sinon on contournerait le mur)
    if(o>0&&(i>GR_CRACK_X||Math.min(Math.hypot(x-this.ROOM[0],y-this.ROOM[1])-this.ROOM_R-.6,...this.GAL[4][0].slice(1).map((p,k)=>segD(x,y,this.GAL[4][0][k],p)-this.GAL[4][1]-.8),segD(x,y,[GR_CRACK_X+1,22.6],[GR_CRACK_X-.5,22.6])-2)<0))fl[i][j]=1}
+  // portes des maisons : on part du centre de la place dans la direction voulue jusqu'à la roche ; la paroi doit être vue de face
+  this.doors={};for(const [k,deg] of GR_DOORS){const a=deg*Math.PI/180,di=Math.cos(a),dj=Math.sin(a);let r=null;
+   for(let s=0;s<20;s+=.25){const i=Math.floor(vx+di*s),j=Math.floor(vy+dj*s);if(!fl[i][j])break;r=[i,j]}if(!r)continue;
+   const [fa,fb]=Math.abs(di)>Math.abs(dj)?[1,0]:[0,1]; // paroi derrière la case r, côté -i ou -j
+   for(const q of [-1,0,1]){const c=[r[0]+fb*q,r[1]+fa*q];fl[c[0]][c[1]]=1;fl[c[0]+fa][c[1]+fb]=1;fl[c[0]-fa][c[1]-fb]=0;fl[c[0]-2*fa][c[1]-2*fb]=0} // pan de paroi droit
+   const fm=fa?[r[0]+1,r[1]+.5]:[r[0]+.5,r[1]+1]; /* pied de la paroi : la case r est déjà en pente */this.doors[k]={k,r,a:fa,b:fb,fm,at:[fm[0]+fa*.3,fm[1]+fb*.3],front:[fm[0]+fa*1.8,fm[1]+fb*1.8]}}
   this.fl=fl;HM=new Float32Array(W*W);
   // parois : plus on s'éloigne du sol, plus la roche monte ; dessus bosselé (pas de grands à-plats)
   const dist=new Float32Array(W*W).fill(99);
@@ -85,26 +101,27 @@ const Grotte={gobs:null,
   // mur fissuré : toute la colonne GR_CRACK_X de la galerie ouest est bouchée par la roche
   this.crack=[];for(let j=0;j<N;j++)if(fl[GR_CRACK_X][j]&&!Relief.cliff[GR_CRACK_X*N+j]){g[GR_CRACK_X][j]=1;this.crack.push(j)}
   this.crackObj=add('crack',GR_CRACK_X,this.crack[0],0,{d:GR_CRACK_X+this.crack.at(-1)+1,bd:(x,y)=>this.drawCrack(),talk:()=>Quete.crackTalk()});
-  // village : huttes gobelines autour de la place
-  const mk=(k,name,i,j,style)=>{const l={t:'loc',k,name,i,j,d:i+j+2,found:0,w:P(i+1.4,j+1.9,10),style};l.bd=(x,y)=>this.drawHut(l,x,y);L.push(l);O.push(l);for(let a=0;a<2;a++)for(let b=0;b<2;b++)g[i+a][j+b]=1;return l};
-  this.huts={chef:mk('cabane','Hutte du chef',vx-1,vy-7,'chef'),forge:mk('cabane','Forge des gobelins',vx+5,vy-4,'forge'),mine:mk('cabane','Hutte des mineurs',vx+4,vy+4,'mine'),sick:mk('cabane','Hutte du petit malade',vx-7,vy+3,'sick')};
-  // le petit malade, dans son lit devant sa hutte ; sa pioche contre le mur
-  const H=this.huts.sick;this.bed=add('bed',H.i+2.6,H.j+1.4,1,{bd:(x,y)=>this.drawBed(x,y),talk:()=>Quete.sickTalk()});
-  this.pick=add('pick',H.i-.4,H.j+1.9,0,{bd:(x,y)=>{if(!Quete.s.pick)this.drawPick(x,y)}});
+  // village : façades creusées dans la roche (une par maison), panneaux de la place
+  for(const d of Object.values(this.doors))O.push({t:'door',i:d.fm[0]-.5,j:d.fm[1]-.5,h:0,d:d.fm[0]+d.fm[1]-.4,bd:()=>this.drawDoor(d)});
+  this.signs=[];for(const [k,txt,kind] of GR_SIGNS){const d=this.doors[k];if(!d)continue;const x=d.front[0]+d.b*1.6-d.a*.4,y=d.front[1]+d.a*1.6-d.b*.4,i=Math.floor(x),j=Math.floor(y);if(!fl[i][j]||g[i][j])continue;
+   const o=add('sign',i,j,1,{d:i+j+1,kind,txt:-1,read:0,talk:()=>txt});this.signs.push(o)}
   // salle cachée : boule à quatre étoiles sur son socle, deux coffres
   const [rx,ry]=this.ROOM;this.ball=add('ball',rx-.5,ry-1.4,1,{bd:(x,y)=>this.drawBall(x,y)});
   this.chests=[add('chest',rx-1.8,ry+.6,1,{bd:(x,y,o)=>this.drawChest(x,y,this.chests[0])}),add('chest',rx+1,ry+1.4,1,{bd:(x,y)=>this.drawChest(x,y,this.chests[1])})];
+  // porte de pierre au début de la galerie B (« le mur qui se lève ») : une rangée de cases bouchées
+  this.gate=[];for(let i=1;i<GR_CRACK_X;i++)if(fl[i][GR_GATE_J]){this.gate.push(i);if(!Quete.s.gate)g[i][GR_GATE_J]=1}this.gateG=g;
+  if(this.gate.length)O.push({t:'gate',i:this.gate[0],j:GR_GATE_J,h:0,d:this.gate[0]+GR_GATE_J+1.5,bd:()=>this.drawGate()});
   // rails de la mine, torches, étais en bois, cristaux, tonneaux, chariot
   this.rails=Monde.dense([[vx+3,vy+.5],...this.GAL[1][0]],.5);
   const free=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);return fl[i]&&fl[i][j]&&!g[i][j]};
-  this.torches=[[vx-3,vy-6],[vx+7.6,vy-3.2],[vx+2.4,vy+5],[vx-5.5,vy+2.6],[sA[0]+1.7,sA[1]+4],[39,22.6],[13,21],[7,33],[27.6,36.6]].filter(p=>free(...p));
+  this.torches=[[vx+3.4,vy-6.2],[vx-6.4,vy-2.4],[vx-3.6,vy+6],[vx+6.6,vy-1.2],[sA[0]+1.7,sA[1]+4],[39,22.6],[13,21],[7,33],[27.6,36.6]].filter(p=>free(...p));
   for(const [x,y] of this.torches)add('torch',x-.5,y-.5,1,{d:x+y,bd:(a,b)=>this.drawTorch(a,b,x)});
   for(const [x,y,s] of [[sA[0],sA[1]+6,0],[sA[0],sA[1]+10,0],[35.5,21.6,1],[39.5,22.4,1],[5.2,29,0],[5.8,34,0],[11,22.6,1]])if(fl[Math.floor(x)]&&fl[Math.floor(x)][Math.floor(y)])add('beam',x-.5,y-.5,0,{d:x+y+.3,bd:(a,b)=>this.drawBeam(a,b,s)});
   this.crystals=[];for(let k=0;k<16;k++){const a=k/16*Math.PI*2+R()*.3,r=this.CRYS_R-.6-R()*1.2,x=this.CRYS[0]+Math.cos(a)*r,y=this.CRYS[1]+Math.sin(a)*r;if(free(x,y)){const c=add('crys',x-.5,y-.5,1,{d:x+y,bd:(a2,b2)=>this.drawCrystal(a2,b2,c)});c.hue=R()<.6?200:275;c.sz=.7+R()*.6;this.crystals.push(c)}}
-  for(const [x,y,t] of [[vx+1.6,vy-4.5,'barrel'],[vx+2.4,vy-4.1,'barrel'],[vx-3.6,vy-4.6,'crate'],[vx+6.4,vy+1.5,'crate'],[36.5,22.8,'cart']])if(free(x,y))add(t,x-.5,y-.5,1,{d:x+y,bd:(a,b)=>this.drawProp(t,a,b)});
+  for(const [x,y,t] of [[vx+4.6,vy+3.2,'barrel'],[vx+5.4,vy+2.6,'barrel'],[vx-5.6,vy+3.6,'crate'],[vx+6.4,vy+1.5,'crate'],[36.5,22.8,'cart']])if(free(x,y))add(t,x-.5,y-.5,1,{d:x+y,bd:(a,b)=>this.drawProp(t,a,b)});
   // décor : stalagmites et cailloux au bord des parois, jamais sur la place ni sur les rails
   const nearWall=(i,j)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(!fl[i+a]||!fl[i+a][j+b])return 1;return 0},onRail=(i,j)=>this.rails.some(([x,y])=>Math.hypot(i+.5-x,j+.5-y)<1.2);
-  for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){if(g[i][j]||onRail(i,j)||Math.hypot(i+.5-vx,j+.5-vy)<6||Math.hypot(i+.5-sA[0],j+.5-sA[1])<3||Math.hypot(i+.5-sB[0],j+.5-sB[1])<3||Math.abs(i-GR_CRACK_X)<2)continue;const r=R();
+  for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){if(g[i][j]||onRail(i,j)||Math.hypot(i+.5-vx,j+.5-vy)<GR_PLAZA_R-1||Object.values(this.doors).some(d=>Math.hypot(i+.5-d.front[0],j+.5-d.front[1])<2.4)||Math.abs(j-GR_GATE_J)<2&&i<GR_CRACK_X||Math.hypot(i+.5-sA[0],j+.5-sA[1])<3||Math.hypot(i+.5-sB[0],j+.5-sB[1])<3||Math.abs(i-GR_CRACK_X)<2)continue;const r=R();
    if(nearWall(i,j)&&r<.2)add('stal',i,j,1,{bd:(x,y,o)=>this.drawStal(x,y,o)});else if(nearWall(i,j)&&r<.3)add('mush',i,j,0)}
   // zone atteignable depuis la porte A et (séparément) depuis la porte B
   const seen=Array.from({length:N},()=>Array(N).fill(0)),q=[this.arriveA,this.arriveB].map(([x,y])=>[Math.floor(x),Math.floor(y)]);for(const [a,b] of q)seen[a][b]=1;
@@ -157,22 +174,30 @@ const Grotte={gobs:null,
   else if(t=='crate'){X.fillStyle='#7a5532';X.fillRect(x-10,y-18,20,18);X.strokeStyle='#4a321e';X.lineWidth=2;X.strokeRect(x-10,y-18,20,18);X.beginPath();X.moveTo(x-10,y-18);X.lineTo(x+10,y);X.stroke()}
   else{X.fillStyle='#55525e';X.beginPath();X.moveTo(x-14,y-16);X.lineTo(x+14,y-16);X.lineTo(x+10,y-4);X.lineTo(x-10,y-4);X.fill();X.fillStyle='#6d5a48';X.fillRect(x-12,y-20,24,5);
    X.fillStyle='#8a7a66';for(let k=0;k<4;k++){X.beginPath();X.arc(x-8+k*5,y-21,3,0,7);X.fill()}X.fillStyle='#222';X.beginPath();X.arc(x-8,y-3,3,0,7);X.arc(x+8,y-3,3,0,7);X.fill()}},
- // hutte gobeline : soubassement de pierres, murs de branches, toit de peaux tendues sur des perches, os et crâne, porte de bois
- drawHut(l,x,y){const st=l.style,bx=x+0,by=y+8,roof={chef:'#7a3b2a',forge:'#5a4a3a',mine:'#6b5536',sick:'#5a6a4a'}[st];
-  X.fillStyle='rgba(0,0,0,.4)';X.beginPath();X.ellipse(bx,by,46,20,0,0,7);X.fill();
-  X.fillStyle='#4c4448';X.beginPath();X.ellipse(bx,by-4,40,17,0,0,7);X.fill();for(let k=0;k<14;k++){const a=k/14*Math.PI*2;X.fillStyle=k%2?'#5d5458':'#6b6266';X.beginPath();X.ellipse(bx+Math.cos(a)*38,by-4+Math.sin(a)*15,5,3.5,0,0,7);X.fill()}
-  X.fillStyle='#5a3e26';X.beginPath();X.ellipse(bx,by-8,34,14,0,0,Math.PI);X.lineTo(bx-34,by-34);X.ellipse(bx,by-34,34,14,0,Math.PI,0,true);X.closePath();X.fill();
-  X.strokeStyle='#3e2a18';X.lineWidth=2;for(let k=-30;k<=30;k+=6){X.beginPath();X.moveTo(bx+k,by-8+Math.sqrt(Math.max(0,1-(k/34)**2))*14);X.lineTo(bx+k,by-34+Math.sqrt(Math.max(0,1-(k/34)**2))*14);X.stroke()}
-  X.fillStyle=roof;X.beginPath();X.moveTo(bx-42,by-30);X.quadraticCurveTo(bx-30,by-56,bx,by-76);X.quadraticCurveTo(bx+30,by-56,bx+42,by-30);X.quadraticCurveTo(bx,by-14,bx-42,by-30);X.fill();
-  X.fillStyle='rgba(255,230,200,.12)';X.beginPath();X.moveTo(bx-38,by-31);X.quadraticCurveTo(bx-26,by-54,bx-2,by-72);X.quadraticCurveTo(bx-14,by-48,bx-20,by-26);X.fill();
-  X.strokeStyle='rgba(30,15,8,.55)';X.lineWidth=1.5;for(let k=-3;k<=3;k++){X.beginPath();X.moveTo(bx+k*11,by-22+Math.abs(k)*-2);X.quadraticCurveTo(bx+k*6,by-50,bx,by-74);X.stroke()}
-  X.strokeStyle='#8a6a44';X.lineWidth=3;X.beginPath();X.moveTo(bx-6,by-70);X.lineTo(bx-12,by-90);X.moveTo(bx+4,by-72);X.lineTo(bx+10,by-92);X.stroke();
-  X.fillStyle='#e8e0cc';X.beginPath();X.arc(bx,by-60,6,0,7);X.fill();X.fillStyle='#2a1a10';X.fillRect(bx-3,by-62,2,2);X.fillRect(bx+1,by-62,2,2);X.fillRect(bx-2,by-57,4,1.5);
-  X.fillStyle='#2c1c10';X.beginPath();X.moveTo(bx+6,by-6);X.lineTo(bx+6,by-24);X.quadraticCurveTo(bx+14,by-32,bx+22,by-22);X.lineTo(bx+22,by-2);X.fill();
-  X.fillStyle='#6e4a2a';X.fillRect(bx+8,by-20,12,17);X.fillStyle='#4a321e';X.fillRect(bx+13,by-20,1.5,17);
-  if(st=='forge'){const f=.7+.3*Math.sin(T*13);X.fillStyle='#3a3a40';X.fillRect(bx-34,by-14,14,10);X.fillStyle='rgba(255,'+(120+80*f|0)+',40,.9)';X.beginPath();X.ellipse(bx-27,by-15,6,3,0,0,7);X.fill();
-   X.fillStyle='rgba(200,200,210,.35)';for(let k=0;k<3;k++){const t=(T*.5+k/3)%1;X.beginPath();X.arc(bx-2+Math.sin(T+k)*4,by-80-t*40,4+t*6,0,7);X.fill()}}
-  if(st=='chef'){X.fillStyle='#9a2a20';X.fillRect(bx-46,by-60,2,40);X.beginPath();X.moveTo(bx-44,by-60);X.lineTo(bx-30,by-55);X.lineTo(bx-44,by-50);X.fill()}},
+ // façade d'une maison creusée dans la roche : dessinée dans le plan de la paroi (x le long de la paroi, y vers le haut)
+ drawDoor(d){const [bx,by]=P(...d.fm),ux=d.a?-32:32,uy=16,L=Math.hypot(ux,uy),st=GR_HOUSE[d.k],h=(k,m)=>hash2(k,m,d.r[0]*7+d.r[1]);
+  X.save();X.translate(bx,by);X.transform(ux/L,uy/L,0,1,0,0);X.scale(GR_DOOR_SC,GR_DOOR_SC);
+  // maçonnerie : gros blocs irréguliers autour de l'ouverture
+  X.fillStyle='rgba(0,0,0,.35)';X.fillRect(-44,-4,88,8);
+  for(let k=0;k<26;k++){const ang=Math.PI*(k/25),r=29+h(k,1)*5,px=-Math.cos(ang)*r,py=-Math.sin(ang)*(r+14)-(k%2)*2;const w=9+h(k,2)*5,hh=7+h(k,3)*4;
+   X.fillStyle=['#5b5350','#686060','#4e4744','#736a64'][k%4];X.beginPath();X.moveTo(px-w/2,py+hh/2);X.lineTo(px-w/2+1,py-hh/2);X.lineTo(px+w/2,py-hh/2-1);X.lineTo(px+w/2-1,py+hh/2);X.closePath();X.fill();
+   X.fillStyle='rgba(255,240,220,.12)';X.fillRect(px-w/2+1,py-hh/2,w-2,1.5)}
+  for(const s of [-1,1]){X.fillStyle='#5f5754';X.fillRect(s*30-7,-22,14,22);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(s*30+(s>0?3:-7),-22,4,22)} // piliers
+  // ouverture : sombre au fond, lueur chaude de l'intérieur, rideau en peau
+  X.fillStyle='#120a06';X.beginPath();X.moveTo(-20,0);X.lineTo(-20,-30);X.quadraticCurveTo(-20,-50,0,-50);X.quadraticCurveTo(20,-50,20,-30);X.lineTo(20,0);X.closePath();X.fill();
+  const f=.85+.15*Math.sin(T*7+d.r[0]),g=X.createLinearGradient(0,-50,0,0);g.addColorStop(0,'rgba(255,150,60,0)');g.addColorStop(1,'rgba(255,170,80,'+.55*f+')');X.fillStyle=g;X.fill();
+  X.fillStyle=st.cloth;X.beginPath();X.moveTo(-20,-30);X.quadraticCurveTo(-20,-50,0,-50);X.lineTo(-2,-50);X.quadraticCurveTo(-8,-26,-16+Math.sin(T*1.3)*1.5,-6);X.lineTo(-20,-6);X.closePath();X.fill();
+  X.fillStyle='rgba(0,0,0,.25)';X.fillRect(-12,-44,2,36);
+  // linteau de bois, marche de pierre
+  X.fillStyle='#5a3c22';X.fillRect(-26,-54,52,7);X.fillStyle='#7a5432';X.fillRect(-26,-54,52,2);for(const s of [-1,1]){X.fillStyle='#3a2616';X.fillRect(s*22-2,-53,4,4)}
+  X.fillStyle='#6e6662';X.fillRect(-24,-3,48,5);X.fillStyle='rgba(255,255,255,.12)';X.fillRect(-24,-3,48,1.5);
+  // enseigne suspendue : icône de la maison
+  X.strokeStyle='#3a2616';X.lineWidth=2;X.beginPath();X.moveTo(26,-60);X.lineTo(44,-60);X.moveTo(31,-60);X.lineTo(31,-56);X.moveTo(41,-60);X.lineTo(41,-56);X.stroke();
+  const sw=Math.sin(T*1.7+d.r[1])*.06;X.save();X.translate(36,-56);X.rotate(sw);X.fillStyle='#7a5432';X.fillRect(-11,0,22,18);X.strokeStyle='#4a301a';X.lineWidth=1.5;X.strokeRect(-11,0,22,18);
+  X.fillStyle=st.ic;X.font='bold 13px serif';X.textAlign='center';X.textBaseline='middle';X.fillText(st.icon,0,10);X.restore();
+  // lanterne à côté de la porte
+  const lf=.75+.25*Math.sin(T*9+d.r[0]*3);X.fillStyle='#2a1a10';X.fillRect(-36,-48,2,10);X.fillStyle='rgba(255,180,80,'+.9*lf+')';X.fillRect(-39,-40,8,9);X.strokeStyle='#2a1a10';X.lineWidth=1;X.strokeRect(-39,-40,8,9);
+  X.restore()},
  drawBed(x,y){ // lit de paille sous un auvent, le petit malade couché (sprite gobelin couché), une couverture
   X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(x,y+2,30,11,0,0,7);X.fill();
   X.fillStyle='#5a3c22';X.fillRect(x-28,y-12,56,12);X.fillStyle='#c9b27a';X.fillRect(x-26,y-18,52,8);
@@ -204,28 +229,37 @@ const Grotte={gobs:null,
    if(j==mid){X.strokeStyle='rgba(10,8,12,.95)';X.lineWidth=2.5;X.beginPath();X.moveTo(-2,-h*.95);X.lineTo(4,-h*.7);X.lineTo(-5,-h*.5);X.lineTo(3,-h*.28);X.lineTo(-1,-4);X.moveTo(4,-h*.7);X.lineTo(14,-h*.62);X.moveTo(-5,-h*.5);X.lineTo(-16,-h*.44);X.stroke();
     X.strokeStyle='rgba(255,190,100,'+(.35+.25*Math.sin(T*2))+')';X.lineWidth=1;X.stroke()}
    X.restore()}},
+ // porte de pierre de la galerie B : grande dalle gravée ; quand le roi l'ordonne, elle remonte dans la roche
+ drawGate(){const s=Quete.s,up=s.gate?Math.max(0,s.gateT):0,i0=this.gate[0],i1=this.gate.at(-1)+1,y=GR_GATE_J+1;if(up>=1)return;
+  const A=P(i0,y),B=P(i1,y),H=70,lift=up*H,sh=s.gate&&up<1?Math.sin(T*50)*1.5:0;X.save();X.beginPath();X.moveTo(A[0],A[1]-H-30);X.lineTo(B[0],B[1]-H-30);X.lineTo(B[0],B[1]+4);X.lineTo(A[0],A[1]+4);X.clip();
+  X.translate(sh,-lift);X.fillStyle='#4e4652';X.beginPath();X.moveTo(A[0],A[1]);X.lineTo(B[0],B[1]);X.lineTo(B[0],B[1]-H);X.lineTo(A[0],A[1]-H);X.closePath();X.fill();
+  X.strokeStyle='#2e2832';X.lineWidth=2;for(let k=1;k<4;k++){const t=k/4;X.beginPath();X.moveTo(A[0],A[1]-H*t);X.lineTo(B[0],B[1]-H*t);X.stroke()}
+  const m=[(A[0]+B[0])/2,(A[1]+B[1])/2-H*.55],f=.6+.4*Math.sin(T*2);X.strokeStyle='rgba(120,220,160,'+.5*f+')';X.lineWidth=2;X.beginPath();X.arc(m[0],m[1],11,0,7);X.moveTo(m[0]-6,m[1]+4);X.lineTo(m[0],m[1]-7);X.lineTo(m[0]+6,m[1]+4);X.stroke(); // sceau du roi
+  X.fillStyle='rgba(255,255,255,.08)';X.beginPath();X.moveTo(A[0],A[1]-H);X.lineTo(B[0],B[1]-H);X.lineTo(B[0],B[1]-H+4);X.lineTo(A[0],A[1]-H+4);X.fill();X.restore()},
  drawRubble(){const i=GR_CRACK_X;for(const j of this.crack){const [x,y]=P(i+.5,j+.5);X.fillStyle='#4a434c';for(let k=0;k<3;k++){X.beginPath();X.ellipse(x-10+k*9+(j%2)*4,y-2-(k%2)*3,6,4,0,0,7);X.fill()}}},
  items(){const pick=()=>Carte.free[R()*Carte.free.length|0];for(const t of ['lantern','lantern']){const f=pick();Objets.list.push({t,x:f[0]+.5,y:f[1]+.5,ph:R()*6,d:0})}},
  // lueurs (après le brouillard, en mode « lighter ») : torches, cristaux, boule, forge
- glow(vis,LG){if(Zone.cur!='bas'||!this.torches)return;const lit=(x,y,r,c)=>{if(!vis(x,y))return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)};
+ glow(vis,LG){if(Zone.cur.startsWith('in_'))return Interieur.glow(vis,LG);if(Zone.cur!='bas'||!this.torches)return;const lit=(x,y,r,c)=>{if(!vis(x,y))return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)};
   for(const [tx,ty] of this.torches){const [x,y]=P(tx,ty),f=.8+.2*Math.sin(T*11+tx*3);lit(x,y-29,70,'rgba(255,170,80,'+.45*f*LG+')')}
   for(const c of this.crystals){const [x,y]=P(c.i+.5,c.j+.5);lit(x,y-16,46,c.hue>250?'rgba(190,120,255,'+.32*LG+')':'rgba(110,190,255,'+.32*LG+')')}
   if(!Quete.s.ball){const [x,y]=P(this.ball.i+.5,this.ball.j+.5);lit(x,y-26,60,'rgba(255,160,60,'+.5*LG+')')}
   for(const s of [this.exitA,this.exitB]){const [x,y]=P(...s);lit(x,y-20,80,'rgba(200,220,255,'+.3*LG+')')}},
  // gobelins : routines (aller d'un point à l'autre, s'arrêter, travailler) et quelques phrases (bouton Lire)
- npcs(){const H=this.huts,door=l=>[l.i+1,l.j+2.3],[vx,vy]=this.VIL,G=[];
+ // habitants de la place : ils vont d'une porte à l'autre, s'arrêtent, discutent (bouton Lire)
+ npcs(){const D=this.doors,fr=k=>D[k]?D[k].front:this.VIL,[vx,vy]=this.VIL,G=[];
   const def=(k,name,say,route,id)=>G.push({t:'gob'+k,name,say,route,id});
-  def('c','Le chef gobelin',()=>Quete.chefSay(),[[door(H.chef),4,'idle'],[[vx,vy],3,'look'],[door(H.forge),2,'look'],[[vx-2,vy+1],2,'idle']]);
-  def('f','La forgeronne',["Le fer de la montagne chante sous le marteau.","Pour grimper là-haut, il te faudra plus que tes petites jambes."],[[door(H.forge),2.5,'work'],[[H.forge.i+2.6,H.forge.j+1],4,'work']]);
-  def('m','Un mineur',["Le mur au bout de la galerie ouest sonne creux. Moi, je n'y touche pas.","On ne creuse plus de ce côté depuis l'éboulement."],[[[40,23.2],4,'work'],[door(H.mine),2,'idle']],'m1');
-  def('m','Un mineur',["Encore un panier et je m'assois.","Les rails, je les suis cent fois par jour."],[[door(H.mine),2,'idle'],[[33,21.5],2,'look'],[[40.5,23.8],3,'work']],'m2');
-  def('m','Le gardien',()=>Quete.guardSay(),[[[H.sick.i+5,H.sick.j+3.4],6,'idle'],[[H.sick.i+5.4,H.sick.j+.4],3,'look']]);
-  this.gobs=[];
-  for(const d of G){let n=0;const r0=d.route[0][0];const o={t:d.t,i:r0[0]-.5,j:r0[1]-.5,h:0,d:r0[0]+r0[1],txt:-1,read:0,id:d.id,carry:0,talk:()=>['n',d.name+' : '+(typeof d.say=='function'?d.say():d.say[n++%d.say.length])],
-    route:d.route,wp:0,path:[],wait:d.route[0][1]*R(),act:d.route[0][2],fl:R()<.5,ph:R()*6,mv:0};
-   o.bd=(x,y)=>this.drawGob(o,x,y);Carte.objs.push(o);Panneaux.list.push(o);this.gobs.push(o)}
-  for(const o of [this.bed,this.crackObj]){o.txt=-1;o.read=0;Panneaux.list.push(o)}},
- upd(dt){if(!this.gobs||Zone.cur!='bas')return;for(const o of this.gobs){const x=o.i+.5,y=o.j+.5;o.mv=0;
+  def('m','Le crieur du village',()=>Quete.crierSay(),[[[vx+.5,vy+.5],5,'look'],[[vx-1.5,vy+1.8],3,'idle']]);
+  def('f','Une gobeline',["Tu cherches la forge ? C'est la porte avec l'enclume. Si tu as des pièces, la forgeronne te fera quelque chose de beau.","Le marchand vend de tout… quand il est de bonne humeur."],[[fr('marchand'),3,'look'],[[vx-2,vy-2],2,'idle'],[fr('forge'),3,'look']]);
+  def('m','Un mineur',["Le mur au bout de la galerie ouest sonne creux. Moi, je n'y touche pas.","On ne creuse plus de ce côté depuis l'éboulement. La mine, c'est la porte à la pioche."],[[fr('mine'),3,'idle'],[[vx+3,vy-1],2,'look'],[[40.5,23.6],4,'work']],'m1');
+  def('m','Un mineur',["Encore un panier et je m'assois.","Le griffon ? On l'entend crier la nuit, tout là-haut. Les petits sont nés au printemps."],[[[39.5,22.6],3,'work'],[fr('mine'),2,'idle'],[[33,21.5],2,'look']],'m2');
+  def('m','Le garde du roi',()=>Quete.guardSay(),[[[fr('roi')[0]+D.roi.b*1.2,fr('roi')[1]+D.roi.a*1.2],6,'idle'],[[fr('roi')[0]-D.roi.b*1.2,fr('roi')[1]-D.roi.a*1.2],4,'look']]);
+  this.mkGobs(G);
+  for(const o of [this.crackObj,...this.signs]){o.txt=-1;o.read=0;Panneaux.list.push(o)}},
+ mkGobs(G){this.gobs=[];
+  for(const d of G){let n=0;const r0=d.route[0][0];const o={t:d.t,i:r0[0]-.5,j:r0[1]-.5,h:0,d:r0[0]+r0[1],txt:-1,read:0,id:d.id,carry:0,crown:d.crown,talk:()=>['n',d.name+' : '+(typeof d.say=='function'?d.say():d.say[n++%d.say.length])],
+    route:d.route,wp:0,path:[],wait:d.route[0][1]*R(),act:d.route[0][2],fl:R()<.5,ph:R()*6,mv:0,task:d.task||null};
+   o.bd=(x,y)=>this.drawGob(o,x,y);Carte.objs.push(o);Panneaux.list.push(o);this.gobs.push(o)}},
+ upd(dt){if(!this.gobs||Zone.cur=='haut')return;Interieur.upd(dt);for(const o of this.gobs){const x=o.i+.5,y=o.j+.5;o.mv=0;
    if(Panneaux.cur===o||Math.hypot(Joueur.x-x,Joueur.y-y)<1.3&&!o.task){o.fl=Joueur.x-Joueur.y<x-y;continue} // il s'arrête pour te regarder
    if(o.wait>0){o.wait-=dt;continue}
    if(!o.path.length){const nx=(o.wp+1)%o.route.length,[tx,ty]=o.route[nx][0];o.path=Carte.path(Math.floor(x),Math.floor(y),Math.floor(tx),Math.floor(ty)).map(([i,j])=>[i+.5,j+.5]);
@@ -242,4 +276,5 @@ const Grotte={gobs:null,
   else sy=1+Math.sin(t*2.2)*.02;
   shadowAt(x,y+1,w*.38*(1+by/20),4.5,.5);X.save();X.translate(x,y+4+by);X.rotate(rot);X.scale(o.fl?-sx:sx,sy);X.drawImage(g.im,-w/2,-h,w,h);X.restore();
   if(o.carry){X.save();X.translate(x,y-h+by);X.scale(.7,.7);this.drawChest(0,0,{});X.restore()}
+  if(o.crown){const cx=x,cy=y+4+by-h*.93;X.fillStyle='#e8b830';X.beginPath();X.moveTo(cx-11,cy);X.lineTo(cx-11,cy-9);X.lineTo(cx-6,cy-4);X.lineTo(cx,cy-12);X.lineTo(cx+6,cy-4);X.lineTo(cx+11,cy-9);X.lineTo(cx+11,cy);X.closePath();X.fill();X.strokeStyle='#8a5a10';X.lineWidth=1;X.stroke();X.fillStyle='#d02a2a';X.fillRect(cx-1.5,cy-5,3,3)} // couronne du roi
   if(o.act=='work'&&!o.mv&&Math.sin(t*7)>.85){X.fillStyle='rgba(255,200,90,.9)';for(let s=0;s<3;s++)X.fillRect(x+(o.fl?-1:1)*(w*.35+s*3)+Math.sin(t*31+s)*3,y-h*.35-s*3,2,2)}}};
