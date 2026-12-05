@@ -7,6 +7,7 @@ const CL_PLANT=.5,CL_HOP=.9,CL_GROW=2.9,CL_JUMP=3.5,CL_HOP_H=20,CL_OVER=26; // �
 const EAG_HP=3,GRIF_HP=3,EAG_R=1.9,DIVE_WARN=.9,DIVE_T=.5,EAG_STUN=1.8,POUNCE_H=46; // petits griffons : vie, rayon de leur ronde autour du nid, alerte et durée du bond, temps étourdis, hauteur du bond (px)
 const BOMB_R=14,NEST_RX=112,NEST_H=16,GRIF_SC=2,CUB_SC=.82,SPR_FPS=10;                  // échelle d'affichage des sprites (adulte, petits) ; images par seconde
 const GRIF_WARN=1.1,GRIF_LEAP=.6,GRIF_STUN=2.6,HIT_R=.9; // griffon : alerte avant le bond (s), durée du bond (s), étourdi s'il rate sa cible (s) ; portée d'un contact
+const CLOUD_ALT=46,RIDE_GAP=1.9,RIDE_WALK=.9,RIDE_HESIT=2.7,RIDE_LAND=3.7,RIDE_ARC=44,RIDE_TALK=4.4; // scène du nuage : altitude du nuage, distance d'élan, chronologie (s) : marche, hésitation, saut, atterrissage, départ
 const Quete={s:{},fx:[],ui:null,
  reset(){this.nest=null;this.cl=null;this.gr=null;this.s={pick:0,dug:0,digT:0,ball:0,stick:0,gate:0,gateT:-1,top:0,ph:'off',t:0,crystal:0,climbT:0,warned:0};this.fx=[];this.birds=[];this.hideUi()},
  locked(){const p=this.s.ph;return this.s.digT>0||this.s.climbT>0||['intro','steal','shrug','silence','dance','quake','volcano','erupt','cloud','choice','ride'].includes(p)},
@@ -86,15 +87,30 @@ const Quete={s:{},fx:[],ui:null,
    if(t>4.6){this.hideUi();this.go('volcano');Volcan.play(()=>this.go('erupt'))}}
   else if(s.ph=='volcano'){}
   else if(s.ph=='erupt'){if(t<.05){Weather.quake=2;Jeu.msg('Le volcan se réveille ! Des bombes de lave pleuvent partout…')}if(Math.random()<dt*16)this.bomb();if(Math.random()<dt*5)this.jet();if(t>2.6&&!s.saidStuck){s.saidStuck=1;Jeu.msg("Le bâton est en bas… Impossible de redescendre.")}if(t>4.8)this.go('cloud')}
-  else if(s.ph=='cloud'||s.ph=='choice'){if(Math.random()<dt*8)this.bomb();if(Math.random()<dt*2.5)this.jet();if(!this.cl){this.cl={t:'cloud',x:nx+10,y:ny+3,alt:40,i:0,j:0,h:0,d:0,bd:(x,y)=>this.drawCloud(this.cl,x,y)};Carte.objs.push(this.cl)}
+  else if(s.ph=='cloud'||s.ph=='choice'){if(Math.random()<dt*8)this.bomb();if(Math.random()<dt*2.5)this.jet();if(!this.cl){this.cl={t:'cloud',x:nx+10,y:ny+3,alt:CLOUD_ALT,i:0,j:0,h:0,d:0,bd:(x,y)=>this.drawCloud(this.cl,x,y)};Carte.objs.push(this.cl)}
    if(t>1.5&&!s.stickBack){s.stickBack=1;Snd.sfx('pick');const [px,py]=Monde.climb.spot;this.burst(px,py,'#ffd36a',14);this.burst(this.cl.x,this.cl.y,'#ffd36a',14);Jeu.msg('Le bâton revient dans la main du petit gobelin !')} // il rappelle son bâton tombé au pied de la Cime
-   const c=this.cl,k=Math.min(1,t/2.4);c.x=nx+10*(1-k)+2.6*k;c.y=ny+3*(1-k)+1.4*k;c.alt=40;this.place(c);
+   const c=this.cl,k=Math.min(1,t/2.4);this.clear(dt);c.x=nx+10*(1-k)+2.6*k;c.y=ny+3*(1-k)+1.4*k;c.alt=CLOUD_ALT+Math.sin(T*2)*2;this.place(c);
    if(t>2.6&&!s.talked){s.talked=1;this.say("Le petit gobelin : Lucifer ! Monte vite sur mon nuage !",[["Suite",()=>this.say("Le petit gobelin : Attention : seuls les cœurs purs tiennent sur mon nuage. Si ton cœur ne l'est pas, tu tomberas. Est-ce que tu es sûr d'avoir le cœur pur ?",[["Oui, je saute !",()=>this.jump()],["Non…",()=>this.no()],["Je sais pas, j'hésite…",()=>this.maybe()]])]])}}
-  else if(s.ph=='ride'){const c=this.cl;if(t<.9){Joueur.x+=(c.x-Joueur.x)*Math.min(1,dt*4);Joueur.y+=(c.y-Joueur.y)*Math.min(1,dt*4)}else{s.hideHero=1;c.x-=dt*2.5;c.y-=dt*2.5;c.alt+=dt*55;Joueur.x=c.x;Joueur.y=c.y;Joueur.c=0}
-   this.place(c);cam.x=Joueur.x;cam.y=Joueur.y;
-   if(t>1&&!s.pure){s.pure=1;Jeu.msg("Le nuage le porte : Lucifer a le cœur pur, car il est un morceau de la Lanterne.")}
-   if(t>6.5&&!s.done){s.done=1;s.ph='done';Jeu.win()}}},
+  else if(s.ph=='ride'){const c=this.cl,ez=k=>k*k*(3-2*k);this.clear(dt);s.hh=0;
+   if(!s.ex){const dx=Joueur.x-c.x,dy=Joueur.y-c.y,d=Math.hypot(dx,dy)||1;s.ex=c.x+dx/d*RIDE_GAP;s.ey=c.y+dy/d*RIDE_GAP;s.sx=Joueur.x;s.sy=Joueur.y}
+   if(t<RIDE_WALK){const k=ez(t/RIDE_WALK);Joueur.x=s.sx+(s.ex-s.sx)*k;Joueur.y=s.sy+(s.ey-s.sy)*k;c.alt=CLOUD_ALT+Math.sin(T*2)*2}
+   else if(t<RIDE_HESIT){const u=t-RIDE_WALK,w=Math.sin(u*7)*.5+.5,f=Math.min(1,u*2)*(.12+.1*w); // il avance d'un demi-pas, recule, regarde en bas
+    Joueur.x=s.ex+(c.x-s.ex)*f;Joueur.y=s.ey+(c.y-s.ey)*f;s.hh=Math.max(0,Math.sin(u*14))*2;c.alt=CLOUD_ALT+Math.sin(T*2)*2;if(!s.sweat&&u>.5){s.sweat=1;this.burst(Joueur.x,Joueur.y,'#9fd0ff',5)}}
+   else if(t<RIDE_LAND){const u=(t-RIDE_HESIT)/(RIDE_LAND-RIDE_HESIT),k=ez(u);Joueur.x=s.ex+(c.x-s.ex)*k;Joueur.y=s.ey+(c.y-s.ey)*k;s.hh=CLOUD_ALT*k+Math.sin(Math.PI*u)*RIDE_ARC;c.alt=CLOUD_ALT+Math.sin(T*2)*2;
+    if(!s.jumped){s.jumped=1;Snd.sfx('pick')}}
+   else{Joueur.x=c.x;Joueur.y=c.y;s.hideHero=1;const u=t-RIDE_LAND;
+    if(!s.landed){s.landed=1;Snd.sfx('win');this.burst(c.x,c.y,'#fff6d0',16)}
+    c.alt=CLOUD_ALT-Math.max(0,1-u*2.2)*7*Math.sin(Math.min(1,u*2.2)*Math.PI)+Math.sin(T*2)*2;  // le nuage s'enfonce sous son poids, puis rebondit
+    if(u>.8&&!s.pure){s.pure=1;Jeu.msg("Le nuage le porte : Lucifer a le cœur pur, car il est un morceau de la Lanterne.")}
+    if(u>2.2&&!s.said){s.said=1;this.say("Le petit gobelin : Alors… je te dépose où ?",[])}
+    if(u>RIDE_TALK){const v=u-RIDE_TALK,sp=v*v*10+1.5,hh=(x,y)=>HM_ON?hAt(Math.max(1,Math.min(N-2,x)),Math.max(1,Math.min(N-2,y))):0;if(!s.fly){s.fly=1;s.altb=c.alt;s.h0=hh(c.x,c.y)}c.x+=sp*dt;c.y-=sp*dt;s.altb+=dt*(8+v*30);c.alt=s.altb+s.h0-hh(c.x,c.y);Joueur.x=c.x;Joueur.y=c.y} // l'altitude compense le relief : le nuage reste à la même hauteur à l'écran // départ vers la droite de l'écran (x+, y−), de plus en plus vite
+    if(u>RIDE_TALK+2.4&&!s.done){s.done=1;s.ph='done';Jeu.win()}}
+   this.place(c);if(!s.fly){cam.x=Joueur.x;cam.y=Joueur.y;s.cx=cam.x;s.cy=cam.y}else{cam.x=s.cx;cam.y=s.cy}}},
  go(ph){this.s.ph=ph;this.s.t=0},
+ // la carte est découverte : le brouillard s'efface pendant la scène du nuage (0 → 1), lu par Lum.fog ; hh = hauteur du héros au-dessus du sol pendant son saut
+ clear(dt){this.s.clr=Math.min(1,(this.s.clr||0)+dt*.7)},
+ clearK(){return this.s.clr||0},
+ heroH(){return this.s.hh||0},
  jump(){if(this.s.ph=='ride'||this.s.ph=='done')return;this.hideUi();Skills.jt=JUMP_T;Snd.sfx('pick');this.go('ride')},
  // « non » et « j'hésite » : le petit gobelin répond, puis le nuage embarque Lucifer quand même (le volcan n'attend pas)
  no(){this.hideUi();this.say("Le petit gobelin : Bah, je crois que tu n'as plus grand-chose à perdre.",[]);setTimeout(()=>this.jump(),3000)},
@@ -251,7 +267,8 @@ const Quete={s:{},fx:[],ui:null,
   X.fillStyle='rgba(255,255,255,.35)';X.fillRect(7,-2,L-14,1);X.restore();
   const f=.5+.5*Math.sin(T*5);X.fillStyle='rgba(255,230,140,'+.6*f+')';X.beginPath();X.arc(x1,y1,2+f*2,0,7);X.fill()},
  // nuage magique : volutes crème et dorées, ombre dorée dessous, traînée en spirale, étincelles
- drawCloud(c,x,y){const yy=y-c.alt,b=Math.sin(T*2)*3;
+ drawCloud(c,x,y){const yy=y-c.alt,b=Math.sin(T*2)*3,sk=Math.max(.5,1-c.alt/240);
+  X.fillStyle='rgba(0,0,0,'+.38*sk+')';X.beginPath();X.ellipse(x,y+4,52*sk,15*sk,0,0,7);X.fill();X.fillStyle='rgba(0,0,0,'+.2*sk+')';X.beginPath();X.ellipse(x,y+4,34*sk,9*sk,0,0,7);X.fill(); // ombre au sol : le nuage ne touche pas la terre
   const sh=X.createRadialGradient(x,yy+16,4,x,yy+16,60);sh.addColorStop(0,'rgba(255,200,90,.35)');sh.addColorStop(1,'rgba(255,200,90,0)');X.fillStyle=sh;X.fillRect(x-60,yy-44,120,120);
   X.strokeStyle='rgba(255,210,110,.7)';X.lineWidth=5;X.lineCap='round';X.beginPath();X.moveTo(x+40,yy+6+b);X.bezierCurveTo(x+66,yy+18,x+82,yy-4,x+70,yy-12+Math.sin(T*3)*4);X.stroke();
   X.strokeStyle='rgba(255,240,190,.85)';X.lineWidth=2;X.stroke();

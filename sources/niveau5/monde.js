@@ -10,7 +10,7 @@ const MT_STEP=40;                                   // hauteur d'un étage (px)
 const MT_RISE=13;                                   // montée du terrain par case en s'éloignant du bord d'une montagne (px)
 const CLOUD_LO=124,CLOUD_HI=172;                    // ceinture de nuages : altitude moyenne des tuiles couvertes (px)
 const LOCK_R=7.6,H_LOCK=80,NEST_R=3.4,H_NEST=240;      // zone coupée au pied du nid (rayon en cases, altitude px) ; pilier du nid (rayon, altitude du sommet)
-const VOLC_B=[20.5,.6],VOLC_SC=2;                    // volcan inaccessible du nord-est : pied (cases, au bord de la carte) et échelle de son dessin
+const VOLC_B=[20.5,.6],VOLC_SC=1.3;                    // volcan inaccessible du nord-est : pied (cases, au bord de la carte) et échelle de son dessin
 const MT_MIX=[.2,.05,.07,0,.03,.05];               // décor : pin, arbre mort, rocher, (rien), souche, champignon
 const Monde={
  // points du dessin (coordonnées de la carte de 42) → cases
