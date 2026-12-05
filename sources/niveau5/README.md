@@ -62,3 +62,10 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
 - Cristal : `Quete.gem(x,y,r,tilt)` et `drawCrystalDrop`.
 - Vues d'ensemble : `/home/claude/out/iso.py <niveau0-9> <sortie.png> <zoom> <js_pre>` (viewport 3600×2300, HUD masqué en CSS).
 - Limite : l'animation du griffon est procédurale à partir de poses HD uniques, pas de vrais frames dessinés.
+
+## Niveau 7 — Le bosquet aux lucioles (v16)
+Base construite d'après le dessin de Mél (`bosquet_grid.json`, grille 48×48 : `.` sol, `T` arbres, `w` eau peu profonde, `W` eau profonde, `R` ruines de bois). Module `bosquet.js`, branché par `patch7.py` (crochets `LEVELS[6].bq`).
+- Départ : chute du ciel dans l'oubliette du château (zone `in_chateau`), grille à forcer, couloir, salle des gardes (levier), grande salle, réserve, armurerie, herse au sud → sortie sur la carte devant la porte est.
+- Carte : labyrinthe de lignées d'arbres, eau claire traversable (ralentit), eau profonde bloquante, 3 ruines de bois, 4 maisons (fondu → intérieur), sortie violette en bas à droite = fin du jeu (`Jeu.win()`).
+- Vérifié : parcours château → herse → carte, maisons et sortie accessibles (le générateur comble les poches isolées et lève une erreur sinon).
+- Limites : dialogues et PNJ provisoires (gobelins des intérieurs), murs du château intérieur en style roche, eau peinte en statique + ondulations, sortie = victoire provisoire. À refaire proprement ensuite.

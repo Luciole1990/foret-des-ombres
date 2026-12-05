@@ -10,7 +10,7 @@ const GRIF_WARN=1.1,GRIF_LEAP=.6,GRIF_STUN=2.6,HIT_R=.9; // griffon : alerte ava
 const CLOUD_ALT=46,RIDE_GAP=1.9,RIDE_WALK=.9,RIDE_HESIT=2.7,RIDE_LAND=3.7,RIDE_ARC=44,RIDE_TALK=4.4; // scène du nuage : altitude du nuage, distance d'élan, chronologie (s) : marche, hésitation, saut, atterrissage, départ
 const Quete={s:{},fx:[],ui:null,
  reset(){this.nest=null;this.cl=null;this.gr=null;this.s={pick:0,dug:0,digT:0,ball:0,stick:0,gate:0,gateT:-1,top:0,ph:'off',t:0,crystal:0,climbT:0,warned:0};this.fx=[];this.birds=[];this.hideUi()},
- locked(){const p=this.s.ph;return this.s.digT>0||this.s.climbT>0||['etend','intro','steal','shrug','silence','dance','quake','volcano','erupt','cloud','choice','ride'].includes(p)},
+ locked(){const p=this.s.ph;return this.s.digT>0||this.s.climbT>0||['fall','etend','intro','steal','shrug','silence','dance','quake','volcano','erupt','cloud','choice','ride'].includes(p)},
  heroAlt(){return this.s.climbT>0?this.s.alt||0:0}, // hauteur du héros au-dessus du sol pendant l'escalade (px)
  msgOnce(k,t){if(this.s['m_'+k])return;this.s['m_'+k]=1;Jeu.msg(t)},
  // ----- dialogues -----
@@ -42,6 +42,7 @@ const Quete={s:{},fx:[],ui:null,
  // ----- cinématiques (la partie est figée : appelé à la place de la mise à jour normale) -----
  cine(dt){const s=this.s,j=Joueur;this.tickFx(dt);
   if(s.ph=='etend'&&Etages.on){Etages.endCine(dt);return}
+  if(s.ph=='fall'&&Bosquet.on){Bosquet.fallCine(dt);return}
   if(s.digT>0){s.digT-=dt;s.swT-=dt;if(s.swT<=0){s.swT=.42;Jeu.swing=SWING_T;Snd.sfx('sword');const [x,y]=Etages.on?Etages.digAt:[GR_CRACK_X+.5,j.y];this.burst(x,y,'#8a8090',6)}
    if(s.digT<=0){if(Etages.on)Etages.rockDone();else this.collapse()}return}
   if(s.climbT>0){const c=Monde.climb,t=CLIMB_T-(s.climbT-=dt),u=[c.i-c.a+.5,c.j-c.b+.5],[sx,sy]=c.spot,ez=k=>k*k*(3-2*k);

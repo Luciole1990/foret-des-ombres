@@ -16,7 +16,7 @@ const Zone={cur:'haut',saved:{},busy:0,cool:0,el:null,zm:1,
  // accroches dans le moteur (une seule fois) : zoom, cinématiques de la quête (niveaux à zones : montagne 5, colline 6)
  hook(){if(!Skills._zw){const f=Skills.zoom.bind(Skills);Skills.zoom=()=>f()*Zone.zm;Skills._zw=1}
   // cinématiques de la quête : la partie est figée comme pendant celles du boss ; le héros peut être caché (il est sur le nuage)
-  if(!Boss._qw){const u=Boss.upd.bind(Boss),l=Boss.locked.bind(Boss),h=Plaine.hides.bind(Plaine),mt=()=>LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et;
+  if(!Boss._qw){const u=Boss.upd.bind(Boss),l=Boss.locked.bind(Boss),h=Plaine.hides.bind(Plaine),mt=()=>LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et||LEVELS[Jeu.lvl].bq;
    Boss.upd=dt=>{u(dt);if(mt()&&Quete.locked())Quete.cine(dt)};Boss.locked=()=>l()||!!(mt()&&Quete.locked());Plaine.hides=()=>h()||!!(mt()&&Quete.s.hideHero);const bh=Boss.hole.bind(Boss);Boss.hole=F=>{bh(F);if(mt())Interieur.hole(F)};const hop=Boss.hop.bind(Boss);Boss.hop=()=>hop()+(mt()?Quete.heroAlt():0);Boss._qw=1}},
  afterNew(){this.music();Quete.mkNest();Monde.mkVolcano();for(const o of Monde.mineSigns||[])Panneaux.list.push(o)},
  music(k){try{if(Opt.mv>0)LevelMusic.play(k??(this.cur=='haut'?MUS_MONT:MUS_GROTTE))}catch(e){}},
@@ -27,14 +27,14 @@ const Zone={cur:'haut',saved:{},busy:0,cool:0,el:null,zm:1,
    const a=this.arrive(to,via);
    Object.assign(Joueur,{x:a[0],y:a[1],path:[],k:-1,act:0,c:0});cam.x=Joueur.x;cam.y=Joueur.y;
    Life.reset();Weather.reset(to=='haut'?LEVELS[Jeu.lvl].wx:{});this.cool=ZONE_COOL;this.music();
-   Jeu.msg(Etages.on?Etages.title(to):to=='bas'?(via&&via.startsWith('in_')?'':tr('Kräkfosskreux, le village des gobelins')):to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(Interieur.SPEC[to.slice(3)].name));Jeu.hud();if(to=='bas')Quete.enterCave();
+   Jeu.msg(Bosquet.on?Bosquet.title(to):Etages.on?Etages.title(to):to=='bas'?(via&&via.startsWith('in_')?'':tr('Kräkfosskreux, le village des gobelins')):to=='haut'?tr(LEVELS[Jeu.lvl].name):tr(Interieur.SPEC[to.slice(3)].name));Jeu.hud();if(to=='bas')Quete.enterCave();
    el.style.opacity=0;setTimeout(()=>{this.busy=0},ZONE_FADE*1000)},ZONE_FADE*1000)},
  // point d'arrivée : depuis une porte du monde du dessus (A, B), d'une maison du village (in_…) ou dans une maison
- arrive(to,via){if(Etages.on)return Etages.arrive(to,via);if(to=='haut')return via=='B'?Monde.caveB.back:Monde.cave.back;
+ arrive(to,via){if(Bosquet.on)return Bosquet.arrive(to,via);if(Etages.on)return Etages.arrive(to,via);if(to=='haut')return via=='B'?Monde.caveB.back:Monde.cave.back;
   if(to=='bas')return via=='A'?Grotte.arriveA:via=='B'?Grotte.arriveB:Grotte.doors[via.slice(3)].front;
   Interieur.cur=to.slice(3);return Interieur.rooms[Interieur.cur].arrive},
  // première visite d'une zone : génération (sans ennemis)
- make(to){if(Etages.on)return Etages.makeCave(to);if(to.startsWith('in_'))return Interieur.make(to.slice(3));if(to!='bas')return;setSize(GR_N);HM=null;HM_ON=0;Relief.style='bas';const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+4242);
+ make(to){if(Bosquet.on)return Bosquet.make(to);if(Etages.on)return Etages.makeCave(to);if(to.startsWith('in_'))return Interieur.make(to.slice(3));if(to!='bas')return;setSize(GR_N);HM=null;HM_ON=0;Relief.style='bas';const r0=rng;rng=seeded(LEVELS[Jeu.lvl].seed+4242);
   Grotte.gen(Carte);Objets.list=[];Panneaux.list=[];Panneaux.cur=null;Panneaux.near=null;
   Grotte.items();Grotte.npcs();Ennemis.list=[];rng=r0;Lum.reset()},
  fade(){if(!this.el){const e=this.el=document.createElement('div');e.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity '+ZONE_FADE+'s';document.body.appendChild(e)}return this.el},
@@ -240,7 +240,7 @@ const Grotte={gobs:null,
  drawRubble(){const i=GR_CRACK_X;for(const j of this.crack){const [x,y]=P(i+.5,j+.5);X.fillStyle='#4a434c';for(let k=0;k<3;k++){X.beginPath();X.ellipse(x-10+k*9+(j%2)*4,y-2-(k%2)*3,6,4,0,0,7);X.fill()}}},
  items(){const pick=()=>Carte.free[R()*Carte.free.length|0];for(const t of ['lantern','lantern']){const f=pick();Objets.list.push({t,x:f[0]+.5,y:f[1]+.5,ph:R()*6,d:0})}},
  // lueurs (après le brouillard, en mode « lighter ») : torches, cristaux, boule, forge
- glow(vis,LG){if(Etages.on)return Etages.glow(vis,LG);if(Zone.cur.startsWith('in_'))return Interieur.glow(vis,LG);if(Zone.cur!='bas'||!this.torches)return;const lit=(x,y,r,c)=>{if(!vis(x,y))return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)};
+ glow(vis,LG){if(Bosquet.on)return Bosquet.glow(vis,LG);if(Etages.on)return Etages.glow(vis,LG);if(Zone.cur.startsWith('in_'))return Interieur.glow(vis,LG);if(Zone.cur!='bas'||!this.torches)return;const lit=(x,y,r,c)=>{if(!vis(x,y))return;const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)};
   for(const [tx,ty] of this.torches){const [x,y]=P(tx,ty),f=.8+.2*Math.sin(T*11+tx*3);lit(x,y-29,70,'rgba(255,170,80,'+.45*f*LG+')')}
   for(const c of this.crystals){const [x,y]=P(c.i+.5,c.j+.5);lit(x,y-16,46,c.hue>250?'rgba(190,120,255,'+.32*LG+')':'rgba(110,190,255,'+.32*LG+')')}
   if(!Quete.s.ball){const [x,y]=P(this.ball.i+.5,this.ball.j+.5);lit(x,y-26,60,'rgba(255,160,60,'+.5*LG+')')}
