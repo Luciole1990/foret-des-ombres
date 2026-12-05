@@ -42,3 +42,9 @@ Ces fichiers servent à reconstruire le niveau 5 dans `index.html`. Le jeu publi
 - Montée de la mine des gobelins : `Monde.drawEarth` (rampe de terre à marches creusées) remplace l'escalier de pierre quand la paroi est dans la mine.
 - Le volcan de la carte est un objet décor non bloquant (jamais atteignable : bordé par la forêt du nord-est) ; sa lueur est dessinée après le brouillard.
 - Accessibilité vérifiée par parcours en largeur : seules les 115 cases de la zone verrouillée (pied du pilier, atteint par la grotte B) et le sommet du griffon (bâton) sont hors d'atteinte à pied.
+
+## Mise à jour (déc. 2026)
+- `volcan.js` : réécrit en grille fine (cinématique 360 lignes, volcan de la carte 460×300 à l'échelle 1,3) : colonnes de basalte, rivières de lave, fumée en sprites sphériques éclairés par la lave, forêt et falaise au premier plan.
+- Scène du nuage (`quete.js`) : brouillard effacé (`Quete.clearK()` lu par `Lum.fog`), le nuage flotte avec une ombre au sol, le héros hésite, saute (`Quete.heroH()` ajouté à la hauteur du héros), le gobelin dit « Alors… je te dépose où ? » et le nuage part vers la droite de l'écran, caméra fixe.
+- `metiers.js` : marchand et forgeronne (fenêtre d'achat en pièces, mêmes articles que `Shop`, plus l'épée neuve de la forge). Les gobelins reçoivent `shop:'marchand'|'forge'`.
+- `colline.js` : générateur de colline à pentes douces (aucune paroi), route en lacets + 2 embranchements, lieux le long de la route. Drapeau `hl:1` dans `LEVELS` : niveau 6 (départ au sommet, arrivée en nuage) et niveau 4 (départ en bas, on monte). Les niveaux 1, 2, 3, 7, 8, 9, 10 utilisent encore le générateur commun.
