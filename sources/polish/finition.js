@@ -206,21 +206,35 @@ const Polish={
  /* ----- ACCUEIL : petites lumières vivantes posées sur l'illustration (sous les boutons, sans toucher aux clics) ----- */
  homeFx(){const hw=$('hw');if(!hw||this._hf)return;const c=document.createElement('canvas');c.id='hfx';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   hw.insertBefore(c,$('hpn')||null);this._hf=c;const g=c.getContext('2d'),r=seeded(99),
-   stars=Array.from({length:26},()=>{const L=r()<.45;return[L?.02+r()*.16:.6+r()*.38,.01+r()*.2,r()*6.3,.6+r()*.9]}).filter(([x,y])=>Math.hypot(x-.835,(y-.05)*1.9)>.1),
-   flies=Array.from({length:16},()=>[r(),.42+r()*.55,r()*6.3,.4+r()*.8]),
-   falls=Array.from({length:22},(_,k)=>k%2?[.885+r()*.08,.33,.42,r(),.5+r()*.6]:[.82+r()*.13,.52,.66,r(),.5+r()*.6]),
-   spr=(rad,col)=>Weather.sprite(rad,[[0,'rgba('+col+',1)'],[.35,'rgba('+col+',.4)'],[1,'rgba('+col+',0)']]),glowL=spr(64,'255,184,80'),glowM=spr(64,'190,205,255'),glowF=spr(12,'214,255,150');
+   // étoiles du ciel (hors titre et hors lune), certaines plus grosses avec quatre rayons
+   stars=Array.from({length:44},()=>{const L=r()<.42;return[L?.02+r()*.17:.58+r()*.4,.01+r()*.22,r()*6.3,.5+r()*1.1,r()<.25?2:1,r()<.3?'#ffeec0':r()<.5?'#cfe2ff':'#ffffff']}).filter(([x,y])=>Math.hypot(x-.835,(y-.05)*1.9)>.1&&!(x>.2&&x<.8&&y<.25)),
+   flies=Array.from({length:22},()=>[r(),.42+r()*.55,r()*6.3,.4+r()*.8]),
+   // eau des cascades : filets qui tombent, sur les deux chutes de l'illustration
+   FALLS=[[.885,.965,.325,.43],[.835,.955,.515,.665],[.72,.79,.745,.80]],drops=Array.from({length:90},(_,k)=>{const f=FALLS[k%3];return[f,f[0]+r()*(f[1]-f[0]),r(),.7+r()*.8,5+r()*9]}),
+   sparks=Array.from({length:10},()=>[r(),r()*6.3,.6+r()*.7]),
+   spr=(rad,col)=>Weather.sprite(rad,[[0,'rgba('+col+',1)'],[.35,'rgba('+col+',.4)'],[1,'rgba('+col+',0)']]),glowL=spr(64,'255,184,80'),glowW=spr(64,'255,236,170'),glowM=spr(64,'190,205,255'),glowF=spr(12,'214,255,150'),foam=spr(32,'220,240,255');
+  let shoot=null,nextShoot=4;
   const loop=()=>{requestAnimationFrame(loop);if(!c.offsetParent)return;const W2=c.clientWidth,H2=c.clientHeight,k=Math.min(2,devicePixelRatio||1);if(!W2)return;
    if(c.width!=Math.round(W2*k)){c.width=Math.round(W2*k);c.height=Math.round(H2*k)}
-   const t=Opt.noAnim?0:performance.now()/1000,fl=Opt.noFlash?.85:.76+.14*Math.sin(t*7.3)+.1*Math.sin(t*12.1),gl=(s,x,y,rad,a)=>{g.globalAlpha=a;g.drawImage(s,x*W2-rad,y*H2-rad,rad*2,rad*2)};
+   const t=Opt.noAnim?0:performance.now()/1000,u=W2/400,
+    // flamme vivante : plusieurs ondes + petits sursauts, jamais deux fois la même lumière
+    fl=Opt.noFlash?.85:.7+.12*Math.sin(t*7.3)+.08*Math.sin(t*12.1+1)+.06*Math.sin(t*19.7+2)+.05*Math.max(0,Math.sin(t*2.3))*Math.sin(t*31),
+    gl=(s,x,y,rad,a)=>{g.globalAlpha=Math.max(0,Math.min(1,a));g.drawImage(s,x*W2-rad,y*H2-rad,rad*2,rad*2)};
    g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W2,H2);g.globalCompositeOperation='lighter';
-   gl(glowL,.15,.37,W2*.1*(.94+.06*fl),.42*fl);                 // lanterne de l'arche
-   gl(glowM,.835,.05,W2*.11,.18+.05*Math.sin(t*.6));           // halo de la lune
-   gl(glowL,.873,.275,W2*.035,.35*fl);                         // porte éclairée du château
-   for(const [x,y,ph,v] of stars){const a=Opt.noFlash?.5:Math.max(0,Math.sin(t*v*1.7+ph))**3;if(a<.05)continue;g.globalAlpha=a*.9;g.fillStyle='#fff';const px=x*W2,py=y*H2,s=W2/400;
-    g.fillRect(px-s*.5,py-s*2,s,s*4);g.fillRect(px-s*2,py-s*.5,s*4,s)}
-   for(const [x0,y0,y1,ph,v] of falls){const u=(ph+t*v*.35)%1,px=x0*W2,py=(y0+(y1-y0)*u)*H2,s=W2/420;g.globalAlpha=.35*Math.sin(u*Math.PI);g.fillStyle='#dff2ff';g.fillRect(px,py,s,s*4)}
-   for(const [x,y,ph,v] of flies){const px=(x+Math.sin(t*.2*v+ph)*.05)*W2,py=(y+Math.cos(t*.17*v+ph*2)*.04)*H2,a=Opt.noFlash?.5:Math.max(0,Math.sin(t*1.4*v+ph));gl(glowF,px/W2,py/H2,W2*.018,a*.8)}
+   // lanterne de l'arche : halo qui respire, cœur plus clair, étincelles qui montent
+   gl(glowL,.15,.37,W2*(.1+.018*fl),.5*fl);gl(glowW,.148,.365,W2*.035*(.9+.2*fl),.55*fl);
+   if(!Opt.noAnim)for(const [ph,a0,v] of sparks){const p=(t*v*.35+ph)%1,x=.148+Math.sin(a0+t*1.7)*.012*p,y=.35-p*.12;g.globalAlpha=(1-p)*.8;g.fillStyle=p<.5?'#ffd27a':'#ff9a40';g.fillRect(x*W2,y*H2,u*1.2,u*1.2)}
+   gl(glowM,.835,.05,W2*(.11+.008*Math.sin(t*.7)),.2+.06*Math.sin(t*.6));   // halo de la lune
+   gl(glowL,.873,.275,W2*.035,.3+.2*fl);                                    // porte éclairée du château
+   for(const [x,y,ph,v,big,col] of stars){const a=Opt.noFlash?.55:Math.max(0,Math.sin(t*v*1.6+ph))**2.5;if(a<.04)continue;const px=x*W2,py=y*H2,L=u*(big>1?5:2.4)*(.6+.4*a);
+    g.globalAlpha=a;g.fillStyle=col;g.fillRect(px-u*.6,py-u*.6,u*1.2,u*1.2);g.globalAlpha=a*.7;g.fillRect(px-u*.25,py-L,u*.5,L*2);g.fillRect(px-L,py-u*.25,L*2,u*.5)}
+   // étoile filante de temps en temps
+   if(!Opt.noAnim){if(!shoot&&(nextShoot-=1/60)<=0){shoot={x:.62+Math.random()*.3,y:.02+Math.random()*.08,t:0};nextShoot=6+Math.random()*8}
+    if(shoot){shoot.t+=1/60;const p=shoot.t/.9;if(p>1)shoot=null;else{const x=(shoot.x-p*.22)*W2,y=(shoot.y+p*.1)*H2;g.globalAlpha=Math.sin(p*Math.PI);const gr=g.createLinearGradient(x,y,x+W2*.06,y-H2*.027);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');g.strokeStyle=gr;g.lineWidth=u*.9;g.beginPath();g.moveTo(x,y);g.lineTo(x+W2*.06,y-H2*.027);g.stroke()}}}
+   // cascades : filets d'eau qui coulent, écume au pied
+   g.fillStyle='#e8f6ff';for(const [f,x,ph,v,len] of drops){const p=(ph+t*v*.5)%1,y=f[2]+(f[3]-f[2])*p;g.globalAlpha=.5*Math.sin(p*Math.PI);g.fillRect(x*W2,y*H2,u*.9,len*u*.6)}
+   for(const [k2,f] of FALLS.entries()){const fx=(f[0]+f[1])/2;gl(foam,fx,f[3],W2*(f[1]-f[0])*.6,.2+.08*Math.sin(t*3+k2*2))}
+   for(const [x,y,ph,v] of flies){const px=(x+Math.sin(t*.2*v+ph)*.05),py=(y+Math.cos(t*.17*v+ph*2)*.04),a=Opt.noFlash?.5:Math.max(0,Math.sin(t*1.4*v+ph));gl(glowF,px,py,W2*.02,a*.85)}
    g.globalAlpha=1;g.globalCompositeOperation='source-over'};loop()},
 
  /* ----- TOMBES : la pierre se dresse au chevet d'une vraie sépulture (tertre ou bordure), au lieu d'un plateau rond ----- */
