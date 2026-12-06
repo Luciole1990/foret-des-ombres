@@ -71,3 +71,15 @@ Fichiers : `puits.js` (fin du niveau 6, pioche), `bosquet.js` (niveau 7, réécr
 - **Niveau 7, dehors** : château dessiné (tours rondes, toits d'ardoise, drapeaux, porte en arc éclairée). L'eau profonde tue : une vie perdue, retour au dernier endroit sûr ; le chemin au doigt la contourne. Le chemin violet (en bas à droite) : fondu au noir puis victoire.
 - **Décisions** : la chute plein écran et l'éclair d'impact sont dessinés sur une toile à part au-dessus de l'interface (pas de conflit avec la lumière du jeu) ; portes et herses sont triées d'un côté ou de l'autre du héros à chaque image ; l'eau profonde reste bloquée pendant la génération pour vérifier qu'on peut traverser sans se noyer.
 - **Limites** : dialogues des maisons provisoires (habitants = gobelins, pas encore au design des villageois) ; l'écran de victoire s'intercale entre la chute (fin du niveau 6) et l'atterrissage (début du niveau 7) ; le compteur « Lieux » du niveau 7 compte château, maisons et ruines de l'extérieur.
+
+## Finition artistique — niveau 1 (v18)
+Passe de polissage réversible : `ART_POLISH` (module « FINITION ARTISTIQUE », source `sources/polish/niveau1.js`, application `sources/polish/patch_niveau1.py`). Retirer `0` de l'ensemble rend au niveau 1 son rendu d'origine. Aucun changement de gameplay, de collision, de commande ni d'interaction ; les autres niveaux restent identiques au pixel près (vérifié par planches de sprites).
+- Sol : herbe en touffes regroupées, plaques de mousse et de trèfle, bouquets de fleurs de cimetière, aiguilles rousses sous les pins, chemins aux bords nets avec gravier et herbe qui déborde, moins de cailloux carrés.
+- Abords des lieux : parvis dallés (chapelle, cryptes), copeaux (cabanes), éboulis (ruines), gravier (tour). Clairière de départ : dallage circulaire avec une lanterne gravée.
+- Tranche de terre sous les deux bords avant : la carte devient un petit diorama.
+- Chapelle « Chapelle de la Lueur » à la place de la 2e cabane (le niveau s'appelle « le cimetière de la chapelle ») : nef, ardoise, clocheton et cloche, rosace, vitraux, portail ferré, bougies, lanterne. Même emprise 2×2.
+- Tombes : la pierre se dresse au chevet d'un vrai tertre ou d'une bordure (fini le « plateau rond ») ; couronne, lanterne de tombe, vase, lierre, bougies. Lanternes et bougies vacillent dans la nuit.
+- Conifères : 10 silhouettes (4 à 6 étages) et 4 teintes ; pins et arbres morts bougent légèrement au vent (désactivé si « animations réduites »).
+- Brume au ras du sol, sous le décor (visible seulement dans la lumière).
+- Faune du cimetière : chat noir, corbeaux, chauves-souris, souris + chouette ; dessinés sur la grille de pixels avec contour. Le chat bouge la queue, la chouette cligne, le corbeau sautille et se retourne.
+- Correctif : le toit des cryptes était peint en entier couleur faîtage (test `z>zf-1.5` toujours vrai) ; corrigé pour le niveau 1 seulement.
