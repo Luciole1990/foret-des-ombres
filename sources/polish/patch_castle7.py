@@ -27,5 +27,7 @@ rep(" paintCastle(G){const c=G.getContext('2d')", " paintCastle(G){if(artP())ret
 rep("  rng=r0;Lum.reset()},\n // portes, herse, grille", "  Castle7.dress(O,room);rng=r0;Lum.reset()},\n // portes, herse, grille")
 # rayons de lune et poussière
 rep("if(Zone.cur=='in_chateau'){this.drawLand();return}", "if(Zone.cur=='in_chateau'){Castle7.fx();this.drawLand();return}")
+# correctif : les niveaux à génération spéciale (4 à 7) sortaient de Carte.gen avant Plaine.plan → les herbes et la ferme du niveau 3 restaient affichées
+rep("gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;Etages.on=0;Bosquet.on=0;", "gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;Etages.on=0;Bosquet.on=0;Plaine.reset();")
 open(p, 'w', encoding='utf8').write(s)
 print('castle7 ok', len(s))

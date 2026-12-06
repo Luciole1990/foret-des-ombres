@@ -509,7 +509,7 @@ const LOCS=[['cabane','Cabane du Bûcheron'],['cabane','Cabane des Corbeaux'],['
 /* ===== CARTE ===== */
 const Carte={g:[],objs:[],locs:[],free:[],ground:null,
 bl(i,j){return i<0||j<0||i>=N||j>=N||this.g[i][j]!==0},
-gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;Etages.on=0;Bosquet.on=0;if(LEVELS[Jeu.lvl].mt){Zone.start(this);return}if(LEVELS[Jeu.lvl].et){Etages.gen(this);return}if(LEVELS[Jeu.lvl].bq){Bosquet.gen(this);return}if(LEVELS[Jeu.lvl].hl){Colline.gen(this);return}const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=Array.from({length:N},()=>Array(N).fill(0));
+gen(){HM_ON=0;Zone.zm=1;Zone.cur='haut';Zone.busy=0;Etages.on=0;Bosquet.on=0;Plaine.reset();if(LEVELS[Jeu.lvl].mt){Zone.start(this);return}if(LEVELS[Jeu.lvl].et){Etages.gen(this);return}if(LEVELS[Jeu.lvl].bq){Bosquet.gen(this);return}if(LEVELS[Jeu.lvl].hl){Colline.gen(this);return}const g=this.g=Array.from({length:N},()=>Array(N).fill(0)),O=this.objs=[],L=this.locs=[],rs=Array.from({length:N},()=>Array(N).fill(0));
  const add=(t,i,j,b=1)=>{O.push({t,i,j,h:R(),d:i+j+1});if(b)g[i][j]=1},ed=(i,j)=>Math.min(i,j,N-1-i,N-1-j);
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const e=ed(i,j);if(e<2||e<4&&R()<.5)add(R()<.85?'pine':'dead',i,j)}
  Plaine.plan(rs);
