@@ -631,7 +631,7 @@ const Relief={tiles:[],byKey:null,
   for(const p of this.puffs){const w=128*p.s*1.4,h=72*p.s*1.4,dx=Math.sin(T*.15+p.p)*12,near=Math.hypot(p.i-jx,p.j-jy);
    X.globalAlpha=.8*(hj>CLOUD_HI?Math.min(1,.08+near*.12):near<3?.35+near*.2:1);X.drawImage(c,p.x+dx-w/2,p.y-h/2,w,h)}X.globalAlpha=1},
  // texture de paroi (dessinée une fois) : colonnes de roche de largeurs variées, arêtes claires, creux sombres, fissures, éclats
- tex(style){this.pats=this.pats||{};if(this.pats[style])return this.pats[style];const c=document.createElement('canvas'),S=128;c.width=c.height=S;const q=c.getContext('2d'),rn=seeded(style=='bas'?77:31);
+ tex(style){this.pats=this.pats||{};if(this.pats[style])return this.pats[style];const c=document.createElement('canvas'),S=style=='brique'&&artP()?256:128;c.width=c.height=S;const q=c.getContext('2d'),rn=seeded(style=='bas'?77:31);
   if(style=='haut'){const P4=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],G=16,grid=Array.from({length:G*G},()=>rn()),vn=(x,y,f)=>{x=(x*f/S)%G;y=(y*f/S)%G;const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b,h=(p,q)=>grid[((p%G+G)%G)*G+((q%G+G)%G)],su=u*u*(3-2*u),sv=v*v*(3-2*v);return(h(a,b)*(1-su)+h(a+1,b)*su)*(1-sv)+(h(a,b+1)*(1-su)+h(a+1,b+1)*su)*sv};
    const pal=[[58,48,44],[78,64,56],[98,82,70],[120,102,86],[142,124,104],[166,148,124]],im=q.createImageData(S,S);
    for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=vn(x*.6,y*.12,8)*.55+vn(x,y,4)*.3+vn(x,y,16)*.15; // veines verticales étirées
@@ -1560,7 +1560,7 @@ const Grotte={gobs:null,
    c.beginPath();c.moveTo(...iso([x+px,y+py]));c.lineTo(...iso([x-px,y-py]));c.stroke()}
   for(const s of [-.28,.28]){c.strokeStyle='#7d7a86';c.lineWidth=2;c.beginPath();this.rails.forEach(([x,y],k)=>{const n=this.rails[Math.min(k+1,this.rails.length-1)],p=this.rails[Math.max(k-1,0)],dx=n[0]-p[0],dy=n[1]-p[1],l=Math.hypot(dx,dy)||1,q=iso([x-dy/l*s,y+dx/l*s]);k?c.lineTo(...q):c.moveTo(...q)});c.stroke()}},
  // ----- dessins -----
- drawMouth(cv){ // entrée de mine (monde du dessus) : ouverture sombre creusée dans la paroi, cadre de poutres, lanterne
+ drawMouth(cv){if(artP())return Mine.draw(cv); // entrée de mine (monde du dessus) : ouverture sombre creusée dans la paroi, cadre de poutres, lanterne
   const {i,j,a,hu,hl}=cv,sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],A=a?sc(i+1,j,hl):sc(i,j+1,hl),B=sc(i+1,j+1,hl),
    bx=(A[0]+B[0])/2,by=(A[1]+B[1])/2,dx=(B[0]-A[0])/2,dy=(B[1]-A[1])/2,hh=Math.min(46,(hu-hl)*.9),w=.85;
   const pt=(s,t)=>[bx+dx*s*w,by+dy*s*w-t*hh];
@@ -2845,6 +2845,7 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],deep:[],lever:0,lv:
   // gardes squelettes : ils ne reviennent pas une fois terrassés
   const tys=SKEL_TYPES;Ennemis.list=[];
   [[19.5,6],[23.5,9.5],[15,24],[27,26],[35,24.5]].forEach(([x,y],k)=>{const e={d:0,ph:R()*6,ty:tys[k%tys.length],bq:1};Ennemis.spawn(e);e.x=x;e.y=y;Ennemis.list.push(e)});
+  for(let k=0;k<BAT_N;k++){const e={d:0,ph:R()*6,ty:BAT_TYPE,bq:1};Ennemis.spawn(e);Ennemis.list.push(e)} // chauves-souris endormies
   Castle7.dress(O,room);rng=r0;Lum.reset()},
  // portes, herse, grille : larges plans, triés d'un côté ou de l'autre du héros
  sortPlanes(){const j=Joueur,d=j.x+j.y;for(const o of this.planes){const front=o.plane=='y'?j.y<o.py:j.x<o.px;o.d=front?d+.3:d-.3}},
@@ -3108,6 +3109,9 @@ Spr.roundTree=(x,y,h,cs)=>{const r=Spr.r2,a=newTree(),ox=TREE_OX,oy=TREE_OY,R0=1
    return toneOf(v<1.2?rpD:v>3.5?rpL:rp,v<1.2?v+1:v>3.5?v-1.8:v,px,py)})}
  // ombre portée du feuillage sur le dessous
  a.outline();blitArt(a,x,y)};
+{const st=Spr.stump,mu=Spr.mush;Spr.stump=(x,y,h)=>!artP()?st(x,y,h):h<1/6?Deco.log(x,y,h):h<2/6?Deco.pile(x,y,h):st(x,y,h);
+ const rk=Spr.rock;Spr.rock=(x,y,h)=>artP()&&RUIN_THEMES.has(THEMES.indexOf(TH))&&h>4/6?Deco.stele(x,y,h):rk(x,y,h);
+ Spr.mush=(x,y,h)=>!artP()||TH.ice?mu(x,y,h):h>3/6&&h<4/6&&!TH.glow?Deco.amanita(x,y,h):h>4/6&&h<5/6&&Polish.cfg().fl?Deco.bush(x,y,h):mu(x,y,h)}
 for(const t of ['pine','dead','rock','tomb','stump','mush']){Spr['_'+t]=Spr[t];Spr[t]=(x,y,h)=>{const e=SpriteCache.get(t,h);const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;const sw=(t=='pine'||t=='dead')&&!Opt.noAnim&&artP()?Polish.sway(x,y,t=='dead'):0;
  if(sw){X.save();X.transform(1,0,sw,1,-sw*y,0);X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.restore()}else X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.imageSmoothingEnabled=sm}}
 
@@ -3521,7 +3525,7 @@ const C7_MOON='150,175,255';
 const C7_CHAND_Z=82;
 const C7_NO_OUTLINE=new Set(['web','tally','herbs']); // décors fins : pas de contour sombre
 const C7_BAN_MOVE={'24':27.3};          // bannière de l'armurerie posée devant l'ouverture du couloir : on la décale le long du mur                  // hauteur des lustres (px)          // lumière de lune (vitraux)
-const C7R={stone:mkRamp('#6a6676'),dstone:mkRamp('#47434f'),slate:mkRamp('#3c3a48'),marbleL:mkRamp('#cfc7b4'),marbleD:mkRamp('#4b4a5c'),
+const C7R={stone:mkRamp('#7a756c'),dstone:mkRamp('#47434f'),slate:mkRamp('#3c3a48'),marbleL:mkRamp('#cfc7b4'),marbleD:mkRamp('#4b4a5c'),
  cob:mkRamp('#585a52'),wood:mkRamp('#7a4e2c'),oak:mkRamp('#6a4226'),plank:mkRamp('#8a603a'),iron:mkRamp('#5c6070'),rust:mkRamp('#7a4a2e'),
  gold:mkRamp('#e0aa3c'),red:mkRamp('#9c2424'),velvet:mkRamp('#8a1c2a'),blue:mkRamp('#2a4aa8'),night:mkRamp('#3a2a5c'),straw:mkRamp('#b89a4e'),
  burlap:mkRamp('#a88a5a'),bone:mkRamp('#d6ccb2'),moss:mkRamp('#4a6a3a'),glassB:mkRamp('#3050b0'),glassP:mkRamp('#7040a8'),glassT:mkRamp('#2a8a90'),
@@ -3549,19 +3553,10 @@ const Castle7={cache:{},fl:null,wins:[],dust:null,
   if(!glow)return;const f=Opt.noFlash?.85:.78+.22*Math.sin(T*13+seed*5)*Math.sin(T*7.3+seed),r=sz*7;X.save();X.globalCompositeOperation='lighter';
   const g=X.createRadialGradient(x,y-sz,0,x,y-sz,r);g.addColorStop(0,'rgba(255,170,80,'+.28*f+')');g.addColorStop(1,'rgba(255,120,40,0)');X.fillStyle=g;X.fillRect(x-r,y-sz-r,r*2,r*2);X.restore()},
  // ---------- MURS : texture des pierres de taille (motif d'écran 128 px) et corniche ----------
- wallTex(q,S,rn){const im=q.createImageData(S,S),d=im.data,BH=12,R=C7R.stone,rows=[];
-  for(let r=0;r<S/BH;r++){const st=[];let sum=0;while(sum<S){let w=14+rn()*20|0;if(S-sum-w<12)w=S-sum;st.push({x:sum,w,v:rn(),m:rn(),c:rn()});sum+=w}rows.push({off:rn()*S|0,st})}
-  for(let y=0;y<S;y++){const row=rows[Math.floor(y/BH)],ly=y%BH;for(let x=0;x<S;x++){const t=(x-row.off+S)%S;let s=row.st[0];for(const q2 of row.st)if(t>=q2.x)s=q2;const lx=t-s.x,o=(y*S+x)*4;
-    let c;if(ly==0||lx==0||(s.c<.08&&lx<3&&ly<3))c=[26,24,32];
-    else{let v=2.35+(s.v-.5)*1.5+(vn(x*.3,y*.3,7)-.5)*.9;if(ly==1||lx==1)v+=.9;if(ly==BH-1||lx==s.w-1)v-=1;
-     if(s.c>.9&&Math.abs(lx-ly*1.4-s.w*.2)<.8)v-=1.6; // fissure
-     c=toneOf(R,v,x,y);if(s.m<.07)c=c.map((cc,k)=>cc*.7+toneOf(C7R.moss,v,x,y)[k]*.3);
-     if(s.m>.93&&ly>BH*.5)c=c.map(cc=>cc*.82)} // pierre humide
-    d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}}
-  q.putImageData(im,0,0)},
+ wallTex(q,S,rn){return Dungeon.wallTex(q,S,rn)},
  rim(A,B,ya,yb,L){const P4=(o0,o1)=>{X.beginPath();X.moveTo(A[0],ya+o0);X.lineTo(B[0],yb+o0);X.lineTo(B[0],yb+o1);X.lineTo(A[0],ya+o1);X.closePath();X.fill()};
   X.fillStyle='rgba(0,0,8,.45)';P4(3,8);X.fillStyle='#3e3a48';P4(-2,4);X.fillStyle='#7c7790';P4(-2,0);
-  X.fillStyle='#26232e';for(let s=9;s<L-2;s+=10){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k;X.fillRect(Math.round(x),Math.round(y-1),1,5)}},
+  X.fillStyle='#26232e';for(let s=9;s<L-2;s+=10){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k;X.fillRect(Math.round(x),Math.round(y-1),1,5)}Dungeon.rimMoss(A,B,ya,yb,L)},
  // ---------- SOL : chaque pièce sa matière ----------
  floor(G){const c=G.getContext('2d'),w=G.width,h=G.height,im=c.getImageData(0,0,w,h),d=im.data,n=BQ_CN,room=Array.from({length:n},()=>new Int8Array(n).fill(-1));
   BQ_ROOMS.forEach(([a,b,c2,e],k)=>{for(let i=a;i<=c2;i++)for(let j=b;j<=e;j++)room[i][j]=k});this.fl=room;
@@ -3598,6 +3593,7 @@ const Castle7={cache:{},fl:null,wins:[],dust:null,
   // fissures, dalles cassées, gravats
   for(let q=0;q<36;q++){const [a0,b0,a1,b1]=BQ_ROOMS[q%BQ_ROOMS.length];if(q%BQ_ROOMS.length==4&&rs()<.6)continue;let [x,y]=iso(a0+.3+rs()*(a1-a0+.4),b0+.3+rs()*(b1-b0+.4)),ang=rs()*6.28;
    for(let t=0;t<14+rs()*18;t++){x+=Math.cos(ang);y+=Math.sin(ang)*.5;ang+=(rs()-.5)*.9;put(x,y,[22,20,26],.75);if(rs()<.3)put(x+1,y,[22,20,26],.4)}}
+  Dungeon.footing(put,iso,isF,n,rs);
   c.putImageData(im,0,0)},
  mFlag(x,y,px,py,sz,R,seed){const sy=Math.floor(y/sz),xs=x/sz+(sy%2)*.5+hash2(sy,0,seed)*.3,sx=Math.floor(xs),fx=xs-sx,fy=y/sz-sy,m=.035/sz;
   if(fx<m||fy<m)return[30,28,36];const hv=hash2(sx,sy,seed);let v=2.1+hv*1.5+(vn(x*7,y*7,seed)-.5)*.9;
@@ -3736,7 +3732,9 @@ const Castle7={cache:{},fl:null,wins:[],dust:null,
    return this.fin(a)})},
  // portes, herse et grille : un plan vertical en pixels
  door(spec,open,lock){const [i0,i1,j]=spec,len=i1+1-i0,H=62;return this.spr('door'+i0+'_'+j+(open?1:0),()=>{const a=new Art(len*32+60,len*16+H+50,30,H+30);
-   const frame=(u,v,px,py,b)=>toneOf(C7R.stone,b+.3+((u+v*2)%9<1?-.8:0),px,py);a.box(-.1,-.08,.14,.16,0,H+8,frame,frame,frame);a.box(len-.04,-.08,.14,.16,0,H+8,frame,frame,frame);a.box(-.1,-.08,len+.24,.16,H,H+10,frame,frame,frame);
+   const fr=stoneSh(C7R.stone,{ch:9,cw:12,seed:13,H:H+12,moss:1.1}),cap=(u,v,px,py)=>toneOf(C7R.stone,3.8+(hash2(px,py,3)>.8?-.6:0),px,py),capS=(u,v,px,py,b)=>toneOf(C7R.stone,b+.6,px,py);
+   a.box(-.16,-.1,.22,.2,0,H+6,fr,fr,cap);a.box(len-.06,-.1,.22,.2,0,H+6,fr,fr,cap);a.box(-.2,-.13,.3,.26,H+6,H+11,capS,capS,cap);a.box(len-.1,-.13,.3,.26,H+6,H+11,capS,capS,cap);
+   a.box(.06,-.08,len-.12,.16,H,H+8,fr,fr,cap);vine(a,...a.q(.25,.08,H+8).map(Math.floor),9,5);vine(a,...a.q(len-.3,.08,H+8).map(Math.floor),6,8);
    if(!open){a.faceL(0,0,len,0,H,(u,v,px,py,b)=>{const W=len*32;if(Math.abs(v-12)<2||Math.abs(v-H+14)<2)return toneOf(C7R.iron,b-.2+((u|0)%8==3?1:0),px,py);
      if(u%8<1)return toneOf(C7R.oak,b-1.4,px,py);return toneOf(C7R.oak,b-.3+(vn(px*.5,py*.15,4)-.5)*1.1,px,py)});
     const [rx,ry]=a.q(len*.7,0,30);a.disc(rx,ry,3,3,(px,py,dx,dy)=>Math.hypot(dx,dy)>.5?C7R.iron[4]:null);
@@ -4242,6 +4240,205 @@ BLD.hypogee=a=>{const rp=mkRamp('#6a6e80'),S=stoneSh(rp,{ch:6,cw:11,seed:47,H:28
  for(const x of [.42,1.5]){const [cx,cy]=a.q(x,2.3,0);a.rect(cx,cy-5,2,5,[226,214,190]);a.put(cx,cy-6,WARM[0]);a.put(cx,cy-7,WARM[1])}
  for(let k=0;k<3;k++)vine(a,...a.q(.3+k*.6,2.16,30).map(Math.floor),5+k*3,60+k);
  a.outline()};
+/* ===== v24 — CHAUVE-SOURIS, DONJON, DÉCORS, SORTIE TRONC D'ARBRE =====
+   Chauve-souris : planches de Mél (dossier Assets/Ennemis donjon/Bat, 64×64 px par image), injectées en base64 par patch_v24.py.
+   Le reste est peint avec le moteur Art, d'après les références de Mél. */
+
+/* --- CHAUVE-SOURIS DES DONJONS : un coup d'épée ; dort la tête en bas, se réveille quand on approche, vole en zigzag, plonge pour mordre --- */
+const BAT_SRC={"Attack1":"data:image/png;base64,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","Attack2":"data:image/png;base64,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","Die":"data:image/png;base64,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","Hurt":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAABACAYAAABr564eAAAAAXNSR0IArs4c6QAABHdJREFUeJzt289q21gUx/Gf2qGDPauWIcSdmGzyBoMXsxgYAl000CziFxk/Sfoas1AaGsjSm8BsQheBLttFiZtAF+mqdiiE20V8lSv5SnZqO9aVvh8wsf5Y1pHPObqSHQkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITATJkG6qKOtVCKmB8tefveoDajXVM0Pcs2qiaOYxPHsXGns8sffq9WwuQ8902HZBG1EJrS1//CG2Cn2TN7G337kKYEsBntmk/mbe62Os2e3YZ9VE7/8Mw8b/wt6bbRHcf/G/tckrLTrio1xnHuSJJxisJIqSLxxVvaY+DUgzRHLUx7bVmEVv/RojbUafbM6XBf46BTDgbbqffa2+gngZxfHel0uO/bHxt8Ss66weofnpnGk5YkafT9Ul9vPkiSbEPMzpekbrcbSXfNz06HrNPsmfazV5LucsLNpUyeSHefv8lMl0JePYxrQRrv7wy1kNTBeFmp4rRCrf+FjADd5HWdXx3p/OrITiZncJsEB4PtbFLbM31up3cOShBnxCJxHE80v4ZaaqiVWs9tftLtiNCOCp8+3qrCKHCi+W1Gu6kVfHliR4XOKKEUiuohk7+pfXZjtPFtRrvJ/LLFaYVc/3M3wL2Nvjkd7rtntlTgNpnHD/O+3db1m2O9+/xa12+O9b7dTpLdJrRdP3twTof72XmlS4ZZ2cvei9GJpLsmN9KlJOlidKKvow/JctsUs80xdPay1+aP+/keDLb17vPrZJmTJw+/ozPK1oP9m1MPuTGGIvT6n3cY6bv8cM/KyQ7bIP/8419Jcs8M3vXc+wKdZi93mOyZF4T+4ZmRNHFpG8dxcj9w9P0y9Rq7bkMtjXSpp4+3knmhXgZ3mj0jTVza2PtHhXnyybwtyo1V8NZDthak2/2fpRZsjJ7lq45VqkD9zzsCjDxvHkmKnG4dSbcB2aB+/ec/fRl91NbecGKDznrJtp3teN9rzhhWovGklWpetoHZv49+H+j65pt+e34z8Vrb/Kqg/eyVL7kjaXqe+O4RrZg3R7O1IGnmWpAmL/9LJPj6X+bPYNydS54fDLa18/KFJGnn5Qt9GX303dyOCqYr4WJ0kmp8rr921qL19TVJ0vr6mq5vvk3cB5QU/OhPSt0gjzLzoyl5IimYL8V+phYiZZpAiRuhTxD1v8qkybt+L3MiPxjfFxvut79VuPydgS9HUt+OBtIAi9ynDsyU5SEpRf0v+4fQ9xX6h7o0bpPrdruRb0RYA6mRQWAjovvIq4Oq18eDx7fKBlj1D/OnZUd/RSO8Go3+iuKs0jGYFktVYi1FHGUaAZbigISgSj+AnkOwvwBYgCrGvJKYflnFm44F+xu+ZSm67zfr/IqYNTdCPwb3GeVWTe3rv+h/O2uvAv/dsShVPg51roE6xz6Bg+Cg+SXqdBzqFGtWnWMHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAYPwDvL8xwDBwnRQAAAABJRU5ErkJggg==","IdleFly":"data:image/png;base64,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","Run":"data:image/png;base64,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","Sleep":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABACAYAAABMbHjfAAAAAXNSR0IArs4c6QAAAcFJREFUeJzt2j9O22AYwOHXVRc4AFOkDJyhF+AAGbL0HJykh0BsiIFKMCBF3bkCGRBMGTo26uQObVzj8k9I9fvJ3/NIURITyfxivf6cKBEAAAAAAAAAAAAA8F7t4L42+h/fj+5D1o57aj34O/oTZQ6AA1+3IvpLWAEgTUkDUMQZIZH+BFkD0H7aP+6e9B9XQn8h/SWtADC6tAHYbNdZuy6C/jL6MwagfWHJq+E6WH9B/UVcAm226xqvgzv68/pTBmCzXcdde/Hcnyd/FtRfTn8z5s7ihbh5s4iI2L0xY/9fY9H/jKz+lBXg5PQs5s0iTk7PMnafTn85/aMPwHK2isur64iIuLy6Hk7+5Okvqz9lBfj57XMc7B3G7fl+HOwddm9CLfSX0/9x7B2ePxw9Cq7lzLejv+7+dndbzlZt//ngNlX6C+tP+RZoOVt1G+6/f42bH1+Gr5v0tyD6q+3/PeHzZtFNeu/x1M9+EfqL6x/7Q/A/k33XXjQVfQjUP5Ddn7HU9Ke8eWL7ZJe/P/T/ld6f+VugqR/o1+iv2FPXelO//u3T/7Zt/10RvwYFAAAAAAAAAAAAAAAAAAAAAAAAAGr1C7JO+EqZuaZDAAAAAElFTkSuQmCC","WakeUp":"data:image/png;base64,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"};
+const BAT_AN={fly:['IdleFly',9,.09],run:['Run',8,.07],atk:['Attack1',8,.06],atk2:['Attack2',11,.045],die:['Die',12,.07],hurt:['Hurt',5,.06],sleep:['Sleep',3,.25],wake:['WakeUp',16,.07]}; // planche, images, durée d'une image (s)
+const BAT_FR=64,BAT_N=4,BAT_SC=1.3;                        // taille d'une image (px) ; chauves-souris par donjon ; agrandissement
+const BAT_WAKE=4.2,BAT_ATK_R=1.4,BAT_WOBBLE=.85;            // réveil (cases), portée de la plongée (cases), zigzag (rad)
+const BAT_ALT={sleep:46,fly:24,dive:12};                    // hauteur au-dessus du sol (px) : suspendue, en vol, au plus bas de la plongée
+const BAT_TYPE={id:'bat',sk:1,bat:1,lvl:7,hp:1,v:1.45,r:8,rad:.5,w:1,h:.8,eye:'#ff5aa0',gl:'255,90,160',eyes:[],ic:'🦇',kill:'Chauve-souris abattue !',
+ n:['Chauve-souris','Bat','Murciélago'],d:["Elle dort la tête en bas dans les donjons et se réveille au moindre pas. Rapide et imprévisible, mais un seul coup d'épée suffit.","It sleeps upside down in dungeons and wakes at the slightest step. Fast and erratic, but one sword hit is enough.","Duerme cabeza abajo en las mazmorras y despierta al menor paso. Rápida e imprevisible, pero basta un golpe de espada."]};
+Object.assign(D,{"Chauve-souris abattue !":["Bat down!","¡Murciélago abatido!"]});
+Object.assign(TX,{"Chauve-souris abattue !":["Летучая мышь сбита!","Vesperto faligita!"],"Chauve-souris":["Летучая мышь","Vesperto"],
+ [BAT_TYPE.d[0]]:["Спит вниз головой в подземельях и просыпается от малейшего шага. Быстрая и непредсказуемая, но хватает одного удара мечом.","Ĝi dormas kapon malsupren en la karceroj kaj vekiĝas je la plej eta paŝo. Rapida kaj neantaŭvidebla, sed sufiĉas unu glavobato."]});
+const Bat={im:{},
+ sheet(k){const f=BAT_AN[k][0];if(!this.im[f]){const i=new Image();i.src=BAT_SRC[f]||'';this.im[f]=i}return this.im[f]},
+ squeak(){Snd.tone(2300,.07,'square',.03,0,3100,'s');Snd.tone(2700,.06,'square',.025,.09,3600,'s')},
+ // animation, image et hauteur selon l'état
+ pose(e){const thumb=e.x===undefined;let k,f,alt;
+  if(e.dead){const u=e.dieT||0;k='die';f=Math.min(11,u/BAT_AN.die[2]|0);alt=BAT_ALT.fly*Math.max(0,1-u/(BAT_AN.die[1]*BAT_AN.die[2]));return[k,f,alt]}
+  if(thumb){k='fly';f=0;alt=BAT_ALT.fly}
+  else if(!e.st||e.st=='sleep'){k='sleep';f=((T+(e.ph||0))/BAT_AN.sleep[2]|0)%3;alt=BAT_ALT.sleep}
+  else if(e.st=='wake'){k='wake';f=Math.min(15,e.at/BAT_AN.wake[2]|0);alt=BAT_ALT.sleep+(BAT_ALT.fly-BAT_ALT.sleep)*Math.min(1,e.at/(BAT_AN.wake[1]*BAT_AN.wake[2]))}
+  else if(e.stun>0){k='hurt';f=((T*16)|0)%5;alt=BAT_ALT.fly}
+  else if(e.sw>0){k=e.a2?'atk2':'atk';const A=BAT_AN[k],u=1-e.sw/(A[1]*A[2]);f=Math.min(A[1]-1,u*A[1]|0);alt=BAT_ALT.fly-(BAT_ALT.fly-BAT_ALT.dive)*Math.sin(Math.PI*u)}
+  else{k=e.ch?'run':'fly';const A=BAT_AN[k];f=((T+(e.ph||0))/A[2]|0)%A[1];alt=BAT_ALT.fly+Math.sin(T*4+(e.ph||0))*3}
+  return[k,f,alt]},
+ draw(e,x,y){const [k,f,alt]=this.pose(e),im=this.sheet(k);if(!im.complete||!im.naturalWidth)return;
+  if(e.dead&&(e.dieT||0)>BAT_AN.die[1]*BAT_AN.die[2])return;
+  shadowAt(x,y,9*Math.max(.3,1-alt/70),3,.32);
+  X.save();X.translate(Math.round(x),Math.round(y-alt));X.scale((e.fc||-1)>0?-BAT_SC:BAT_SC,BAT_SC);const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;
+  X.drawImage(im,f*BAT_FR,0,BAT_FR,BAT_FR,-BAT_FR/2,-BAT_FR/2,BAT_FR,BAT_FR);X.imageSmoothingEnabled=sm;X.restore()},
+ corpse(e){return e.dieT>=0&&e.dieT<BAT_AN.die[1]*BAT_AN.die[2]},
+ // état : sommeil → réveil → vol en zigzag → plongée
+ steer(e,dt,d,dx,dy,vx,vy,sp){const J=Jeu.fx,hunt=d<e.ty.r&&J.crown<=0&&J.lose<=0&&J.freeze<=0;if(!e.st)e.st='sleep';
+  if(e.st=='sleep'){e.mv=0;if(d<BAT_WAKE&&J.crown<=0){e.st='wake';e.at=0;this.squeak()}return[vx,vy,0]}
+  if(e.st=='wake'){e.at+=dt;if(e.at>=BAT_AN.wake[1]*BAT_AN.wake[2]){e.st='fly';e.at=0}return[vx,vy,0]}
+  e.at=(e.at||0)+dt;if(e.sw>0)e.sw-=dt;
+  if(hunt&&d<BAT_ATK_R&&!(e.sw>0)&&e.stun<=0){e.a2=Math.random()<.4;const A=BAT_AN[e.a2?'atk2':'atk'];e.sw=A[1]*A[2];this.squeak()}
+  const w=Math.sin(e.at*5+(e.ph||0))*BAT_WOBBLE,c=Math.cos(w),s=Math.sin(w),nx=vx*c-vy*s,ny=vx*s+vy*c;
+  const sx=hunt?dx-dy:nx-ny;if(Math.abs(sx)>.05)e.fc=sx>0?1:-1;e.ch=hunt;return[nx,ny,sp*1.1]},
+ dying(e,dt){if(!(e.dieT>=0)){e.dieT=0;e.sw=0;this.squeak()}else e.dieT+=dt},
+ // après le brouillard : petits yeux roses qui luisent
+ eyes(e,s){if(!e.st||e.st=='sleep')return;const [,,alt]=this.pose(e),x=s[0],y=s[1]-alt-2,g=X.createRadialGradient(x,y,0,x,y,7);
+  g.addColorStop(0,'rgba('+e.ty.gl+',.5)');g.addColorStop(1,'rgba('+e.ty.gl+',0)');X.fillStyle=g;X.fillRect(x-7,y-7,14,14)}};
+for(const k in BAT_AN)Bat.sheet(k); // préchargement des planches
+// branchement sur les accroches des squelettes (même place dans la liste des ennemis)
+for(const m of ['draw','steer','corpse','dying','eyes']){const f=Skel[m].bind(Skel);Skel[m]=(e,...a)=>e.ty.bat?Bat[m](e,...a):f(e,...a)}
+
+/* --- DONJON : esthétique « pierres de taille moussues » (image 1 de Mél) --- */
+const DJ_BH=16,DJ_BRICK=mkRamp('#9a4a32');                 // hauteur d'une assise (px) ; briques rouges des rapiéçages
+const Dungeon={
+ // motif des murs (S×S px) : grosses pierres claires biseautées, coulures de mousse sous les joints, rapiéçages de briques, fissures
+ wallTex(q,S,rn){const im=q.createImageData(S,S),d=im.data,R=C7R.stone,MO=C7R.moss,rows=[];
+  for(let r=0;r<S/DJ_BH;r++){const st=[];let sum=0;while(sum<S){let w=20+rn()*22|0;if(S-sum-w<16)w=S-sum;st.push({x:sum,w,v:rn(),m:rn(),c:rn(),dl:4+rn()*10|0,dx:rn()});sum+=w}rows.push({off:rn()*S|0,st})}
+  for(let y=0;y<S;y++){const row=rows[Math.floor(y/DJ_BH)],ly=y%DJ_BH;for(let x=0;x<S;x++){const t=(x-row.off+S)%S;let s=row.st[0];for(const q2 of row.st)if(t>=q2.x)s=q2;const lx=t-s.x,o=(y*S+x)*4;let c;
+    if(ly==0||lx==0)c=[24,22,26];
+    else if(s.c<.035){const br=Math.floor((ly-1)/4),bl=(ly-1)%4,k=lx+(br%2)*4;c=bl==3||k%9==0?[40,26,24]:toneOf(DJ_BRICK,2.6+(hash2(k/9|0,br,s.v*99|0)-.5)*1.2+(bl==0?.8:0),x,y)}
+    else{let v=2.6+(s.v-.5)*1.3+(vn(x*.25,y*.25,7)-.5)*.8;if(ly==1||lx==1)v+=1;if(ly==DJ_BH-1||lx==s.w-1)v-=1.1;if(ly==DJ_BH-2)v-=.4;
+     if(s.c>.9&&Math.abs(lx-ly*1.4-s.w*.2)<.8)v-=1.6;c=toneOf(R,v,x,y);
+     if(s.m<.22){const cx=s.w*(.2+s.dx*.6),wd=2+(s.m*20|0)%3,len=s.dl+Math.sin(lx*.9)*2;if(ly<len&&Math.abs(lx-cx)<wd*(1-ly/(len+1))+.5)c=toneOf(MO,2.4+(ly<2?1:0)-ly/len*.8,x,y)}
+     if(s.m>.93&&ly>DJ_BH*.5)c=c.map(cc=>cc*.82)}
+    d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}}
+  q.putImageData(im,0,0)},
+ // corniche : touffes de mousse et brins d'herbe posés sur le dessus
+ rimMoss(A,B,ya,yb,L){for(let s=4;s<L-4;s+=5){if(hash2(s,A[0]|0,51)<.55)continue;const k=s/L,x=Math.round(A[0]+(B[0]-A[0])*k),y=Math.round(ya+(yb-ya)*k)-2,w=2+(hash2(s,3,52)*4|0);
+   X.fillStyle='#3e5a30';X.fillRect(x,y,w,2);X.fillStyle='#5a7e3e';X.fillRect(x,y-1,w-1,1);if(hash2(s,4,53)>.6){X.fillStyle='#6e9a48';X.fillRect(x+1,y-3,1,2)}}},
+ // pied des murs : cailloux et touffes d'herbe le long des murs du fond (sol pré-rendu)
+ footing(put,iso,isF,n,rs){const peb=(a,b)=>{const g=40+rs()*40|0;put(a,b,[g+50,g+46,g+40]);put(a+1,b,[g+30,g+28,g+24]);put(a,b-1,[g+80,g+76,g+68]);put(a,b+1,[18,16,20],.6)},
+   tuft=(a,b)=>{for(let k=-1;k<=1;k++){const h=2+(rs()*3|0);for(let t=0;t<h;t++)put(a+k+(t>1?k:0),b-t,t==h-1?[110,150,70]:[60,96,44])}};
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(!isF(i,j))continue;
+   for(const [wall,pt] of [[!isF(i,j-1),t=>[i+t,j+.06+rs()*.1]],[!isF(i-1,j),t=>[i+.06+rs()*.1,j+t]]]){if(!wall)continue;
+    for(let q=0;q<4;q++){const [a,b]=iso(...pt(rs()));if(rs()<.65)peb(a|0,b|0);else tuft(a|0,b|0)}}}}};
+
+/* --- DÉCORS DE TOUTES LES CARTES : variantes tirées des planches de Mél (rondins, souches, champignons, buissons) ---
+   Les décors passent par SpriteCache (6 variantes par sorte, h = (v+.5)/6) : certaines variantes de « souche » deviennent un tronc couché
+   ou un tas de bûches, certaines de « champignon » une grappe d'amanites ou un buisson fleuri. Cartes, collisions et placements inchangés. */
+const DECO_WOOD=mkRamp('#d4ad72'),DECO_RED=mkRamp('#c8322a'),DECO_CREAM=mkRamp('#e8dcc0');
+const Deco={
+ // cylindre couché le long de x : f (distance signée) et coordonnées locales (rayon relatif, angle)
+ cyl(yc,zc,R,L,x0=0){return{f:(x,y,z)=>Math.max(Math.hypot(y-yc,z/TZ-zc)-R,Math.abs(x-x0)-L),loc:(x,y,z)=>[Math.hypot(y-yc,z/TZ-zc)/R,Math.atan2(z/TZ-zc,y-yc),x-x0]}},
+ // bois : bout coupé à cernes vers l'avant-droite, écorce à sillons, mousse sur le dessus
+ woodSh(parts,seed){const bark=mkRamp(TH.stump[0]);return(x,y,z,n,px,py)=>{let best=parts[0],m=1e9;for(const p of parts){const v=p.f(x,y,z);if(v<m){m=v;best=p}}const [d,ang,lx]=best.loc(x,y,z);
+  if(n[0]>.72){const ring=Math.floor(d*5+vn(px*.5,py*.5,seed)*.6);let t=3.3+(ring%2?.5:-.4);if(d>.84)t=1.5;if(Math.abs(ang-.6)<.07&&d>.2&&d<.8)t=1.2;return toneOf(DECO_WOOD,t,px,py)}
+  let t=litTone(n)-.15+(vn(lx*30,ang*3,seed)-.5)*1.1;if(Math.abs(vn(lx*14,ang*6,seed+2)-.5)<.05)t-=1.1;
+  if(n[2]>.55&&vn(px/3,py/3,seed+4)>.64)return toneOf(RP.moss,t+.2,px,py);return toneOf(bark,t,px,py)}},
+ log(x,y,h){const a=newProp(),seed=(h*61|0)+7,R=.15,L=.44,c=this.cyl(0,R,R,L);
+  a.solid({x0:-L-.02,x1:L+.02,y0:-R-.03,y1:R+.03,z0:0,z1:R*TZ*2+1},c.f,this.woodSh([c],seed));
+  {const [bx,by]=a.q(-.1,-.05,R*TZ*2);a.line(bx,by,bx-3,by-7,toneOf(mkRamp(TH.stump[0]),2.4,0,0));a.line(bx+1,by,bx-2,by-7,toneOf(mkRamp(TH.stump[0]),1.4,0,0))} // moignon de branche
+  {const [mx,my]=a.q(.15,.17,6);for(let i=0;i<2;i++){const cx=mx+i*4,cy=my-i;a.disc(cx,cy,2.5-i*.5,1.5,(px,py,dx,dy)=>toneOf(mkRamp(TH.mush[2]),3.2-dy,px,py));a.put(cx,cy+2,DECO_CREAM[3])}}
+  for(const [gx,gy] of [[-.4,.22],[.35,.24],[0,.26]]){const [tx,ty]=a.q(gx,gy,0);tuft(a,Math.round(tx),Math.round(ty),null,seed+((gx*7)|0))}
+  a.outline();blitArt(a,x,y)},
+ pile(x,y,h){const a=newProp(),seed=(h*67|0)+9,R=.105,L=.3,ps=[this.cyl(-.11,R,R,L),this.cyl(.11,R,R,L),this.cyl(0,R*2.75,R,L*.85,.03)];
+  a.solid({x0:-L-.02,x1:L+.05,y0:-.24,y1:.24,z0:0,z1:R*TZ*3.8},(x,y,z)=>Math.min(...ps.map(p=>p.f(x,y,z))),this.woodSh(ps,seed));
+  for(const [gx,gy] of [[-.36,.2],[.32,.22]]){const [tx,ty]=a.q(gx,gy,0);tuft(a,Math.round(tx),Math.round(ty),null,seed+((gx*7)|0))}
+  a.outline();blitArt(a,x,y)},
+ // grappe d'amanites : chapeau rouge à pois blancs, pied crème, herbe
+ amanita(x,y,h){const a=newProp(),seed=(h*71|0)+3;
+  for(const [dx,dy,s] of [[.12,-.06,.7],[-.08,.05,1],[.16,.14,.55]].sort((p,q)=>p[1]-q[1])){const [px,py]=a.q(dx,dy,0),w=Math.round(7*s),st=Math.round(9*s);
+   a.rect(px-Math.max(1,w*.25|0),py-st,Math.max(2,w*.5|0),st,toneOf(DECO_CREAM,3.2,px,py));a.rect(px-Math.max(1,w*.25|0),py-st,1,st,DECO_CREAM[4]);
+   a.disc(px,py-st,w,w*.62,(qx,qy,ddx,ddy)=>ddy>.3?(ddy>.55?null:toneOf(DECO_CREAM,2,qx,qy)):hash2(qx>>1,qy,seed)>.84&&ddy<.2?DECO_CREAM[5]:toneOf(DECO_RED,3.4-ddx*.9-ddy*1.3,qx,qy))}
+  for(const [gx,gy] of [[-.25,.18],[.28,.22],[0,.25]]){const [tx,ty]=a.q(gx,gy,0);tuft(a,Math.round(tx),Math.round(ty),null,seed+((gx*7)|0))}
+  a.outline();blitArt(a,x,y)},
+ // buisson fleuri : boules de feuillage et fleurs aux couleurs du biome
+ bush(x,y,h){const a=newProp(),seed=(h*59|0)+11,cs=Polish.leafCs(h),rp=mkRamp(cs[1]),rpL=mkRamp(cs[2]),rpD=mkRamp(cs[0]),fl=(Polish.cfg().fl||[[[226,96,90],[250,226,140]]]),[cx,cy]=a.q(0,0,0);
+  for(const [dx,dy,r] of [[-7,-8,8],[6,-9,8.5],[0,-14,8],[-1,-5,9]].sort((p,q)=>p[1]-q[1]))a.disc(cx+dx,cy+dy,r*1.1,r,(px,py,ddx,ddy)=>{const Lg=-(ddx*.5+ddy*.8),v=2.5+1.6*Lg-(Math.hypot(ddx,ddy)>.85?.9:0)+(vn(px*.4,py*.4,seed)-.5)*1.2;return toneOf(v<1.2?rpD:v>3.5?rpL:rp,v<1.2?v+1:v>3.5?v-1.8:v,px,py)});
+  for(let k=0;k<11;k++){const ang=hash2(k,1,seed)*6.28,rr=4+hash2(k,2,seed)*9,fx=Math.round(cx+Math.cos(ang)*rr*1.1),fy=Math.round(cy-10+Math.sin(ang)*rr*.8),c=fl[k%fl.length];
+   a.put(fx,fy,c[0]);a.put(fx+1,fy,c[0]);a.put(fx,fy-1,c[0]);a.put(fx+1,fy-1,c[1])}
+  a.outline();blitArt(a,x,y)}};
+
+/* --- GRAND CHÊNE NOUEUX (image 3 de Mél) : tronc épais et tordu, racines étalées, larges plateaux de feuillage --- */
+V23T.oak=function(x,y,h){const r=Spr.r2,a=newTree(),ox=TREE_OX,oy=TREE_OY,seed=(h*37|0)+21,tk=mkRamp(TH.trunk),cs=Polish.leafCs(h),rp=mkRamp(cs[1]),rpL=mkRamp(cs[2]),rpD=mkRamp(cs[0]),tr=26+h*10,R0=20+h*8;
+ const cxAt=yy=>ox+Math.sin(yy*.09+seed)*3*(yy/tr);
+ for(let yy=0;yy<=tr;yy++){const hw=6.5+(yy<8?(8-yy)*1.3:0)-yy/tr*2,cx=cxAt(yy);for(let xx=Math.floor(cx-hw);xx<=Math.ceil(cx+hw);xx++){const u=(xx+.5-cx)/hw;if(Math.abs(u)>1)continue;
+   const groove=Math.abs(Math.sin(u*4.2+yy*.12))<.18;a.put(xx,oy-yy,toneOf(tk,2.5-u*1.3-(groove?1:0)+(vn(xx*1.2,yy*.2,seed)-.5)*.9,xx,oy-yy))}}
+ // branches maîtresses
+ const tops=[[-1.15,1.25],[1.1,1.3],[-.35,1.35],[.5,1.2]].map(([sd,k])=>{let bx=cxAt(tr),by=oy-tr,ang=-Math.PI/2+sd*.9;const L=R0*k;for(let t=0;t<L;t++){const w=Math.max(1,3.2-t/L*2.4);for(let q=-w;q<=w;q++)a.put(bx+q*.7,by,toneOf(tk,2.2-q/w*.8,bx|0,by|0));bx+=Math.cos(ang);by+=Math.sin(ang);ang+=(hash2(t,sd*9|0,seed)-.5)*.12}return[bx,by]});
+ // plateaux de feuillage (ellipses aplaties), du haut vers le bas
+ const L=tops.map(([bx,by],k)=>[bx,by-3,R0*(.5+hash2(k,3,seed)*.12)]).concat([[cxAt(tr)+2,oy-tr-R0*1.55,R0*.48]]).sort((p,q)=>p[1]-q[1]);
+ for(const [lx,ly,rad] of L)a.disc(lx,ly,rad*1.35,rad*.78,(px,py,dx,dy)=>{const Lg=-(dx*.5+dy*.8);let v=2.5+1.7*Lg-(Math.hypot(dx,dy)>.86?.9:0)-(dy>.5?.7:0)+(vn(px*.32,py*.32,seed)-.5)*1.5+(hash2(px,py,seed)-.5)*.4;
+  if(vn(px*.8,py*.8,seed+3)>.8)v-=.7;return toneOf(v<1.2?rpD:v>3.5?rpL:rp,v<1.2?v+1:v>3.5?v-1.8:v,px,py)});
+ // racines
+ for(const sd of [-1,1]){let rx=ox+sd*6,ry=oy-2;for(let t=0;t<9;t++){a.put(rx,ry,toneOf(tk,1.8,rx|0,ry|0));a.put(rx,ry-1,toneOf(tk,2.6,rx|0,ry|0));rx+=sd;ry+=t%3==0?1:0}}
+ a.outline();blitArt(a,x,y)};
+BIOME_ART[1].trees[5]='oak';BIOME_ART[2].trees[4]='oak';BIOME_ART[6].trees[0]='oak';BIOME_ART[0].trees[3]='oak';
+
+/* --- ENTRÉE DE LA MINE (niveau 5, image 8 de Mél) : arche de pierre, lueur orange au fond, panneau, rails, wagonnet au cristal vert, lanterne sur poteau --- */
+const MINE_STONE=['#8a8478','#6e695f','#56524a','#9c968a'];
+const Mine={
+ cart(){return this.c||(this.c=(()=>{const a=newProp(),ir=mkRamp('#4a4c58'),R=.2;
+  a.box(-.28,-.17,.56,.34,5,17,(u,v,px,py,b)=>toneOf(ir,b+(u%9<1||v%6<1?-.8:0),px,py),(u,v,px,py,b)=>toneOf(ir,b+(u%9<1?-.8:0),px,py),(u,v,px,py)=>toneOf(ir,1.2,px,py));
+  a.solid({x0:-.24,x1:.24,y0:-.14,y1:.14,z0:15,z1:25},(x,y,z)=>Math.hypot(x/.24,y/.14,(z-15)/9)-1,(x,y,z,n,px,py)=>toneOf(mkRamp('#3a3840'),litTone(n)+(hash2(px>>1,py,3)>.75?1:0),px,py));
+  {const [gx,gy]=a.q(0,0,24);a.poly([[gx-3,gy],[gx,gy-9],[gx+3,gy]],(px,py)=>toneOf(mkRamp('#3ad86a'),px<gx?4.2:2.6,px,py));a.put(gx,gy-7,[220,255,230])}
+  for(const [wx,wy] of [[-.18,.17],[.18,.17]]){const [cx,cy]=a.q(wx,wy,3.5);a.disc(cx,cy,3.5,3.5,(px,py,dx,dy)=>Math.hypot(dx,dy)<.4?toneOf(ir,4,px,py):toneOf(ir,1.6,px,py))}
+  a.outline();return a})())},
+ post(){return this.p||(this.p=(()=>{const a=newProp(),wd=mkRamp('#6a4428');a.box(-.04,-.04,.08,.08,0,40,(u,v,px,py,b)=>toneOf(wd,b,px,py));
+  const [tx,ty]=a.q(0,0,40);a.rect(tx,ty-1,11,2,wd[2]);a.line(tx+1,ty+2,tx+5,ty-1,wd[1]);a.line(tx+9,ty+1,tx+9,ty+4,[40,30,24]);a.rect(tx+7,ty+4,5,6,WARM[1]);a.rect(tx+8,ty+5,3,4,WARM[0]);a.rect(tx+6,ty+3,7,1,[50,40,34]);a.rect(tx+6,ty+10,7,1,[50,40,34]);
+  a.outline();a.lamp=[tx+9-a.ox,ty+7-a.oy];return a})())},
+ draw(cv){const {i,j,a,hu,hl}=cv,sc=(x,y,h)=>[(x-y)*32+OX,(x+y)*16-h],A=a?sc(i+1,j,hl):sc(i,j+1,hl),B=sc(i+1,j+1,hl),
+   bx=(A[0]+B[0])/2,by=(A[1]+B[1])/2,dx=(B[0]-A[0])/2,dy=(B[1]-A[1])/2,hh=Math.min(46,(hu-hl)*.9),w=.85,pt=(s,t)=>[bx+dx*s*w,by+dy*s*w-t*hh],
+   quad=(p,col)=>{X.fillStyle=col;X.beginPath();p.forEach((q,k)=>k?X.lineTo(...q):X.moveTo(...q));X.closePath();X.fill()},arc=(s,t)=>[-Math.cos(s),.72+.28*Math.sin(s)];
+  // ouverture et lueur du fond
+  X.fillStyle='#050307';X.beginPath();X.moveTo(...pt(-1,0));for(let k=0;k<=10;k++){const [s,t]=arc(Math.PI*k/10);X.lineTo(...pt(s,t))}X.lineTo(...pt(1,0));X.closePath();X.fill();
+  {const [gx,gy]=pt(0,.12),f=Opt.noFlash?.8:.75+.25*Math.sin(T*3),g=X.createRadialGradient(gx,gy,0,gx,gy,hh*.75);g.addColorStop(0,'rgba(255,140,50,'+.75*f+')');g.addColorStop(.6,'rgba(200,70,20,'+.3*f+')');g.addColorStop(1,'rgba(120,30,10,0)');
+   X.save();X.beginPath();X.moveTo(...pt(-1,0));for(let k=0;k<=10;k++){const [s,t]=arc(Math.PI*k/10);X.lineTo(...pt(s,t))}X.lineTo(...pt(1,0));X.closePath();X.clip();X.fillStyle=g;X.fillRect(gx-hh,gy-hh,hh*2,hh*2);X.restore()}
+  // piédroits et claveaux de pierre
+  for(const sd of [-1,1])for(let k=0;k<3;k++){const t0=k*.24,t1=t0+.24;quad([pt(sd,t0),pt(sd*1.3,t0),pt(sd*1.3,t1),pt(sd,t1)],MINE_STONE[(k+(sd>0))%3]);X.fillStyle='rgba(255,250,230,.25)';X.fillRect(...pt(sd*1.3,t1),2,1)}
+  for(let k=0;k<9;k++){const q0=Math.PI*k/9,q1=Math.PI*(k+1)/9,o0=arc(q0),o1=arc(q1),r0=1,r1=1.3,P=(o,r)=>pt(o[0]*r,.72+(o[1]-.72)*r);
+   quad([P(o0,r0),P(o0,r1),P(o1,r1),P(o1,r0)],MINE_STONE[k%3]);X.strokeStyle='#24201c';X.lineWidth=1;X.beginPath();X.moveTo(...P(o0,r0));X.lineTo(...P(o0,r1));X.stroke()}
+  {const c=pt(0,1.1);quad([pt(0,.86),pt(.13,.98),pt(0,1.1),pt(-.13,.98)],MINE_STONE[3])} // clef de voûte
+  {const p0=pt(-.45,1.17),p1=pt(.45,1.17),p2=pt(.45,1.4),p3=pt(-.45,1.4);quad([p0,p1,p2,p3],'#7a5232');X.strokeStyle='#3e2814';X.lineWidth=1;X.beginPath();X.moveTo(...p0);X.lineTo(...p1);X.lineTo(...p2);X.lineTo(...p3);X.closePath();X.stroke();
+   const m=pt(0,1.28);X.fillStyle='#e8c070';X.fillRect(m[0]-1,m[1]-4,2,8);X.fillRect(m[0]-3,m[1]-2,6,2)} // panneau gravé
+  if(cv!==Monde.cave)return;
+  // rails vers l'avant, wagonnet et lanterne (seulement à l'entrée principale de la mine)
+  const f=cv.back;if(!f)return;const [fx,fy]=P(f[0],f[1]),[sx,sy]=pt(0,0),ux=fx-sx,uy=fy-sy,L=Math.hypot(ux,uy)||1,nx=-uy/L*4,ny=ux/L*4;
+  X.fillStyle='#5a3a22';for(let t=.05;t<1;t+=.12){const x=sx+ux*t,y=sy+uy*t;X.beginPath();X.moveTo(x-nx*1.5,y-ny*1.5);X.lineTo(x+nx*1.5,y+ny*1.5);X.lineTo(x+nx*1.5+ux/L*2,y+ny*1.5+uy/L*2);X.lineTo(x-nx*1.5+ux/L*2,y-ny*1.5+uy/L*2);X.fill()}
+  X.strokeStyle='#8a8c98';X.lineWidth=1.4;for(const s2 of [-1,1]){X.beginPath();X.moveTo(sx+nx*s2,sy+ny*s2);X.lineTo(fx+nx*s2,fy+ny*s2);X.stroke()}
+  blitArt(this.cart(),sx+ux*.55,sy+uy*.55+3);const pp=pt(-1.7,0);blitArt(this.post(),pp[0],pp[1]+4);
+  const lm=this.post().lamp,lx=pp[0]+lm[0],ly=pp[1]+4+lm[1],gl=X.createRadialGradient(lx,ly,0,lx,ly,22),fl=.75+.25*Math.sin(T*8);gl.addColorStop(0,'rgba(255,190,90,'+.5*fl+')');gl.addColorStop(1,'rgba(255,140,40,0)');X.fillStyle=gl;X.fillRect(lx-22,ly-22,44,44)}};
+
+/* --- SORTIE TRONC D'ARBRE (image 3 de Mél, à garder pour les fins de niveau) ---
+   Énorme tronc creux couché le long de x (2,8 cases), mousse et jeunes arbres d'automne sur le dessus, lierre qui pend, champignons,
+   portail en spirale turquoise qui tourne dans l'ouverture (bout +x, tourné vers l'avant-droite). Pas encore placé sur une carte :
+   TrunkExit.draw(x,y) dessine la sortie, pieds en (x,y) = coin arrière de sa case d'ancrage (même repère que les bâtiments). */
+const TRUNK_R=.5,TRUNK_X=[.1,2.7],TRUNK_Y=1,TRUNK_HOLE=.7,TRUNK_SPIN=1.6;   // rayon (cases), étendue en x, axe en y, trou (fraction du rayon), tours/s du portail
+const TrunkExit={
+ art(){if(this.a)return this.a;const a=this.a=new Art(BLD_W+60,BLD_H,BLD_OX+20,BLD_OY),bark=mkRamp('#9a5a2c'),wood=mkRamp('#d8a868'),au=mkRamp('#d89a2a'),auL=mkRamp('#f2c84a'),auD=mkRamp('#8a5a1e'),
+   R=TRUNK_R,xc=(TRUNK_X[0]+TRUNK_X[1])/2,L=(TRUNK_X[1]-TRUNK_X[0])/2,zc=R*TZ,seed=77;
+  a.solid({x0:TRUNK_X[0]-.02,x1:TRUNK_X[1]+.02,y0:TRUNK_Y-R-.05,y1:TRUNK_Y+R+.05,z0:0,z1:zc*2+2},(x,y,z)=>Math.max(Math.hypot(y-TRUNK_Y,(z-zc)/TZ)-R,Math.abs(x-xc)-L),(x,y,z,n,px,py)=>{
+   const d=Math.hypot(y-TRUNK_Y,(z-zc)/TZ)/R,ang=Math.atan2((z-zc)/TZ,y-TRUNK_Y);
+   if(n[0]>.72){if(d<TRUNK_HOLE)return d<TRUNK_HOLE-.06?[10,22,26]:[40,26,18];const ring=Math.floor(d*9);return toneOf(wood,3.2+(ring%2?.5:-.4)-(d>.9?1.4:0),px,py)}
+   let t=litTone(n)-.1+(vn(x*16,ang*2.5,seed)-.5)*1.1;if(Math.abs(vn(x*7,ang*5,seed+2)-.5)<.045)t-=1.2;
+   if(n[2]>.5&&vn(px/4,py/4,seed+4)>.48)return toneOf(RP.moss,t+.3,px,py);return toneOf(bark,t,px,py)});
+  // lierre qui pend sur le flanc avant
+  for(let k=0;k<6;k++)vine(a,...a.q(TRUNK_X[0]+.4+k*.38,TRUNK_Y+R*.85,zc*1.7).map(Math.floor),8+(k*7)%11,90+k);
+  // jeunes arbres d'automne sur le dessus
+  for(const [tx,sz,sd] of [[.55,1,1],[1.6,1.25,2],[2.35,.8,3]]){const [bx,by]=a.q(tx,TRUNK_Y-.1,zc*2),th=16*sz;
+   for(let t=0;t<th;t++){a.put(bx+Math.sin(t*.3+sd)*1.2,by-t,toneOf(mkRamp('#5a3a22'),2.4,bx,by-t));a.put(bx+1+Math.sin(t*.3+sd)*1.2,by-t,toneOf(mkRamp('#5a3a22'),1.4,bx,by-t))}
+   const lobes=[[0,-th-6,11*sz],[-9*sz,-th+1,8*sz],[9*sz,-th,8.5*sz],[2,-th-14*sz,8*sz]].sort((p,q)=>p[1]-q[1]);
+   for(const [dx,dy,r] of lobes)a.disc(bx+dx,by+dy,r*1.15,r*.85,(px,py,ddx,ddy)=>{const Lg=-(ddx*.5+ddy*.8),v=2.5+1.6*Lg-(Math.hypot(ddx,ddy)>.86?.9:0)+(vn(px*.4,py*.4,sd)-.5)*1.3;return toneOf(v<1.2?auD:v>3.5?auL:au,v<1.2?v+1:v>3.5?v-1.8:v,px,py)})}
+  // champignons orange au pied, touffes
+  for(const [gx,gy] of [[.4,1.6],[1.2,1.62],[2.2,1.58]]){const [cx,cy]=a.q(gx,gy,2);a.disc(cx,cy,3,1.8,(px,py,dx,dy)=>toneOf(mkRamp('#e87830'),3.4-dy,px,py));a.put(cx,cy+2,DECO_CREAM[3]);tuft(a,cx+5,cy+3,null,gx*10|0)}
+  a.outline();return a},
+ draw(x,y){blitArt(this.art(),x,y);const [hx,hy]=this.art().q(TRUNK_X[1]+.01,TRUNK_Y,TRUNK_R*TZ),cx=x+hx-this.a.ox,cy=y+hy-this.a.oy,r=TRUNK_R*TZ*TRUNK_HOLE*.92,s=T*TRUNK_SPIN*6.283;
+  X.save();X.translate(cx,cy);X.scale(.55,1);const g=X.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(170,255,240,.95)');g.addColorStop(.5,'rgba(60,220,210,.45)');g.addColorStop(1,'rgba(20,120,130,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,r,0,7);X.fill();
+  X.strokeStyle='rgba(190,255,245,.9)';X.lineWidth=2;X.beginPath();for(let t=0;t<3.2*Math.PI;t+=.2){const rr=r*.9*t/(3.2*Math.PI),xx=Math.cos(t+s)*rr,yy=Math.sin(t+s)*rr;t?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.restore();
+  X.save();X.globalCompositeOperation='lighter';const gl=X.createRadialGradient(cx,cy,0,cx,cy,r*3);gl.addColorStop(0,'rgba(80,240,220,.35)');gl.addColorStop(1,'rgba(40,200,200,0)');X.fillStyle=gl;X.fillRect(cx-r*3,cy-r*3,r*6,r*6);X.restore()}};
+
+/* --- RUINES ANCIENNES (planche de Mél) : stèle gravée ou colonne brisée parmi les rochers des ruines (thème 1) et du temple (thème 8) --- */
+const RUIN_THEMES=new Set([1,8]),RUIN_STONE=mkRamp('#a8987a');
+Deco.stele=function(x,y,h){const a=newProp(),seed=(h*83|0)+5,col=h>.9,S=stoneSh(RUIN_STONE,{ch:col?8:30,cw:col?40:9,seed,H:col?34:44,moss:1.3});
+ a.box(-.3,-.3,.6,.6,0,5,S,S,(u,v,px,py)=>toneOf(RUIN_STONE,3.3+(hash2(px>>2,py>>1,seed)-.5),px,py)); // socle
+ if(col){a.solid({x0:-.2,x1:.2,y0:-.2,y1:.2,z0:5,z1:40},(x,y,z)=>Math.max(Math.hypot(x,y)-.17,(z-(34+Math.sin(Math.atan2(y,x)*3)*5))/TZ),(x,y,z,n,px,py)=>{const fl=Math.floor((Math.atan2(y,x)+3.2)*2.2)%2;return n[2]>.6?toneOf(RUIN_STONE,3.6,px,py):toneOf(RUIN_STONE,litTone(n)+(fl?-.4:.2)+(vn(px/3,py/3,seed)>.78?-.7:0),px,py)});
+  const [fx,fy]=a.q(.32,.26,0);a.box(.15,.12,.3,.22,0,6,S,S,S);a.put(fx,fy-2,RUIN_STONE[2])} // morceau tombé
+ else{const eng=(u,v,px,py,b)=>{const c=(u>4&&u<15&&v>10&&v<36)&&(((u|0)%5==0&&(v|0)%6<4)||((v|0)%9==0));return toneOf(RUIN_STONE,b-(c?1.3:0)+(vn(px/3,py/3,seed)>.8?-.6:0),px,py)};
+  a.box(-.16,-.08,.32,.16,5,48,eng,S,(u,v,px,py)=>toneOf(RUIN_STONE,3.8,px,py))}
+ vine(a,...a.q(-.12,.08,col?30:44).map(Math.floor),10,seed);for(const [gx,gy] of [[-.3,.22],[.28,.3]]){const [tx,ty]=a.q(gx,gy,0);tuft(a,Math.round(tx),Math.round(ty),null,seed+((gx*7)|0))}
+ a.outline();blitArt(a,x,y)};
 /* ===== OBJETS ===== */
 const IC={lantern:'#ff9a2e',trap:'#7a2fd0',sword:'#cfd6df',crown:'#ffcf3a'};
 const CNT={lantern:5,trap:8,crown:3}; // les épées sont calculées par niveau (voir swordCount)
@@ -7105,7 +7302,7 @@ Bag.pg.pnj=function(){return'<h3>'+tr('PNJ')+'</h3>'+metCount(NPCS,npcMet)
  +NPCS.map(n=>{const m=npcMet(n);return pcard(thumbOf('n_'+n[0],n[4],n[5],!m),G5(...n[2]),n[1],G5(...n[3]),!m)}).join('')};
 // Ennemis : chaque sorte apparaît dans le Grimoire dès qu'on l'a croisée (ou que son niveau est terminé), puis les boss
 const ennMet=t=>Seen.has('e'+ekey(t))||doneLvl(t.lvl);
-Bag.pg.enn=function(){const all=ENEMY_TYPES.concat(SKEL_TYPES).sort((a,b)=>a.lvl-b.lvl),desc=t=>t.lvl==1?tr("Silhouettes à capuche aux yeux rouges : les peurs oubliées du village. Plus nombreuses et plus rapides à chaque niveau. Ton halo les fait reculer, l'épée les terrasse, la couronne te cache à leurs yeux."):G5(t.d[0],t.d[1],t.d[2],(TX[t.d[0]]||[])[0],(TX[t.d[0]]||[])[1]);
+Bag.pg.enn=function(){const all=ENEMY_TYPES.concat(SKEL_TYPES,[BAT_TYPE]).sort((a,b)=>a.lvl-b.lvl),desc=t=>t.lvl==1?tr("Silhouettes à capuche aux yeux rouges : les peurs oubliées du village. Plus nombreuses et plus rapides à chaque niveau. Ton halo les fait reculer, l'épée les terrasse, la couronne te cache à leurs yeux."):G5(t.d[0],t.d[1],t.d[2],(TX[t.d[0]]||[])[0],(TX[t.d[0]]||[])[1]);
  return'<h3>'+tr('Ennemis')+'</h3>'+metCount(all.concat(BOSSES),x=>x.lvl?ennMet(x):bossMet(x))
   +all.map(t=>{const m=ennMet(t);return pcard(m?enemyThumb(t):thumbOf('e_'+ekey(t),(x,y)=>Ennemis.draw({ty:t,ph:0,hp:t.hp},x,y),Math.min(THUMB_ZOOM,(THUMB_GROUND-4)/(58*t.h)),1),G5(t.n[0],t.n[1],t.n[2],(TX[t.n[0]]||[])[0],(TX[t.n[0]]||[])[1]),t.lvl,desc(t),!m)}).join('')
   +'<h3 style="margin-top:10px">'+G5('Boss','Bosses','Jefes','Боссы','Ĉefmalamikoj')+'</h3>'
