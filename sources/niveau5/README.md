@@ -83,3 +83,14 @@ Passe de polissage réversible : `ART_POLISH` (module « FINITION ARTISTIQUE »,
 - Brume au ras du sol, sous le décor (visible seulement dans la lumière).
 - Faune du cimetière : chat noir, corbeaux, chauves-souris, souris + chouette ; dessinés sur la grille de pixels avec contour. Le chat bouge la queue, la chouette cligne, le corbeau sautille et se retourne.
 - Correctif : le toit des cryptes était peint en entier couleur faîtage (test `z>zf-1.5` toujours vrai) ; corrigé pour le niveau 1 seulement.
+
+## Finition artistique — tout le jeu (v19)
+La passe du niveau 1 est étendue à tous les univers : `ART_POLISH` contient les thèmes 0 à 9 et `BIOME_ART[th]` règle chacun (herbe, fleurs, détails du sol, essences d'arbres, toits, brume, nuages, vent). Source : `sources/polish/finition_core.js` + `finition_extra.js` (+ la chapelle de `niveau1.js`), assemblés dans `finition.js` ; application : `patch_finition.py` (après `patch_niveau1.py`). Rien ne change dans le jeu : mêmes cartes, collisions, commandes, objets, ennemis.
+- Sol par univers : touffes et fleurs propres au biome, fougères (ruines, bosquet), roseaux et flaques (marais), neige qui scintille et congères (col), cendres et fissures de braise (colline), dalles brisées (temple), éclats de cristal (portails), gravier (Cîmterremïne). Dallage de départ dans chaque carte classique, tranche de terre au bord.
+- Arbres : 10 variantes par niveau et 5 essences (pin, sapin élancé, feuillu, bouleau, saule) mélangées selon l'univers ; tous bougent au vent (plus fort dans la plaine).
+- Maisons : la cabane a une variante chaumière (moellons, chaume arrondi, volets, tonneau), la tour une variante ronde à toit conique, la ruine une variante à arcade brisée ; couleurs de toit et de chaume propres à chaque univers ; neige sur les toits du col.
+- Ciel et vie : nuages en pixel art avec leur ombre au sol, brume teintée par univers, feuilles qui tombent (forêts, plaine) ou cendres (colline), papillons de nuit autour des fenêtres, lanternes et bougies des tombes partout où il y a des tombes.
+- Faune cohérente : animaux dessinés en pixel art partout ; dans le château du niveau 7 seulement des chauves-souris (plus de cerfs ni de lucioles) ; dans les maisons, une souris de temps en temps ; colline en feu : corbeaux, chauves-souris, lézards, souris.
+- Accueil : la lanterne de l'arche vacille, la lune respire, la porte du château luit, des étoiles scintillent, de l'eau brille dans les cascades, des lucioles passent (calque sous les boutons, clics inchangés).
+- Réglages : « Décor animé » coupe brume, nuages et feuilles ; « Animations réduites » arrête le vent et les feuilles.
+- Reste à reprendre niveau par niveau : intérieur du château du niveau 7 (salle du trône, coffres), temple et monde des portails (bâtiments propres), château caché (aucun château), menus du jeu (inchangés, ce sont les maquettes de Mél).

@@ -61,7 +61,7 @@ const Bosquet={on:0,wsh:null,wdp:null,dk:null,act:null,wl:[],deep:[],lever:0,lv:
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!g[i][j]){if(!seen[i][j])add(R()<.8?'pine':'rock',i,j);else if(cell(i,j)=='.'&&Math.hypot(i+.5-BQ_BACK[0],j+.5-BQ_BACK[1])>7&&Math.hypot(i+.5-BQ_GOAL[0],j+.5-BQ_GOAL[1])>4)C.free.push([i,j])}
   // l'eau profonde redevient franchissable… et mortelle ; le calcul des chemins (toucher l'écran) la contourne
   this.deep=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(cell(i,j)=='W'&&ed(i,j)>=2&&!O.some(o=>o.i==i&&o.j==j)){g[i][j]=0;this.deep.push([i,j])}
-  this.safe=BQ_BACK.slice();C.trails=[];C.ground=Terrain.build(C);this.paintGround(C.ground)},
+  this.safe=BQ_BACK.slice();C.trails=[];C.ground=Terrain.build(C,'out');this.paintGround(C.ground)},
  hookPath(){if(Carte._bq)return;Carte._bq=1;const f=Carte.path.bind(Carte);
   Carte.path=(a,b,c,d)=>{if(!(Bosquet.on&&Zone.cur=='haut'))return f(a,b,c,d);const g=Carte.g,ch=[];for(const [i,j] of Bosquet.deep)if(!g[i][j]){g[i][j]=1;ch.push([i,j])}const r=f(a,b,c,d);for(const [i,j] of ch)g[i][j]=0;return r}},
  // début de partie : écran noir, puis la fin de la chute du puits (Puits.drawFall) et l'oubliette

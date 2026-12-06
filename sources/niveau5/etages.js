@@ -88,7 +88,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   const seen=flood(seeds);
   C.free=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!g[i][j]){const r=rid[i][j];
    if(r=='G'||!seen[i][j]){if(r!='G'&&!(r=='E'&&j>=41&&i>=23&&i<=24))add('rock',i,j)}else if('ABCD'.includes(r)&&Math.hypot(i+.5-S0[0],j+.5-S0[1])>6&&!pm[i][j])C.free.push([i,j])}
-  C.trails=[];HM_ON=0;C.ground=Terrain.build(C);HM_ON=1;
+  C.trails=[];HM_ON=0;C.ground=Terrain.build(C,'out');HM_ON=1;
   // pas de chemin de terre dessiné : la poche entière sert de sol ; les panneaux disent le principe du niveau
   this.signs=[];const sg=this.links.find(l=>l.id=='A').f;{const i=sg.r[0]+sg.b*2-sg.a*0,j=sg.r[1]+sg.a*2;
    if(!g[i][j]&&rid[i][j]=='A'&&!Relief.cliff[i*N+j]){const o=add('sign',i,j,1,{kind:1,txt:-1,read:0,talk:()=>['h',ET_SIGN]});this.signs.push(o)}}
@@ -171,7 +171,7 @@ const Etages={on:0,pass:new Map(),links:[],digAt:[0,0],rocks:[],
   C.locs=[];C.free=[];C.trails=[];cv0.torches=cv0.torches||torches;cv0.crys=cry;
   // sol de pierre sombre (mêmes couleurs que la grotte des gobelins)
   Grotte.fl=fl;Grotte.rails=[];Grotte.VIL=[ch[e0].x,ch[e0].y];Grotte.CRYS=[ch.at(-1).x,ch.at(-1).y];
-  HM_ON=0;C.ground=Terrain.build(C);Grotte.paintGround(C.ground);HM_ON=1;
+  HM_ON=0;C.ground=Terrain.build(C,'cave');Grotte.paintGround(C.ground);HM_ON=1;
   Objets.list=[];Panneaux.list=[];Panneaux.cur=null;Panneaux.near=null;Ennemis.list=[];rng=r0;Lum.reset()},
  plaqueCave(x,y,n){X.fillStyle='#2b1d12';X.fillRect(x-11,y-9,22,17);X.strokeStyle=n?'#e6c46a':'#9a8a70';X.lineWidth=1.5;X.strokeRect(x-11,y-9,22,17);
   X.fillStyle=n?'#ffd36a':'#cfc2a4';X.font='bold 13px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(n?String(n):'↑',x,y);X.textAlign='start';X.textBaseline='alphabetic'},

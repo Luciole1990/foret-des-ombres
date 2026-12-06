@@ -122,7 +122,7 @@ const Monde={
    const rm=new Set();for(let k=hit;k>=0;k=from[k]){const o=tree.get(k);if(o){rm.add(o);tree.delete(k);g[o.i][o.j]=0}}
    {const keep=O.filter(o=>!rm.has(o));O.length=0;O.push(...keep)}seen=flood()}
   C.free=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!g[i][j]){if(!seen[i][j]){if(!this.inLock(i,j))add('rock',i,j)}else if(Math.hypot(i+.5-sp[0],j+.5-sp[1])>5)C.free.push([i,j])}
-  HM_ON=0;C.ground=Terrain.build(C);this.paintWater(C.ground);HM_ON=1},
+  HM_ON=0;C.ground=Terrain.build(C,'out');this.paintWater(C.ground);HM_ON=1},
  // volcan du nord-est : décor posé derrière la forêt du bord (jamais atteignable). Sa lueur reste visible dans le noir (voir Quete.glow).
  // i, j servent seulement à décider s'il est à l'écran : ils visent le milieu du dessin, alors que bd le dessine depuis son pied.
  mkVolcano(){const [bi,bj]=VOLC_B;this.volc={t:'volc',i:bi-6.4,j:bj-6.4,h:0,d:bi+bj+.5,bd:()=>{const [x,y]=P(bi,bj);VolcanArt.drawMap(x,y,VOLC_SC,Quete.volK(),T)}};Carte.objs.push(this.volc)},

@@ -49,7 +49,7 @@ const Colline={t:0,cfg:COL_CFG[5],
   const seen=Array.from({length:N},()=>Array(N).fill(0)),q=[[Math.floor(S0[0]),Math.floor(S0[1])]];seen[q[0][0]][q[0][1]]=1;
   while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!seen[x][y]){seen[x][y]=1;q.push([x,y])}}}
   C.free=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!g[i][j]){if(!seen[i][j])add('rock',i,j);else if(Math.hypot(i+.5-S0[0],j+.5-S0[1])>6)C.free.push([i,j])}
-  HM_ON=0;C.ground=Terrain.build(C);HM_ON=1},
+  HM_ON=0;C.ground=Terrain.build(C,'out');HM_ON=1},
  // arrivée : le petit gobelin dépose Lucifer au sommet, puis son nuage repart vers la droite
  afterNew(){this.t=0;this.said=0;this.cl=null;if(!this.cfg.drop)return;const c=this.cl={t:'cloud',x:this.cfg.sum[0]+.5,y:this.cfg.sum[1]+.5,alt:COL_DROP_H,i:0,j:0,h:0,d:0,bd:(x,y)=>{if(this.t<COL_LEAVE_T+2.6)Quete.drawCloud(c,x,y)}};this.place();Carte.objs.push(c)},
  place(){const c=this.cl;c.i=c.x-.5;c.j=c.y-.5;c.d=c.x+c.y+1.5},

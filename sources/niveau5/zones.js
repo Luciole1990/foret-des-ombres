@@ -129,7 +129,7 @@ const Grotte={gobs:null,
   while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if((!C.bl(x,y)||x==GR_CRACK_X&&fl[x][y])&&!seen[x][y]){seen[x][y]=1;q.push([x,y])}}}
   C.free=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(!g[i][j]){if(!seen[i][j])g[i][j]=1;else if(i>GR_CRACK_X+2)C.free.push([i,j])}
   C.trails=[Monde.dense([this.arriveA,[vx,vy-3]],PATH_STEP)];
-  HM_ON=0;C.ground=Terrain.build(C);this.paintGround(C.ground);HM_ON=1},
+  HM_ON=0;C.ground=Terrain.build(C,'cave');this.paintGround(C.ground);HM_ON=1},
  // sol de pierre sombre et chaud, dessus des parois en roche noire, rails, flaques
  paintGround(G){const c=G.getContext('2d'),im=c.getImageData(0,0,G.width,G.height),d=im.data,fl=this.fl,w=G.width;
   for(let k=0;k<d.length;k+=4){const px=(k>>2)%w,py=(k>>2)/w|0,u=(px-OX)/32,v=py/16,x=Math.floor((v+u)/2),y=Math.floor((v-u)/2),l=(d[k]+d[k+1]+d[k+2])/3;
