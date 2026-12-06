@@ -111,3 +111,8 @@ La passe du niveau 1 est étendue à tous les univers : `ART_POLISH` contient le
 - Décor : vitraux + rayons de lune et poussière, bannières à croissant, boucliers et épées croisées, toiles d'araignée dans les angles, chaînes, encoches de prisonnier, herbes séchées, torchères murales, lustres.
 - Mobilier redessiné : trône sur estrade à 3 marches, coffre cerclé (ouvert/fermé), table des gardes, râteliers, piliers, braseros et flammes animées, tonneaux, caisses, sac, étagère, pupitres (panneaux), leviers au mur ou sur poteau, portes, herse, grille.
 - Coût : +~0,4 s à l'entrée du château (pendant le fondu), rendu par image inchangé.
+
+## v22 — nom du jeu, chute du puits en perspective (index.html)
+- Nom affiché : « Forêt des ombres » → « Lucifer : Le porteur de lumière » partout où il restait écrit en dur (`<title>` HTML, écran Crédits, sous-titre des Options, FR/EN/ES/RU/EO) ; le titre d'onglet dynamique (`applyLang`) l'utilisait déjà.
+- Chute du niveau 6 → 7 (`Puits.drawFall`) refaite en vrai tunnel en perspective : anneaux carrés qui naissent minuscules au point de fuite puis grandissent en nous dépassant (comme si on tombait dedans), parois texturées par coursines de brique, torches qui grandissent avec la profondeur. Remplace l'ancien papier peint de briques qui défilait à plat (effet signalé comme « pas isométrique, tout à plat »).
+- Déroulé, durée (5,6 s), tournoiement de Lucifer, bulle de cri et montée de l'eau en fin de chute : inchangés.
