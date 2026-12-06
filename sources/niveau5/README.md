@@ -94,3 +94,20 @@ La passe du niveau 1 est étendue à tous les univers : `ART_POLISH` contient le
 - Accueil : la lanterne de l'arche vacille, la lune respire, la porte du château luit, des étoiles scintillent, de l'eau brille dans les cascades, des lucioles passent (calque sous les boutons, clics inchangés).
 - Réglages : « Décor animé » coupe brume, nuages et feuilles ; « Animations réduites » arrête le vent et les feuilles.
 - Reste à reprendre niveau par niveau : intérieur du château du niveau 7 (salle du trône, coffres), temple et monde des portails (bâtiments propres), château caché (aucun château), menus du jeu (inchangés, ce sont les maquettes de Mél).
+
+## v20 — grimoire, griffon en arcade, langues, manette, performances (sources/polish/v20.js, tx.js, patch_v20.py)
+- Grimoire PNJ : une fiche par PNJ avec son vrai dessin du jeu, nom en jaune, 2-3 lignes ; « ??? » + silhouette tant qu'on ne l'a pas rencontré (Seen, localStorage `foretVus`).
+- Grimoire Ennemis : chaque type apparaît quand on le croise (≤ 6 cases) ou quand son niveau est gagné ; section Boss (Sylvestris, petits griffons, griffon).
+- Arcade > Boss : « Niv. 5 : Le griffon » lance directement le combat du nid (GrifBoss.start).
+- Langues : russe et espéranto (drapeaux en bas à droite, TX[fr]=[ru,eo], 724 chaînes) ; dialogues longs des niveaux 5 et 7 encore en français.
+- Manette : bascule automatique en mode manette au branchement, navigation des menus (croix/stick, A valider, B retour).
+- Performances : si < 60 % de la cadence visée pendant 6 s, proposition d'alléger (préréglage économique) ; « Ne plus demander » mémorisé.
+- Accueil : eau des cascades, étoiles scintillantes et filantes, lanterne qui vacille, lucioles. Manifeste : « Lucifer : Le porteur de lumière ».
+
+## v21 — château du niveau 7 en pixel art (sources/polish/castle7.js, patch_castle7.py)
+- Rendu seul : collisions, énigmes (grille, pics, levier, trois leviers, clé, herse) et déroulé inchangés.
+- Sol par pièce : cachot pavé humide (paille, flaque, grille d'évacuation), dalles, marbre en damier bordé d'or, tapis à médaillons et franges, plancher de la réserve, dessus des murs en pierres sombres.
+- Murs : pierres de taille pixel art, corniche de pierre (plus d'herbe). Le mur est un plan incliné (il recule d'une case sur BQ_WALL px) : le décor mural est dessiné sur ce plan (Castle7.wallFace).
+- Décor : vitraux + rayons de lune et poussière, bannières à croissant, boucliers et épées croisées, toiles d'araignée dans les angles, chaînes, encoches de prisonnier, herbes séchées, torchères murales, lustres.
+- Mobilier redessiné : trône sur estrade à 3 marches, coffre cerclé (ouvert/fermé), table des gardes, râteliers, piliers, braseros et flammes animées, tonneaux, caisses, sac, étagère, pupitres (panneaux), leviers au mur ou sur poteau, portes, herse, grille.
+- Coût : +~0,4 s à l'entrée du château (pendant le fondu), rendu par image inchangé.
