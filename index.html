@@ -4424,10 +4424,10 @@ const TrunkExit={
   // champignons orange au pied, touffes
   for(const [gx,gy] of [[.4,1.6],[1.2,1.62],[2.2,1.58]]){const [cx,cy]=a.q(gx,gy,2);a.disc(cx,cy,3,1.8,(px,py,dx,dy)=>toneOf(mkRamp('#e87830'),3.4-dy,px,py));a.put(cx,cy+2,DECO_CREAM[3]);tuft(a,cx+5,cy+3,null,gx*10|0)}
   a.outline();return a},
- draw(x,y){blitArt(this.art(),x,y);const [hx,hy]=this.art().q(TRUNK_X[1]+.01,TRUNK_Y,TRUNK_R*TZ),cx=x+hx-this.a.ox,cy=y+hy-this.a.oy,r=TRUNK_R*TZ*TRUNK_HOLE*.92,s=T*TRUNK_SPIN*6.283;
+ draw(x,y,gw=1){blitArt(this.art(),x,y);if(gw<=0)return;X.save();X.globalAlpha=gw;const [hx,hy]=this.art().q(TRUNK_X[1]+.01,TRUNK_Y,TRUNK_R*TZ),cx=x+hx-this.a.ox,cy=y+hy-this.a.oy,r=TRUNK_R*TZ*TRUNK_HOLE*.92,s=T*TRUNK_SPIN*6.283;
   X.save();X.translate(cx,cy);X.scale(.55,1);const g=X.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(170,255,240,.95)');g.addColorStop(.5,'rgba(60,220,210,.45)');g.addColorStop(1,'rgba(20,120,130,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,r,0,7);X.fill();
   X.strokeStyle='rgba(190,255,245,.9)';X.lineWidth=2;X.beginPath();for(let t=0;t<3.2*Math.PI;t+=.2){const rr=r*.9*t/(3.2*Math.PI),xx=Math.cos(t+s)*rr,yy=Math.sin(t+s)*rr;t?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.restore();
-  X.save();X.globalCompositeOperation='lighter';const gl=X.createRadialGradient(cx,cy,0,cx,cy,r*3);gl.addColorStop(0,'rgba(80,240,220,.35)');gl.addColorStop(1,'rgba(40,200,200,0)');X.fillStyle=gl;X.fillRect(cx-r*3,cy-r*3,r*6,r*6);X.restore()}};
+  X.save();X.globalCompositeOperation='lighter';const gl=X.createRadialGradient(cx,cy,0,cx,cy,r*3);gl.addColorStop(0,'rgba(80,240,220,.35)');gl.addColorStop(1,'rgba(40,200,200,0)');X.fillStyle=gl;X.fillRect(cx-r*3,cy-r*3,r*6,r*6);X.restore();X.restore()}};
 
 /* --- RUINES ANCIENNES (planche de Mél) : stèle gravée ou colonne brisée parmi les rochers des ruines (thème 1) et du temple (thème 8) --- */
 const RUIN_THEMES=new Set([1,8]),RUIN_STONE=mkRamp('#a8987a');
@@ -4973,6 +4973,89 @@ showPanel(){const story=Jeu.mode=='story',last=Jeu.lvl>=MAIN_LEVELS-1,head=story
   +'<p style="text-align:center;font-size:13px;margin:4px 0">'+tr('Temps :')+' '+m+' min '+s+' s · '+info+'</p>'+(this.unl?'<p style="text-align:center;font-size:13px;margin:4px 0">'+tr('🔓 Carte {0} débloquée en arcade !',this.unl)+'</p>':'')+'<button data-a="'+(story?(last?'home':'next'):'again')+'">'+(story?(last?tr("Retour à l'accueil"):tr('Niveau suivant')):tr('Rejouer'))+'</button>';
  $('win').style.display='flex'}};
 
+/* ===== v25 — TRONC CREUX : sortie du niveau 1 (derrière le renard), entrée du niveau 2 (Lucifer en sort) =====
+   Repère : coordonnées monde (i,j) en cases. Le tronc est couché le long de i sur TRUNK_LEN cases de la rangée aj,
+   ouverture côté +i (avant-droite à l'écran). La case devant l'ouverture (fi,fj)=(ai+TRUNK_LEN,aj) sert de seuil. */
+const TRUNK_EXIT_LEVEL=0,TRUNK_ENTRY_LEVEL=1;      // niveau 1 : sortie ; niveau 2 : entrée
+const TRUNK_LEN=3;                                  // cases bloquées par le tronc (le long de i)
+const TRUNK_CLR=[1,1,2,1];                          // marge sans décor autour : [arrière i, avant i, arrière j, avant j]
+const TRUNK_MOUTH_I=TRUNK_X[1];                     // profondeur de l'ouverture (fraction de case depuis ai)
+const TRUNK_IN_T=.6,TRUNK_WAIT_T=.35,FOX_LEAVE_T=1.3; // s : entrée dans le tronc, attente au fond avant de sortir, départ du renard
+const TRUNK_S0=.5,TRUNK_RING_DY=52;                 // taille du joueur au fond du trou, hauteur de l'anneau d'aide (px monde)
+const FOX_LEAVES=34,TRUNK_PUFF=14;                  // particules : feuilles quand le renard s'efface, poussière à la sortie du tronc
+const TRUNK_OPEN_GLOW=[.28,.1];                     // lueur du portail une fois ouvert : base, pulsation (0 = trou noir)
+const Trunk={exit:0,entry:0,ai:0,aj:0,fi:0,fj:0,st:'',t:0,foxT:-1,open:0,inside:0,fx:[],
+ reset(){Object.assign(this,{exit:0,entry:0,st:'',t:0,foxT:-1,open:0,inside:0,fx:[]})},
+ // Pose le tronc après Carte.gen (cartes standard des niveaux 1 et 2 seulement)
+ setup(){this.reset();const L=LEVELS[Jeu.lvl];if(L.mt||L.et||L.bq||L.hl)return;
+  const ex=Jeu.lvl===TRUNK_EXIT_LEVEL,en=Jeu.lvl===TRUNK_ENTRY_LEVEL;if(!ex&&!en)return;
+  // seuil visé : coin haut-droite (où le renard apparaît) pour la sortie, case de départ pour l'entrée
+  const tx=ex?SAGE_ANCHOR[0]*N:S,ty=ex?SAGE_ANCHOR[1]*N:S,cand=[];
+  for(let i=TRUNK_LEN+2;i<N-3;i++)for(let j=3;j<N-3;j++)cand.push([i,j,(i-tx)**2+(j-ty)**2]);
+  cand.sort((a,b)=>a[2]-b[2]);
+  for(const [fi,fj] of cand.slice(0,400))if(this.tryAt(fi,fj)){this[ex?'exit':'entry']=1;return}},
+ zone(fi,fj){const ai=fi-TRUNK_LEN;return[ai-TRUNK_CLR[0],fi+TRUNK_CLR[1],fj-TRUNK_CLR[2],fj+TRUNK_CLR[3]]},
+ tryAt(fi,fj){const C=Carte,g=C.g,ai=fi-TRUNK_LEN,aj=fj,[i0,i1,j0,j1]=this.zone(fi,fj);
+  if(i0<1||j0<1||i1>N-2||j1>N-2)return 0;
+  // pas sur un bâtiment ni un objet scripté (panneau, quête...)
+  for(const o of C.objs){const w=o.t=='loc'?2:1;if(o.i+w>i0&&o.i<=i1&&o.j+w>j0&&o.j<=j1&&(o.t=='loc'||o.bd))return 0}
+  // essai : décor retiré dans la zone, tronc bloqué ; le seuil et la case devant lui doivent rester accessibles depuis le départ
+  const keep=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)keep.push([i,j,g[i][j]]);
+  const isDeco=o=>o.t!='loc'&&!o.bd&&o.i>=i0&&o.i<=i1&&o.j>=j0&&o.j<=j1;
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(C.objs.some(o=>isDeco(o)&&o.i==i&&o.j==j))g[i][j]=0;
+  const reach=()=>{const s=Array.from({length:N},()=>new Uint8Array(N)),q=[[S,S]];let n=1;s[S][S]=1;
+   while(q.length){const [i,j]=q.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b;if(!C.bl(x,y)&&!s[x][y]){s[x][y]=1;n++;q.push([x,y])}}}return{s,n}};
+  const r0=reach().n;for(let k=0;k<TRUNK_LEN;k++)g[ai+k][aj]=1;const r1=reach();
+  const ok=g[fi][fj]===0&&r1.s[fi][fj]&&r1.s[fi+1][fj]&&r1.n>=r0-TRUNK_LEN;
+  if(!ok){for(const [i,j,v] of keep)g[i][j]=v;return 0}
+  C.objs=C.objs.filter(o=>!isDeco(o));
+  Object.assign(this,{ai,aj,fi,fj});
+  C.free=C.free.filter(([i,j])=>i<i0||i>i1||j<j0||j>j1);
+  C.objs.push({t:'trunk',i:ai,j:aj,h:0,get d(){return Trunk.depth()},bd:()=>Trunk.drawMap()});
+  return 1},
+ // Profondeur de tri : fixe pour le décor ; près du tronc, juste avant ou après le joueur selon son côté
+ depth(){const p=Joueur,ai=this.ai,aj=this.aj,d0=ai+aj+2.2,fox=this.fi+this.fj+1;
+  if(Math.abs(p.x-ai-1.5)>3.2||Math.abs(p.y-aj-.5)>2.6)return d0;
+  const behind=(p.y<aj&&p.x<this.fi+.2)||(p.x<ai&&p.y<aj+1.3),pd=p.x+p.y;
+  return behind?pd+.01:Math.min(pd-.01,fox-.05)},
+ // Niveau 2 : Lucifer attend au fond du tronc pendant le titre
+ spawn(){if(!this.entry)return;Object.assign(Joueur,{x:this.ai+TRUNK_LEN-.5,y:this.aj+.5,path:[],act:0,c:0,k:-1});this.st='pre';this.t=0},
+ // Renard : il apparaît sur le seuil ; si Lucifer y est, il recule d'une case
+ front(){const j=Joueur,f=[this.fi,this.fj],on=Math.floor(j.x)==f[0]&&Math.floor(j.y)==f[1],via=j.path.some(([a,b])=>a==f[0]&&b==f[1]);
+  if(via){j.path=[];j.act=0;j.k=-1}
+  if(on){let best=null,bd=1e9;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const x=f[0]+a,y=f[1]+b;if((a||b)&&!Carte.bl(x,y)&&a*a+b*b<bd){bd=a*a+b*b;best=[x,y]}}
+   if(best)Object.assign(j,{x:best[0]+.5,y:best[1]+.5,path:[],act:0,c:0,k:-1})}
+  return f},
+ foxA(){return this.foxT<0?1:Math.max(0,1-this.foxT/FOX_LEAVE_T)},
+ busy(){return this.st=='pre'||this.st=='out'||this.st=='in'},
+ hideP(){return this.st=='pre'||this.inside},
+ drawsP(){return this.st=='out'||this.st=='in'},
+ // Appelé à chaque image de jeu (hors pause) : départ du renard, ouverture, entrée dans le tronc
+ tick(dt){this.fxUpd(dt);if(!this.exit||Jeu.won)return;
+  if(Sage.state=='done'&&this.foxT<0){this.foxT=0;this.leaves();
+   Snd.tone(660,.18,'triangle',.07,0,990,'s');Snd.tone(880,.22,'triangle',.06,.12,1320,'s');Snd.tone(1175,.3,'sine',.05,.26,1760,'s')}
+  if(this.foxT>=0&&!this.open){this.foxT+=dt;if(this.foxT>=FOX_LEAVE_T){this.open=1;Sage.gone=1;Carte.g[this.fi][this.fj]=0;Jeu.msg(tr("Le renard s'est écarté : entre dans le tronc creux."))}}
+  const j=Joueur;if(this.open&&!this.st&&Math.floor(j.x)==this.fi&&Math.floor(j.y)==this.fj)this.enter()},
+ enter(){const j=Joueur;this.st='in';this.t=0;drag=0;Object.assign(j,{path:[[this.ai+TRUNK_LEN-1,this.aj]],act:1,c:0,k:-1});
+  Snd.tone(330,.35,'triangle',.08,0,140,'s');Snd.tone(220,.4,'sine',.06,.1,90,'s')},
+ upd(dt){const j=Joueur;this.t+=dt;
+  if(this.st=='pre'){if(this.t>=TRUNK_WAIT_T){this.st='out';this.t=0;Object.assign(j,{path:[[this.fi,this.fj]],act:1,c:0,k:-1});this.puff();Snd.tone(260,.12,'triangle',.07,0,520,'s')}}
+  else if(this.st=='out'){j.upd(dt);if(!j.act&&!j.path.length)this.st=''}
+  else if(this.st=='in'){j.upd(dt);if(this.t>=TRUNK_IN_T){this.st='';this.inside=1;Jeu.win()}}
+  this.fxUpd(dt);const k=Math.min(1,dt*8);cam.x+=(j.x-cam.x)*k;cam.y+=(j.y-cam.y)*k},
+ // 0 au fond du tronc, 1 sur le seuil
+ prog(){return Math.max(0,Math.min(1,Joueur.x-(this.ai+TRUNK_LEN-.5)))},
+ drawPlayer(){const j=Joueur,[x,y]=P(j.x,j.y);let k=this.prog();if(this.st=='in')k=Math.min(k,1-Math.min(1,this.t/TRUNK_IN_T));
+  const e=easeIO(k),s=lerp(TRUNK_S0,1,e);X.save();X.translate(x,y);X.scale(s,s);X.translate(-x,-y);j.draw(Math.max(0,Math.min(1,e*1.15)));X.restore()},
+ drawMap(){const [x,y]=P(this.ai,this.aj-.5),g=this.open?TRUNK_OPEN_GLOW[0]+TRUNK_OPEN_GLOW[1]*Math.sin(T*2.4):0;TrunkExit.draw(x,y,g);
+  if(this.open&&!this.st&&!this.inside&&Opt.ring){const [rx,ry]=P(this.fi+.5,this.fj+.5);X.save();ringAt(rx,ry-TRUNK_RING_DY);X.restore()}},
+ // Particules : feuilles dorées qui montent quand le renard s'efface, poussière quand Lucifer sort
+ leaves(){const [x,y]=P(Sage.x,Sage.y);for(let k=0;k<FOX_LEAVES;k++)this.fx.push({x:x+(R()-.5)*26,y:y-R()*40,vx:(R()-.5)*30,vy:-20-R()*45,a:0,l:.9+R()*.6,s:3+(R()*2|0),c:['#ffd86a','#f2a33a','#fff1b8','#c9e27a'][k%4],sw:R()*6})},
+ puff(){const [x,y]=P(this.ai+TRUNK_MOUTH_I,this.aj+.5);for(let k=0;k<TRUNK_PUFF;k++)this.fx.push({x:x+(R()-.5)*10,y:y-6-R()*10,vx:12+R()*30,vy:-8-R()*14,a:0,l:.5+R()*.4,s:3,c:k%3?'#b8a58a':'#e8d7b0',sw:0})},
+ fxUpd(dt){for(const p of this.fx){p.a+=dt;p.x+=(p.vx+Math.sin(p.a*6+p.sw)*12)*dt;p.y+=p.vy*dt;p.vy*=1-dt*.8}this.fx=this.fx.filter(p=>p.a<p.l)},
+ drawFx(){if(!this.fx.length)return;X.save();for(const p of this.fx){X.globalAlpha=Math.max(0,1-p.a/p.l);X.fillStyle=p.c;X.fillRect(p.x|0,p.y|0,p.s,p.s)}X.restore()}};
+Object.assign(D,{"Le renard s'est écarté : entre dans le tronc creux.":["The fox has stepped aside: go into the hollow trunk.","El zorro se ha apartado: entra en el tronco hueco."]});
+Object.assign(TX,{"Le renard s'est écarté : entre dans le tronc creux.":["Лис отошёл в сторону: залезай в полое бревно.","La vulpo flankeniris: eniru la kavan trunkon."]});
 /* ===== JEU / INTERFACE ===== */
 let Sc={pct:0,lieux:0,kills:0,best:0,top:[]};try{Sc=Object.assign(Sc,JSON.parse(localStorage.getItem('foretScores')))}catch(e){}
 // Progression conservée d'une partie à l'autre : objets déjà ramassés et meilleure part de lieux découverts sur une carte
@@ -4986,7 +5069,7 @@ const Prog={KEY:'foretProg',items:{},map:0,coins:0,purse:0, // purse : bourse de
 Prog.load();
 const SWING_T=.35;/* durée du coup d'épée (s) */
 const Jeu={metal:0,speedM:1,haloM:1,jumpM:1,scoreM:1,magnetR:0,bonus:0,regen:null,swing:0,paused:0,kills:0,killPts:0,armorT:0,got:{},lives:3,mana:100,fxMax:{},lant:1,sword:0,inv:0,over:0,won:0,mode:'arcade',lvl:0,storyPts:0,slot:0,fx:{},msgT:0,hT:0,
-new(){Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Objets.gen();Panneaux.gen();Puits.hideFall();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
+new(){Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Trunk.setup();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Trunk.spawn();Objets.gen();Panneaux.gen();Puits.hideFall();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
 enemies(){return LEVELS[this.lvl].ombres},
 // Composition des ennemis du niveau (hasard à graine) : au moins un de chaque type déjà apparu, les plus faibles étant les plus nombreux
 roster(){const L=this.lvl,rn=seeded(LEVELS[L].seed+555),av=ENEMY_TYPES.map((t,i)=>i).filter(i=>ENEMY_TYPES[i].lvl<=L+1),n=LEVELS[L].ombres,out=av.slice(),w=i=>4-ENEMY_TYPES[i].hp+(i==av[av.length-1]?1:0),tot=av.reduce((a,i)=>a+w(i),0);
@@ -5018,6 +5101,7 @@ take(t){const pot=Pot.get(t);Prog.item(t);Snd.sfx(t=='trap'?'bad':t=='sword'?'sw
  if(Cheat.armor&&this.armorT<=0){this.armorT=ARMOR_RECHARGE;this.inv=1;Snd.sfx('pick');e.kx=-nx*7;e.ky=-ny*7;e.stun=1;this.msg(tr("L'armure de lune te protège !"));return} // le bouclier absorbe un coup puis se recharge
  if(!Cheat.life)this.lives--;Snd.sfx('hurt');this.inv=1.8;e.kx=-nx*7;e.ky=-ny*7;e.stun=1;if(this.lives<=0){this.over=1;Snd.sfx('over');$('over').style.display='flex'}},
 update(dt){if(this.swing>0)this.swing-=dt;if(this.won){Victory.update(dt);const k=Math.min(1,dt*8);cam.x+=(Joueur.x-cam.x)*k;cam.y+=(Joueur.y-cam.y)*k;return}
+ if(Trunk.busy()){Trunk.upd(dt);Weather.upd(dt);return}
  if(Boss.locked()){Boss.upd(dt);Weather.upd(dt);return}
  if(Plaine.freeze()){Plaine.upd(dt);Weather.upd(dt);return}
  if(Panneaux.busy()){Panneaux.upd(dt);return}
@@ -5028,7 +5112,7 @@ update(dt){if(this.swing>0)this.swing-=dt;if(this.won){Victory.update(dt);const 
  const k=Math.min(1,dt*8);cam.x+=(Joueur.x-cam.x)*k;cam.y+=(Joueur.y-cam.y)*k;
  if(this.msgT>0&&(this.msgT-=dt)<=0)$('msg').style.opacity=0;
  if((this.hT-=dt)<=0){this.hT=.15;this.hud()}
- Sage.tick(dt);Panneaux.tick();Plaine.tick();if(Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt&&!LEVELS[Jeu.lvl].et&&!LEVELS[Jeu.lvl].bq){if(Boss.holdsWin())Boss.begin();else if(Sage.holdsWin())Sage.appear();else this.win()}},
+ Sage.tick(dt);Trunk.tick(dt);Panneaux.tick();Plaine.tick();if(Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt&&!LEVELS[Jeu.lvl].et&&!LEVELS[Jeu.lvl].bq){if(Boss.holdsWin())Boss.begin();else if(Sage.holdsWin())Sage.appear();else this.win()}},
 win(){this.won=1;Snd.sfx('win');Score.frozen=1;const j=Joueur;j.path=[];j.act=0;j.c=0;j.k=-1;drag=0;
  const b=Score.breakdown(),total=Score.total(b),rank=Score.rank(total);const story=this.mode=='story';let unl=0;if(story){this.storyPts+=total;const n=Unlock.n;Unlock.add(this.lvl);unl=Unlock.n>n?Unlock.n:0;if(this.lvl>=MAIN_LEVELS-1)Story.clear()}
  Victory.start(total,rank,b,story?0:Score.record(total,rank));Victory.unl=unl},
@@ -5059,11 +5143,11 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
  for(const o of Boss.ents())if(vis(o.s[0],o.s[1]))L.push(o);
  for(const o of Plaine.ents(vis))L.push(o);
  if(HM_ON)for(const t of Relief.tiles){const s=P(t.i+.5,t.j+.5);if(Math.abs(s[0]-cs[0])<vw+40&&s[1]>cs[1]-vh-80&&s[1]<cs[1]+vh+80){t.s=s;t.rl=1;t.d=t.i+t.j+.01;L.push(t)}}
- if(Sage.state!='off'){Sage.s=P(Sage.x,Sage.y);if(vis(Sage.s[0],Sage.s[1])){Sage.d=Sage.x+Sage.y;L.push(Sage)}}
+ if(Sage.state!='off'&&!Sage.gone){Sage.s=P(Sage.x,Sage.y);if(vis(Sage.s[0],Sage.s[1])){Sage.d=Sage.x+Sage.y;L.push(Sage)}}
  if(Opt.deco)for(const c of Life.list){const s=P(c.x,c.y);if(vis(s[0],s[1])){c.s=s;c.d=c.x+c.y;L.push(c)}}
  p.d=p.x+p.y;p.s=P(p.x,p.y);p.pl=1;L.push(p);L.sort((a,b)=>a.d-b.d);
  for(const o of L){const [x,y]=o.s;
-  if(o.rl){Relief.drawTile(o);continue}if(o.pl){if(Plaine.hides())continue;if(this.won)Victory.drawCharacter();else if(Sage.state=='anim')Sage.drawPlayer();else{Skills.drawGhosts();if(this.inv>0&&(T*10|0)%2&&!Skills.dsh)continue;{const hp=Boss.hop();if(hp){X.save();X.translate(0,-hp)}Water.player(()=>p.draw(this.fx.crown>0?.35:1));if(hp)X.restore()}Egg.armor(x,y)}}
+  if(o.rl){Relief.drawTile(o);continue}if(o.pl){if(Plaine.hides()||Trunk.hideP())continue;if(Trunk.drawsP()){Trunk.drawPlayer();continue}if(this.won)Victory.drawCharacter();else if(Sage.state=='anim')Sage.drawPlayer();else{Skills.drawGhosts();if(this.inv>0&&(T*10|0)%2&&!Skills.dsh)continue;{const hp=Boss.hop();if(hp){X.save();X.translate(0,-hp)}Water.player(()=>p.draw(this.fx.crown>0?.35:1));if(hp)X.restore()}Egg.armor(x,y)}}
   else if(o.en)Ennemis.draw(o,x,y)
   else if(o.bd)o.bd(x,y)
   else if(o.gr)Plaine.draw(o,x,y)
@@ -5076,7 +5160,7 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
  X.globalAlpha=1;for(const e of Ennemis.list)if(!e.dead){const s=P(e.x,e.y);if(!vis(s[0],s[1]))continue;const t=e.ty;if(t.sk){Skel.eyes(e,s);continue}const y=s[1]-28*t.h,rr=10*t.w; // lueur puis yeux, aux couleurs du type
   const g=X.createRadialGradient(s[0],y,0,s[0],y,rr);g.addColorStop(0,'rgba('+t.gl+',.55)');g.addColorStop(1,'rgba('+t.gl+',0)');X.fillStyle=g;X.fillRect(s[0]-rr,y-rr,rr*2,rr*2);
   X.fillStyle=t.eye;for(const [ex,ey,rx,ry] of t.eyes){X.beginPath();X.ellipse(s[0]+ex*t.w,s[1]+ey*t.h,rx*t.w,ry*t.h,0,0,7);X.fill()}}
- Skel.glow(vis);Life.glow(X,vis,LG);Seen.watch();if(artP())Polish.glow(vis,LG);Boss.glow(X);Boss.ui(zz,cs);Plaine.glow(X,vis,LG);Skills.draw();X.globalCompositeOperation='source-over';Weather.draw(X);if(this.won)Victory.drawOverlay();if(Sage.state=='anim')Sage.drawCrystal()}};
+ Skel.glow(vis);Life.glow(X,vis,LG);Seen.watch();if(artP())Polish.glow(vis,LG);Boss.glow(X);Boss.ui(zz,cs);Plaine.glow(X,vis,LG);Skills.draw();X.globalCompositeOperation='source-over';Weather.draw(X);Trunk.drawFx();if(this.won)Victory.drawOverlay();if(Sage.state=='anim')Sage.drawCrystal()}};
 
 /* ===== BOSS n°1 : SYLVESTRIS (niveau 3) =====
    Déroulé : à 100 % d'exploration la barrière s'ouvre (fondu noir) → clairière ronde en cul-de-sac, arbre immobile au centre
@@ -6061,11 +6145,12 @@ const SAGE_NODES={
 const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const Sage={state:'off',x:0,y:0,t:0,aT:0,node:null,full:'',shown:0,fast:0,sg:1,s:[0,0],d:0, // états : off, wait, talk, anim, done
 busy(){return this.state=='talk'||this.state=='anim'||Panneaux.busy()||Boss.locked()||Plaine.freeze()},
-holdsWin(){return Jeu.lvl===SAGE_LEVEL&&this.state!='done'}, // le niveau 1 ne se termine qu'après la récompense
-reset(){this.state='off';this.t=0;$('sage').style.display='none';$('sagebtn').style.display='none'},
+holdsWin(){return Jeu.lvl===SAGE_LEVEL&&(this.state!='done'||Trunk.exit&&!Trunk.inside)}, // niveau 1 : après la récompense, il faut entrer dans le tronc // le niveau 1 ne se termine qu'après la récompense
+reset(){this.state='off';this.t=0;this.gone=0;$('sage').style.display='none';$('sagebtn').style.display='none'},
 // Case libre la plus proche du coin haut-droite de la carte
 appear(){if(this.state!='off')return;const ax=SAGE_ANCHOR[0]*N,ay=SAGE_ANCHOR[1]*N;let best=null,bd=1e9;
  for(const [i,j] of Carte.free){const d=(i-ax)**2+(j-ay)**2;if(d<bd){bd=d;best=[i,j]}}
+ if(Trunk.exit)best=Trunk.front(); // devant l'ouverture du tronc
  if(!best){this.state='done';Jeu.win();return}
  this.x=best[0]+.5;this.y=best[1]+.5;Carte.g[best[0]][best[1]]=1;this.state='wait';this.t=0;
  Score.frozen=1; // le temps d'exploration s'arrête à 100 %
@@ -6091,7 +6176,7 @@ upd(dt){let tx=Joueur.x,ty=Joueur.y;
 layout(){const el=$('sage'),cs=P(cam.x,cam.y),sp=P(this.x,this.y),sx=W/2+(sp[0]-cs[0])*Z,sy=H/2+(sp[1]-cs[1])*Z,bw=el.offsetWidth,bh=el.offsetHeight;
  const left=Math.min(Math.max(sx-bw/2,BUB_MARGIN),W-bw-BUB_MARGIN),top=Math.max(sy-SAGE_DRAW_H*Z-bh-BUB_TAIL,BUB_TOP_MIN);
  el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.min(Math.max(sx-left,20),bw-20)+'px')},
-draw(x,y){if(this.state=='talk')Seen.mark('n:sage');const a=Math.min(1,this.t/APPEAR_T),k=.85+.15*easeIO(a),h=SAGE_DRAW_H*k;
+draw(x,y){if(this.state=='talk')Seen.mark('n:sage');const a=Math.min(1,this.t/APPEAR_T)*Trunk.foxA(),k=.85+.15*easeIO(a),h=SAGE_DRAW_H*k;
  X.save();X.globalAlpha=a;X.globalCompositeOperation='lighter';const g=X.createRadialGradient(x,y-h/2,0,x,y-h/2,h*.9);g.addColorStop(0,'rgba(255,210,120,.28)');g.addColorStop(1,'rgba(255,210,120,0)');X.fillStyle=g;X.fillRect(x-h,y-h*1.5,h*2,h*2);
  X.globalCompositeOperation='source-over';shadowAt(x,y,FOX_SHADOW_RX*k,5,.45);
  Fox.draw(x,y,k,P(Joueur.x,Joueur.y)[0]>x+FOX_TURN_DX);if(Opt.ring&&this.state=='wait')ringAt(x,y-h-10);X.restore()},

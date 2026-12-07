@@ -132,3 +132,8 @@ Pixel art redessiné d'après les références de Mél (aucune image copiée : l
 - Décors de toutes les cartes (pixel art) : une partie des souches devient tronc couché à cernes ou tas de bûches, une partie des champignons devient grappe d'amanites rouges à pois ou buisson fleuri aux couleurs du biome ; grand chêne noueux (ruines, plaines, bosquet, cimetière) ; stèles gravées et colonnes brisées parmi les rochers des ruines et du temple.
 - Entrée de la mine du niveau 5 (image 8 de Mél) : arche de pierre et clef de voûte, lueur orange au fond, panneau gravé, rails, wagonnet au cristal vert, lanterne sur poteau.
 - Sortie tronc d'arbre (TrunkExit) : tronc creux couché, mousse, jeunes arbres d'automne, lierre, portail en spirale turquoise animé. Prête, pas encore placée (à utiliser en fin de niveau).
+
+## v25 — le tronc creux relie le niveau 1 au niveau 2 (sources/polish/v25.js, patch_v25.py, après patch_v24.py)
+- Niveau 1 : le tronc creux (trou noir) est posé près du coin haut-droite, décor dégagé autour. À 100 %, le renard apparaît sur le seuil, devant l'ouverture (si Lucifer s'y trouve, il recule d'une case). Après la récompense, le renard s'efface dans un tourbillon de feuilles dorées, l'ouverture luit faiblement et un anneau la signale. Lucifer entre dans le tronc (il rétrécit et disparaît dedans) : écran de fin avec le score. Le niveau 1 ne se termine plus tout seul après la récompense.
+- Niveau 2 : le tronc est posé à la case de départ. Pendant le titre, Lucifer est caché au fond ; dès que le jeu commence, il sort d'un bond (petite poussière) et la partie démarre.
+- TrunkExit.draw(x,y,gw) : gw = intensité du portail (0 = trou noir). Les autres niveaux ne changent pas.
