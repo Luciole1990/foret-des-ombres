@@ -3998,18 +3998,19 @@ const WATER_WADE=.46,WATER_DEEP=.72,WATER_SLOW=.7;          // niveau 5 : seuils
 const WATER_SINK_T=.95,WATER_BACK_T=1.3,WATER_SINK_PX=40;    // noyade : durée de l'enfoncement (s), retour au sol (s), profondeur (px)
 const WATER_DROP_N=12,WATER_DROP_G=420,WATER_FX_T=.7;        // éclaboussure : gouttes, gravité (px/s²), durée (s)
 const Water={sk:-1,dt0:0,safe:null,air:0,wet:0,fx:[],bub:[],
- monde(){return LEVELS[Jeu.lvl].mt&&Zone.cur=='haut'&&Monde.riv},
+ monde(){return LEVELS[Jeu.lvl].mt&&Zone.cur=='haut'&&Monde.riv||Marais.on()},
  // champ lissé des rivières (même formule que Monde.paintWater) ; ponts et passages = terre ferme
  fRiv(x,y){const M=Monde,i0=Math.floor(x),j0=Math.floor(y);if(i0<0||j0<0||i0>=N||j0>=N||M.bridge.has(i0*N+j0)||M.pass.has(i0*N+j0))return 0;
   const i=x-.5,j=y-.5,a=Math.floor(i),b=Math.floor(j),fa=i-a,fb=j-b,v=(p,q)=>p>=0&&q>=0&&p<N&&q<N&&M.riv[p][q]?1:0;
   return(v(a,b)*(1-fa)+v(a+1,b)*fa)*(1-fb)+(v(a,b+1)*(1-fa)+v(a+1,b+1)*fa)*fb},
- depth(x,y){if(Bosquet.on&&Zone.cur=='haut'&&Bosquet.wdp)return Bosquet.field(Bosquet.wdp,x,y)>BQ_DEEP?1:Bosquet.field(Bosquet.wsh,x,y)>.5?.5:0;
+ depth(x,y){if(Marais.on())return Marais.depth(x,y);if(Bosquet.on&&Zone.cur=='haut'&&Bosquet.wdp)return Bosquet.field(Bosquet.wdp,x,y)>BQ_DEEP?1:Bosquet.field(Bosquet.wsh,x,y)>.5?.5:0;
   if(this.monde()){const r=this.fRiv(x,y);return r>WATER_DEEP?1:r>WATER_WADE?.5:0}return 0},
  slow(){return this.monde()&&this.depth(Joueur.x,Joueur.y)>0?WATER_SLOW:1},
  // niveau 5 : les rivières redeviennent franchissables (sauf cascades, parois et cases occupées) ; les chemins tracés au toucher les contournent
  open(C){const M=Monde,g=C.g,occ=new Set(C.objs.map(o=>o.i*N+o.j));this.deepCells=[];
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(M.riv[i][j]&&g[i][j]&&!occ.has(i*N+j)&&!Relief.cliff[i*N+j]&&!M.steep(i,j)){g[i][j]=0;this.deepCells.push([i,j])}
-  if(!Carte._wpath){const f=Carte.path.bind(Carte);Carte._wpath=1;
+  this.pathHook()},
+ pathHook(){if(!Carte._wpath){const f=Carte.path.bind(Carte);Carte._wpath=1;
    Carte.path=(a,b,c,d)=>{if(!Water.monde())return f(a,b,c,d);const g=Carte.g,ch=[];for(const [i,j] of Water.deepCells||[])if(!g[i][j]){g[i][j]=1;ch.push([i,j])}const r=f(a,b,c,d);for(const [i,j] of ch)g[i][j]=0;return r}}},
  splash(x,y,k=1){this.fx.push({x,y,t:0,k,d:Array.from({length:Math.round(WATER_DROP_N*k)},(_,n)=>{const a=n/WATER_DROP_N*6.28+Math.random()*.5,v=40+Math.random()*60;return[Math.cos(a)*v*.9,-(70+Math.random()*90)*k,Math.sin(a)*v*.35]})});
   Snd.nz(.22*k,.12*k,1500,0,1.2);Snd.nz(.12,.06,3800,.05,2)},
@@ -5151,7 +5152,7 @@ const Marais={W:null,B:null,I:null,objs:[],lamps:[],glows:[],rip:[],hut:null,
   for(let py=y0;py<y1;py++)for(let px=x0;px<x1;px++){const u=(px-OX)/32,v=py/16,x=(v+u)/2,y=(v-u)/2;if(x<0||y<0||x>=n||y>=n||!todo[(x|0)*n+(y|0)])continue;
    const f=this.field(x,y);if(f<.28)continue;const o=((py-y0)*iw+px-x0)*4,bay=(BAYER[((py&3)<<2)|(px&3)]/16-.5)*10;
    if(f<.47){const t=smooth(.28,.47,f)*.85;for(let k=0;k<3;k++)d[o+k]=mix(d[o+k],C.wet[k]+bay*.5,t);if(hash2(px,py,41)>.97){d[o]=C.mud[0];d[o+1]=C.mud[1];d[o+2]=C.mud[2]}continue} // rive de boue mouillée
-   const dp=Math.min(1,(f-.47)/.38),n1=vn(px*.045,py*.09,73),n2=vn(px*.13,py*.26,74),scum=1-smooth(.47,.56,f);
+   const dp=Math.min(1,(f-.47)/.38)*.3+smooth(.15,.85,this.fdeep(x,y))*.7,n1=vn(px*.045,py*.09,73),n2=vn(px*.13,py*.26,74),scum=1-smooth(.47,.56,f);
    for(let k=0;k<3;k++){let c=mix(C.shal[k],C.deep[k],dp);c=mix(c,C.mid[k],smooth(.55,.75,n1)*.7);       // reflets plus sombres et plus clairs
     if(n2>.78&&dp<.8)c=mix(c,C.scum[k],(n2-.78)*2.2);c=mix(c,C.scum[k],scum*.8);d[o+k]=Math.floor((c+bay)/6)*6}
    if(dp>.25&&hash2(px>>1,py,42)>.988){d[o]=C.hi[0];d[o+1]=C.hi[1];d[o+2]=C.hi[2]}}                       // éclats de lumière sur l'eau
@@ -5397,6 +5398,39 @@ for(const m of ['draw','steer','corpse','dying','eyes']){const f=Skel[m].bind(Sk
 {const tk=Skel.tick.bind(Skel);Skel.tick=dt=>{tk(dt);Mr.tick(dt)};const gl=Skel.glow.bind(Skel);Skel.glow=vis=>{gl(vis);if(Marais.on()){Marais.glow(vis);Mr.glow(vis)}};
  const sp=Ennemis.spawn.bind(Ennemis);Ennemis.spawn=e=>{sp(e);if(e.ty.mr)Mr.place(e)};const gn=Ennemis.gen.bind(Ennemis);Ennemis.gen=()=>{gn();if(Marais.on())Mr.gen()};
  const wf=Water.drawFx.bind(Water);let last=performance.now();Water.drawFx=()=>{wf();if(Marais.on()){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;Marais.fx(dt);Mr.drawFx()}}}
+/* ===== v27 — L'EAU DU MARAIS : on patauge sur la rive, on se noie au milieu =====
+   Même règle que le niveau 5 (module Water : noyade animée, une vie perdue, retour au dernier endroit sûr).
+   Coordonnées : cases (i,j) entières, ou x,y flottants en cases (cartésien) comme le reste du jeu.
+   Profondeur : 0 terre ou passerelle, .5 rive (on patauge, plus lentement), 1 eau profonde (noyade). */
+const MR_SHALLOW=1;                       // largeur de la rive où l'on patauge (cases d'eau comptées depuis la terre)
+Object.assign(Marais,{
+ D:null,                                  // distance (cases) de chaque case d'eau à la terre ou à la passerelle la plus proche
+ // distance à la terre : parcours en largeur à partir de tout ce qui n'est pas de l'eau libre
+ shore(){this.D=null;if(!this.on()||!this.W)return;
+  const n=N,D=new Uint8Array(n*n).fill(255),q=[];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(!this.water(i,j)){D[i*n+j]=0;q.push(i*n+j)}
+  for(let h=0;h<q.length;h++){const k=q[h],a=k/n|0,b=k%n;
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=a+u,y=b+v;if(x>=0&&y>=0&&x<n&&y<n&&D[x*n+y]==255){D[x*n+y]=D[k]+1;q.push(x*n+y)}}}
+  this.D=D},
+ deep(i,j){return this.water(i,j)&&this.D[i*N+j]>MR_SHALLOW},
+ depth(x,y){if(!this.D)return 0;const i=Math.floor(x),j=Math.floor(y);return!this.water(i,j)?0:this.D[i*N+j]>MR_SHALLOW?1:.5},
+ // champ lissé des eaux profondes (0 … 1), même principe que field() : sert à la couleur de l'eau
+ fdeep(x,y){const i=x-.5,j=y-.5,a=Math.floor(i),b=Math.floor(j),fa=i-a,fb=j-b,v=(p,q)=>this.inMap(p,q)&&this.deep(p,q)?1:0;
+  return(v(a,b)*(1-fa)+v(a+1,b)*fa)*(1-fb)+(v(a,b+1)*(1-fa)+v(a+1,b+1)*fa)*fb},
+ // l'eau n'est plus un mur : les cases d'eau deviennent franchissables ; les chemins tracés au toucher évitent les eaux profondes
+ open(C){if(!this.on()||!this.W||!this.D)return;const g=C.g;Water.deepCells=[];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(this.water(i,j)&&g[i][j]){g[i][j]=0;if(this.deep(i,j))Water.deepCells.push([i,j])}
+  Water.pathHook()}});
+{const dr=Marais.dress.bind(Marais);Marais.dress=C=>{Marais.shore();dr(C);Marais.open(C)}}
+// noyade : la scène (Water.cine) fige la partie comme aux autres niveaux d'eau ; Boss.locked/Boss.upd sont le point d'accroche commun
+// (Boss est défini plus bas dans le fichier : on branche une fois le script chargé)
+setTimeout(()=>{const lk=Boss.locked.bind(Boss),up=Boss.upd.bind(Boss),drowning=()=>Marais.on()&&Quete.s.ph=='drown';
+ Boss.locked=()=>lk()||drowning();
+ Boss.upd=dt=>{up(dt);if(drowning()){Water.tick(dt);Water.cine(dt)}}},0);
+// crapauds et hommes-lézards restent hors de l'eau profonde (le crocodile, la plante et le feu follet ont leurs propres règles)
+{const tm=Carte.tryMove.bind(Carte),dry=o=>Marais.on()&&o.ty&&(o.ty.id=='frog'||o.ty.id=='lizard');
+ Carte.tryMove=(o,dx,dy)=>{if(!dry(o))return tm(o,dx,dy);const was=Marais.deep(Math.floor(o.x),Math.floor(o.y)),go=(i,j)=>!Carte.bl(i,j)&&(was||!Marais.deep(i,j));
+  const nx=o.x+dx;if(go(Math.floor(nx),Math.floor(o.y)))o.x=nx;const ny=o.y+dy;if(go(Math.floor(o.x),Math.floor(ny)))o.y=ny}}
 /* ===== JEU / INTERFACE ===== */
 let Sc={pct:0,lieux:0,kills:0,best:0,top:[]};try{Sc=Object.assign(Sc,JSON.parse(localStorage.getItem('foretScores')))}catch(e){}
 // Progression conservée d'une partie à l'autre : objets déjà ramassés et meilleure part de lieux découverts sur une carte
