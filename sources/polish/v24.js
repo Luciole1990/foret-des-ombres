@@ -162,7 +162,7 @@ const Mine={
 /* --- SORTIE TRONC D'ARBRE (image 3 de Mél, à garder pour les fins de niveau) ---
    Énorme tronc creux couché le long de x (2,8 cases), mousse et jeunes arbres d'automne sur le dessus, lierre qui pend, champignons,
    portail en spirale turquoise qui tourne dans l'ouverture (bout +x, tourné vers l'avant-droite). Pas encore placé sur une carte :
-   TrunkExit.draw(x,y) dessine la sortie, pieds en (x,y) = coin arrière de sa case d'ancrage (même repère que les bâtiments). */
+   TrunkExit.draw(x,y,gw) dessine la sortie (gw = intensité du portail, 0 = trou noir), pieds en (x,y) = coin arrière de sa case d'ancrage (même repère que les bâtiments). */
 const TRUNK_R=.5,TRUNK_X=[.1,2.7],TRUNK_Y=1,TRUNK_HOLE=.7,TRUNK_SPIN=1.6;   // rayon (cases), étendue en x, axe en y, trou (fraction du rayon), tours/s du portail
 const TrunkExit={
  art(){if(this.a)return this.a;const a=this.a=new Art(BLD_W+60,BLD_H,BLD_OX+20,BLD_OY),bark=mkRamp('#9a5a2c'),wood=mkRamp('#d8a868'),au=mkRamp('#d89a2a'),auL=mkRamp('#f2c84a'),auD=mkRamp('#8a5a1e'),
@@ -182,10 +182,10 @@ const TrunkExit={
   // champignons orange au pied, touffes
   for(const [gx,gy] of [[.4,1.6],[1.2,1.62],[2.2,1.58]]){const [cx,cy]=a.q(gx,gy,2);a.disc(cx,cy,3,1.8,(px,py,dx,dy)=>toneOf(mkRamp('#e87830'),3.4-dy,px,py));a.put(cx,cy+2,DECO_CREAM[3]);tuft(a,cx+5,cy+3,null,gx*10|0)}
   a.outline();return a},
- draw(x,y){blitArt(this.art(),x,y);const [hx,hy]=this.art().q(TRUNK_X[1]+.01,TRUNK_Y,TRUNK_R*TZ),cx=x+hx-this.a.ox,cy=y+hy-this.a.oy,r=TRUNK_R*TZ*TRUNK_HOLE*.92,s=T*TRUNK_SPIN*6.283;
+ draw(x,y,gw=1){blitArt(this.art(),x,y);if(gw<=0)return;X.save();X.globalAlpha=gw;const [hx,hy]=this.art().q(TRUNK_X[1]+.01,TRUNK_Y,TRUNK_R*TZ),cx=x+hx-this.a.ox,cy=y+hy-this.a.oy,r=TRUNK_R*TZ*TRUNK_HOLE*.92,s=T*TRUNK_SPIN*6.283;
   X.save();X.translate(cx,cy);X.scale(.55,1);const g=X.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(170,255,240,.95)');g.addColorStop(.5,'rgba(60,220,210,.45)');g.addColorStop(1,'rgba(20,120,130,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,r,0,7);X.fill();
   X.strokeStyle='rgba(190,255,245,.9)';X.lineWidth=2;X.beginPath();for(let t=0;t<3.2*Math.PI;t+=.2){const rr=r*.9*t/(3.2*Math.PI),xx=Math.cos(t+s)*rr,yy=Math.sin(t+s)*rr;t?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.restore();
-  X.save();X.globalCompositeOperation='lighter';const gl=X.createRadialGradient(cx,cy,0,cx,cy,r*3);gl.addColorStop(0,'rgba(80,240,220,.35)');gl.addColorStop(1,'rgba(40,200,200,0)');X.fillStyle=gl;X.fillRect(cx-r*3,cy-r*3,r*6,r*6);X.restore()}};
+  X.save();X.globalCompositeOperation='lighter';const gl=X.createRadialGradient(cx,cy,0,cx,cy,r*3);gl.addColorStop(0,'rgba(80,240,220,.35)');gl.addColorStop(1,'rgba(40,200,200,0)');X.fillStyle=gl;X.fillRect(cx-r*3,cy-r*3,r*6,r*6);X.restore();X.restore()}};
 
 /* --- RUINES ANCIENNES (planche de Mél) : stèle gravée ou colonne brisée parmi les rochers des ruines (thème 1) et du temple (thème 8) --- */
 const RUIN_THEMES=new Set([1,8]),RUIN_STONE=mkRamp('#a8987a');
