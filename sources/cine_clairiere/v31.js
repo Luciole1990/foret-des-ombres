@@ -33,12 +33,12 @@ const CLR_ROWS={repos_face:[0,3],repos_dos:[1,3],repos_profil_d:[2,3],repos_prof
 const CLR_SHEET=new Image();CLR_SHEET.src='__THYM_SHEET__';
 // Répliques [français, anglais, espagnol] ; qui parle
 const CLR_LINES=[
- ['thym',"Hein ?! Qui es-tu ? Je ne t'ai jamais vu dans ces bois !","Huh?! Who are you? I've never seen you in these woods!","¡¿Eh?! ¿Quién eres? ¡Nunca te había visto en este bosque!"],
- ['luc',"Moi ? Je suis Lucifer ! Je viens d'un monde assez éloigné. Et toi, tu es qui ?","Me? I'm Lucifer! I come from a world quite far away. And who are you?","¿Yo? ¡Soy Lucifer! Vengo de un mundo bastante lejano. ¿Y tú, quién eres?"],
- ['thym',"Je m'appelle Thym ! Mais je n'ai pas vraiment le temps de discuter. Je dois retrouver les trois plumes de lune pour rouvrir le nid du vieux phénix.","I'm Thym! But I don't really have time to chat. I have to find the three moon feathers to reopen the old phoenix's nest.","¡Me llamo Thym! Pero no tengo mucho tiempo para charlar. Tengo que encontrar las tres plumas de luna para reabrir el nido del viejo fénix."],
- ['luc',"Trois plumes ?! Tu sais, moi aussi je cherche des cristaux... On pourrait peut-être faire équipe !","Three feathers?! You know, I'm looking for crystals too... Maybe we could team up!","¡¿Tres plumas?! Sabes, yo también busco cristales... ¡Quizá podríamos hacer equipo!"],
+ ['thym',"Hein ?!... Qui es-tu ?... Je ne t'ai jamais vu dans ces bois !","Huh?!... Who are you?... I've never seen you in these woods!","¡¿Eh?!... ¿Quién eres?... ¡Nunca te había visto en este bosque!"],
+ ['luc',"Moi ?... Je suis Lucifer ! Je viens d'un monde assez éloigné. Et toi, tu es qui ?","Me?... I'm Lucifer! I come from a world quite far away. And who are you?","¿Yo?... ¡Soy Lucifer! Vengo de un mundo bastante lejano. ¿Y tú, quién eres?"],
+ ['thym',"Je m'appelle Thym ! Mais je n'ai pas vraiment le temps de discuter. Je dois rassembler les 3 pierres.","I'm Thym! But I don't really have time to chat. I have to gather the 3 stones.","¡Me llamo Thym! Pero no tengo mucho tiempo para charlar. Tengo que reunir las 3 piedras."],
+ ['luc',"Trois pierres ?! Tu sais, moi aussi je cherche des cristaux... On pourrait peut-être faire équipe !","Three stones?! You know, I'm looking for crystals too... Maybe we could team up!","¡¿Tres piedras?! Sabes, yo también busco cristales... ¡Quizá podríamos hacer equipo!"],
  ['thym',"Désolé, petit soleil, mais cette aventure est déjà assez compliquée comme ça ! Bonne chance pour retrouver tes cristaux !","Sorry, little sunshine, but this adventure is complicated enough as it is! Good luck finding your crystals!","Lo siento, solecito, ¡pero esta aventura ya es bastante complicada! ¡Suerte con tus cristales!"],
- ['luc',"Petit soleil ?! ... Bon, d'accord. Bonne chance, Thym !","Little sunshine?! ... Well, all right. Good luck, Thym!","¡¿Solecito?! ... Bueno, vale. ¡Suerte, Thym!"]];
+ ['luc',"Petit soleil ?! ... Bon... ok... Bonne chance avec tes cailloux alors.","Little sunshine?! ... Well... okay... Good luck with your pebbles then.","¡¿Solecito?! ... Bueno... vale... Suerte con tus piedrecitas entonces."]];
 const CLR_NAMES={thym:'Thym',luc:'Lucifer'};
 
 const Clairiere={on:0,C:[S+.5,S+.5],cb:null,it:null,wait:null,last:0,th:null,lu:null,dlg:null,cam:null,fade:0,ending:0,motes:[],_h:0,
