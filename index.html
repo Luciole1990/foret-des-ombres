@@ -98,7 +98,7 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif;color:#ffcf8a}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .h{position:fixed;z-index:2;pointer-events:none;text-shadow:0 1px 3px #000;font-size:15px;top:calc(8px + env(safe-area-inset-top,0px))}
-#tl{left:calc(10px + env(safe-area-inset-left,0px))}#pause{position:fixed;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));padding:7px 12px;font-size:14px}#pct{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:calc(12px + env(safe-area-inset-right,0px));font-size:12px;color:#c9a06a;opacity:.85}#hearts{display:flex;gap:3px;align-items:center}#hearts svg{filter:drop-shadow(0 0 3px rgba(255,70,130,.55))}#hearts svg.e{filter:none}
+#tl{left:calc(10px + env(safe-area-inset-left,0px))}#pause{position:fixed;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));padding:7px 12px;font-size:14px}#pct{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));right:calc(12px + env(safe-area-inset-right,0px));font-size:12px;color:#c9a06a;opacity:.85}#hearts{display:flex;gap:3px;align-items:center;flex-wrap:wrap}#hearts svg{filter:drop-shadow(0 0 3px rgba(255,70,130,.55))}#hearts svg.e{filter:none}
 #fx{margin-top:4px;font-size:13px;color:#c9a6ff;line-height:1.5}
 #msg{left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;font-size:17px;opacity:0;transition:opacity .4s;color:#ffd9a0}
 button{background:#1a0f2a;color:#ffbf6b;border:1px solid #7a4fc0;border-radius:8px;padding:9px 14px;font:inherit;font-size:15px}
@@ -333,7 +333,7 @@ body .pc.pz button::after{left:auto;right:1.4cqw;transform:translateY(-50%) scal
 #hbar{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:6px;font-family:'MedievalSharp',Georgia,serif}
 .hp{box-sizing:border-box;border:7px solid transparent;border-image:var(--pf) 22/7px round;border-radius:6px;background:radial-gradient(ellipse at 50% 50%,#0000 55%,#8a582899 100%) 0 0/100% 100% no-repeat border-box,#d6a35a var(--pt) 0 0/96px;background-origin:border-box;image-rendering:pixelated;color:#4a2a12;text-shadow:0 1px 0 #f3d79a99;box-shadow:0 3px 10px #000a}
 #tl{grid-column:1;justify-self:start;min-width:112px;padding:3px 5px 4px}
-#hearts{gap:1px;justify-content:center}#hearts svg{filter:drop-shadow(0 1px 1px #0009)}#hearts svg.e{filter:none}
+#hearts{gap:1px;justify-content:center;flex-wrap:wrap}#hearts svg{filter:drop-shadow(0 1px 1px #0009)}#hearts svg.e{filter:none}
 #lieux{color:#4a2a12;margin-top:2px;font-size:11.5px;line-height:1.2;text-align:center;font-weight:700;white-space:nowrap}
 #mana{position:relative;margin-top:3px;height:13px;border:2px solid #5a3412;border-radius:7px;background:#2a1608;box-shadow:inset 0 1px 2px #000,0 0 0 1px #d9a44199;overflow:hidden}
 #mana i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(#8fdcff,#2f86e6 55%,#1c4ea6);transition:width .3s}
@@ -4519,7 +4519,7 @@ const POTIONS_PER_MAP=14,SWORD_SPARE=0,PT_DRAW=30,POT_ICON=32; // potions par ca
 const PTS_RARITY={common:10,uncommon:15,rare:25,epic:40,legendary:80};
 const RARITY_COL={common:'#9aa0b3',uncommon:'#5fd08e',rare:'#6aa2ff',epic:'#c48cff',legendary:'#ffc34d'};
 const MANA_MAX=100,MANA_REGEN=4; // jauge de mana : 0 à 100, se recharge de MANA_REGEN par seconde (aucune compétence ne la consomme encore)
-const MAX_LIVES=5,MIN_LIVES=1,HALO_MAX=2,TRAP_HALO=.55,MAGNET_SPEED=5; // MIN_LIVES : le sacrifice ne tue pas
+const MAX_LIVES=10,MIN_LIVES=1,HALO_MAX=2,TRAP_HALO=.55,MAGNET_SPEED=5; // MIN_LIVES : le sacrifice ne tue pas
 const potSheet=new Image();potSheet.src=POTION_DATA.spritesheet.file;
 const Pot=PotionCatalog.create(POTION_DATA,potSheet);
 const potIcons={};
@@ -5797,7 +5797,7 @@ win(){this.won=1;Snd.sfx('win');Score.frozen=1;const j=Joueur;j.path=[];j.act=0;
  Victory.start(total,rank,b,story?0:Score.record(total,rank));Victory.unl=unl},
 hud(){const HP='M12 20.5C5 15 2 11.5 2 7.6 2 4.6 4.3 2.5 7 2.5c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.7 0 5 2.1 5 5.1 0 3.9-3 7.4-10 12.9z';let h='';
  // cœur plein : rubis dégradé, contour sombre, liseré clair et reflets ; cœur vide : creux sombre
- for(let k=0;k<5;k++)h+=k<this.lives?'<svg width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="url(#hf)" stroke="#4b0b1d" stroke-width="1.7" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="none" stroke="url(#hr)" stroke-width=".9" stroke-linejoin="round" opacity=".55"/><ellipse cx="7.3" cy="6.6" rx="2.6" ry="1.4" transform="rotate(-38 7.3 6.6)" fill="#fff" opacity=".8"/><circle cx="11.2" cy="4.9" r=".8" fill="#fff" opacity=".85"/></svg>':'<svg class="e" width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="#3a1d17" stroke="#6a3a2a" stroke-width="1.5" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="#241008" opacity=".85"/></svg>';$('hearts').innerHTML=h;
+ for(let k=0;k<MAX_LIVES;k++)h+=k<this.lives?'<svg width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="url(#hf)" stroke="#4b0b1d" stroke-width="1.7" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="none" stroke="url(#hr)" stroke-width=".9" stroke-linejoin="round" opacity=".55"/><ellipse cx="7.3" cy="6.6" rx="2.6" ry="1.4" transform="rotate(-38 7.3 6.6)" fill="#fff" opacity=".8"/><circle cx="11.2" cy="4.9" r=".8" fill="#fff" opacity=".85"/></svg>':'<svg class="e" width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="#3a1d17" stroke="#6a3a2a" stroke-width="1.5" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="#241008" opacity=".85"/></svg>';$('hearts').innerHTML=h;
  const nl=Carte.locs.filter(l=>l.found).length,mp=Math.round(this.mana*100/MANA_MAX);
  $('lieux').textContent=(this.mode=='story'?tr('Niv. {0}',this.lvl+1)+' · ':'')+tr('Lieux')+' '+nl+'/'+Carte.locs.length;
  $('mana').firstChild.style.width=mp+'%';$('mana').lastChild.textContent=tr('Mana')+' '+mp+' %';
