@@ -35,3 +35,6 @@ Coordonnées grille (x,y) en cases, projection `P()` du jeu, carte de 30×30 don
 
 ## Thym (PNJ caméo original)
 Jeune écuyer blond aux taches de rousseur. Il porte un bonnet tricoté vert sapin à pompon crème, une cape vert sapin trop longue, un tabard ocre brodé d'une plume de phénix, une lanterne de poche et une épée en bois trop grande qui traîne au sol. Sa quête : les trois plumes de lune qui rouvriront le nid du vieux phénix. C'est un personnage original : aucun nom, objet ni lieu d'une autre licence.
+
+## Ambiance (v31c)
+Vent par rafales (Snd.nz), hulotte, pas, feuilles portées par le vent et lucioles : `tickAmb` dans v31.js. La cinématique se lance via `Title.play` : après `Jeu.new()` du niveau 2, avant le panneau du chapitre.

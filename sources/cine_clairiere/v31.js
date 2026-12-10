@@ -60,7 +60,7 @@ const Clairiere={on:0,C:[S+.5,S+.5],cb:null,it:null,wait:null,last:0,th:null,lu:
   addEventListener('keydown',e=>{if(!self.on)return;if(e.key=='Escape')self.skip();else if(e.key==' '||e.key=='Enter'||e.key=='ArrowRight')self.tap();else return;e.preventDefault();e.stopPropagation()},true)},
 
  // ---- Démarrage : la carte du niveau 2 est déjà prête ; on la remplace par la clairière, puis Jeu.new() la recrée à la fin
- play(cb){this.cb=cb;this.on=1;this.ending=0;Jeu.paused=1;drag=0;$('pz').style.display='none';
+ play(cb){this.cb=cb;this.on=1;this.ending=0;this.gust=0;this.gT=2.5;this.owlT=7+Math.random()*4;this.stT=0;this.lv=[];this.ff=null;this.lastJ=null;try{Snd.start()}catch(e){}Jeu.paused=1;drag=0;$('pz').style.display='none';
   setSize(CLR_N);this.C=[S+.5,S+.5];TH=THEMES[LEVELS[CLR_LEVEL].th];SpriteCache.clear();rng=seeded(CLR_SEED);Carte.gen();rng=Math.random;
   Ennemis.list=[];Objets.list=[];Sage.reset();Panneaux.reset();Weather.reset({});Life.reset();Lum.reset();Skills.reset();Joueur.reset();Boss.zm=1;Jeu.won=0;
   // tronc creux à l'entrée du passage arrière (même objet que Trunk.tryAt, sans la recherche de place)
@@ -96,7 +96,7 @@ const Clairiere={on:0,C:[S+.5,S+.5],cb:null,it:null,wait:null,last:0,th:null,lu:
    const r=this.it.next();if(r.done){this.it=null;break}this.wait=r.value;if(typeof r.value=='number')break}
   if(this.tgo&&Trunk.busy())Trunk.upd(dt);else Trunk.fxUpd(dt);
   if(this.lu.on)Joueur.upd(dt);
-  this.tickThym(dt);this.tickLu(dt);this.tickDlg(dt);this.tickCam(dt);Life.upd(dt);Weather.upd(dt);this.tickMotes(dt)},
+  this.tickThym(dt);this.tickLu(dt);this.tickDlg(dt);this.tickCam(dt);Life.upd(dt);Weather.upd(dt);this.tickMotes(dt);this.tickAmb(dt)},
 
  // ---- Script de la scène
  *script(){const th=this.th,L=this.lu,c=this.C,J=Joueur,E=CLR_EXITS,n=v=>{const k=Math.hypot(v[0],v[1]);return[v[0]/k,v[1]/k]},at=(v,d)=>{const u=n(v);return[c[0]+u[0]*d,c[1]+u[1]*d]};
@@ -214,14 +214,30 @@ const Clairiere={on:0,C:[S+.5,S+.5],cb:null,it:null,wait:null,last:0,th:null,lu:
    X.fillStyle=g;X.beginPath();X.moveTo(x+ox-w*.6,y+oy);X.lineTo(x+ox+w*.6,y+oy);X.lineTo(x+w,y);X.lineTo(x-w,y);X.closePath();X.fill();
    X.fillStyle='rgba(255,245,210,'+a*.9+')';X.beginPath();X.ellipse(x,y,w*1.3,w*.55,0,0,7);X.fill()}
   for(const m of this.motes){const [x,y]=P(m.x,m.y,m.z),al=m.a*(.5+.5*Math.sin(T*m.f+m.ph));X.fillStyle='rgba(255,236,170,'+al+')';X.fillRect(Math.round(x),Math.round(y),1.5,1.5)}
+  for(const f of this.ff||[]){const [x,y]=P(f.x,f.y,f.z),al=Math.max(0,Math.sin(T*f.f*2+f.ph))**2,g=X.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,'rgba(220,255,140,'+.7*al+')');g.addColorStop(1,'rgba(160,230,90,0)');X.fillStyle=g;X.fillRect(x-9,y-9,18,18)}
   const t=this.th;if(t.a>0){const [x,y]=P(t.x,t.y),lx=x+(t.flip?-6:6),ly=y-8,g=X.createRadialGradient(lx,ly,0,lx,ly,22);g.addColorStop(0,'rgba(255,200,110,'+.35*t.a*t.lant+')');g.addColorStop(1,'rgba(255,150,60,0)');X.fillStyle=g;X.fillRect(lx-22,ly-22,44,44)}
   X.globalCompositeOperation='source-over';
+  for(const l of this.lv){const [x,y]=P(l.x,l.y,l.z),k=Math.sin(l.ph);X.save();X.translate(x,y);X.rotate(l.ph*.7);X.globalAlpha=.85;X.fillStyle=l.c;X.fillRect(-2,-1,4,Math.max(.8,2*Math.abs(k)));X.restore()}
   const L=this.lu;if(L.emo&&L.on){const [x,y]=P(Joueur.x,Joueur.y);this.drawEmote(x,y-L.h-CLR_HEAD.luc*L.sy-12,L.emo,L.emoT)}},
  drawEmote(x,y,s,tl){const k=Math.min(1,(1.4-tl)*8),sc=.6+.4*easeIO(k)+(k<1?0:0),a=Math.min(1,tl*4);X.save();X.globalAlpha=a;X.translate(x,y);X.scale(sc,sc);
   X.font='bold 16px Georgia,serif';const w=Math.max(22,X.measureText(s).width+12),h=21;
   X.fillStyle='#f3e2b8';X.strokeStyle='#7a5230';X.lineWidth=2;const rr=6,x0=-w/2,y0=-h;X.beginPath();X.moveTo(x0+rr,y0);X.arcTo(x0+w,y0,x0+w,y0+h,rr);X.arcTo(x0+w,y0+h,x0,y0+h,rr);X.arcTo(x0,y0+h,x0,y0,rr);X.arcTo(x0,y0,x0+w,y0,rr);X.closePath();X.fill();X.stroke();
   X.beginPath();X.moveTo(-4,-1);X.lineTo(0,5);X.lineTo(4,-1);X.closePath();X.fill();X.stroke();X.fillStyle='#f3e2b8';X.fillRect(-3,-3,6,3);
   X.fillStyle=s=='!'?'#c8402a':'#3b2410';X.textAlign='center';X.textBaseline='middle';X.fillText(s,0,-h/2+1);X.restore()},
+ // ---- Ambiance : rafales de vent (son + feuilles portées), hulotte au loin, pas de Lucifer et de Thym, lucioles
+ tickAmb(dt){const c=this.C,J=Joueur,t=this.th;
+  this.gT-=dt;if(this.gT<=0){this.gT=5+Math.random()*5;this.gust=1;Snd.nz(2.8,.11,380,0,.6);Snd.nz(2.4,.05,950,.35,.8);Snd.rustle()}
+  this.gust=Math.max(0,this.gust-dt*.45);
+  this.owlT-=dt;if(this.owlT<=0){this.owlT=9+Math.random()*6;Snd.tone(360,.32,'sine',.06,0,300,'a');Snd.tone(300,.5,'sine',.06,.45,240,'a')}
+  // feuilles qui tombent des cimes, poussées par les rafales
+  if(this.lv.length<16&&Math.random()<dt*(2.2+this.gust*6))this.lv.push({x:c[0]+(Math.random()-.5)*CLR_R*2.2,y:c[1]+(Math.random()-.5)*CLR_R*2.2,z:110+Math.random()*50,vz:-(14+Math.random()*12),ph:Math.random()*6.3,c:['#9ad08a','#6fae6a','#d8c27a','#c98a4a'][Math.random()*4|0]});
+  for(const l of this.lv){l.z+=l.vz*dt;l.x+=(.35+this.gust*1.6)*dt;l.y+=(.12+this.gust*.5)*dt;l.ph+=dt*(3+this.gust*5)}this.lv=this.lv.filter(l=>l.z>0);
+  // lucioles : petites lueurs qui dérivent dans la clairière
+  if(!this.ff)this.ff=Array.from({length:12},()=>({x:c[0]+(Math.random()-.5)*CLR_R*1.7,y:c[1]+(Math.random()-.5)*CLR_R*1.7,z:6+Math.random()*26,a:Math.random()*6.3,ph:Math.random()*6.3,f:.6+Math.random()*1.2}));
+  for(const f of this.ff){f.a+=(Math.random()-.5)*dt*3;f.x+=Math.cos(f.a)*dt*.22;f.y+=Math.sin(f.a)*dt*.22;f.z+=Math.sin(T*f.f+f.ph)*dt*5;if(Math.hypot(f.x-c[0],f.y-c[1])>CLR_R*.95)f.a=Math.atan2(c[1]-f.y,c[0]-f.x)}
+  // pas (petits froissements d'herbe) quand quelqu'un marche ou court
+  this.stT-=dt;const lj=this.lastJ,mvL=lj&&this.lu.on&&Math.hypot(J.x-lj[0],J.y-lj[1])>dt*.6,mvT=t.mv&&t.a>.2;this.lastJ=[J.x,J.y];
+  if(this.stT<=0&&(mvL||mvT)){this.stT=mvT?.17:.3;Snd.nz(.07,mvT?.06:.045,mvT?2600:1900,0,1.2);Snd.tone(mvT?170:130,.05,'sine',.03,0,90,'s')}},
  tickMotes(dt){const c=this.C;while(this.motes.length<34)this.motes.push({x:c[0]+(Math.random()-.5)*CLR_R*1.8,y:c[1]+(Math.random()-.5)*CLR_R*1.8,z:4+Math.random()*60,v:.08+Math.random()*.15,a:.25+Math.random()*.45,f:1+Math.random()*3,ph:Math.random()*6.3,l:4+Math.random()*6});
   for(const m of this.motes){m.l-=dt;m.z+=Math.sin(T*.8+m.ph)*dt*3;m.x+=m.v*dt;m.y+=m.v*.4*dt}this.motes=this.motes.filter(m=>m.l>0)},
  leaves(x,y){const [sx,sy]=P(x,y);for(let k=0;k<FOX_LEAVES;k++)Trunk.fx.push({x:sx+(Math.random()-.5)*26,y:sy-Math.random()*40,vx:(Math.random()-.5)*30,vy:-20-Math.random()*45,a:0,l:.9+Math.random()*.6,s:3+(Math.random()*2|0),c:['#9ad08a','#5f9a5a','#d8c27a','#3e7a54'][k%4],sw:Math.random()*6});
