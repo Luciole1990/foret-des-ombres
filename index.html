@@ -92,7 +92,16 @@
 #bagp .lq-o .sw em{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;padding-left:8px;font:700 11px/1 Georgia,serif;font-style:normal;color:#fff1cc;text-shadow:0 1px 1px #000}
 #bagp .lq-o .ba{margin-top:6px}
 @media(max-height:450px){.lm{grid-template-columns:minmax(0,1fr) 170px}.lm .lq-c{padding:4px 4px 14px}.lm .lq-b{grid-column:1;grid-row:3}.lm .lq-lv{grid-column:2;grid-row:3}.lm .lq-d{grid-column:1/3}.lm .lq-c #bperso{width:100%;height:auto}}
-</style><style>.ab:has(.skimg){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}.skimg{position:absolute;left:50%;top:50%;width:122%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%) scale(1.18);display:block;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}.cp-c .skimg{position:static;width:100%;transform:none}</style></head><body>
+</style><style>.ab:has(.skimg){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}.skimg{position:absolute;left:50%;top:50%;width:122%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%) scale(1.18);display:block;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}.cp-c .skimg{position:static;width:100%;transform:none}</style><style>
+#mp-hud{position:fixed;z-index:6;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 10px;font:700 14px Georgia,serif;color:#fff1cc;background:rgba(20,10,4,.78);border:2px solid #c8933a;border-radius:10px;pointer-events:none;white-space:nowrap}
+#mp-hud b{font-size:16px;margin-right:2px}#mp-hud span{display:flex;align-items:center;gap:4px;opacity:.85}#mp-hud span.me{opacity:1;text-shadow:0 0 6px var(--c)}
+#mp-hud i{width:12px;height:12px;border-radius:3px;background:var(--c);border:1.5px solid #000a}
+#mp-res{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+#mp-res .pc{display:block}#mp-res .rk{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:16px;text-align:left}#mp-res .rk i{width:14px;height:14px;border-radius:3px;background:var(--c);border:1.5px solid #000a}#mp-res .rk b{margin-left:auto}
+#mp-res button{display:block;width:100%;margin:6px 0 0}
+#pzc button.on{background:linear-gradient(#ffe08a,#c8891e);color:#2a1408;border-color:#5a3412}
+</style>
+</head><body>
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Lucifer : Le porteur de lumière</title>
 <meta name="claude:search" content="Jeu d'aventure et d'exploration en 2D isométrique, de nuit, à jouer sur téléphone ou ordinateur. On guide une petite flamme-guimauve qui éclaire la forêt, ramasse des objets, combat des ombres, rencontre des personnages et affronte des boss, niveau après niveau. Pixel art sombre façon Zelda ou Golden Sun, avec cinématiques et musique."><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap"><style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif;color:#ffcf8a}
@@ -3075,6 +3084,12 @@ Spr.dead=(x,y,h)=>{const r=Spr.r2,a=newTree(),H0=50+h*26,ph=r()*6,rp=mkRamp(TH.d
  br(.38,-1,24,2.6);br(.52,1,26,2.8);br(.68,-1,20,2.2);br(.8,1,17,1.9);br(.93,-.2,15,1.6);
  for(let k=0;k<5;k++){const t=.55+k*.09,bx=ctr(t),by=oy-t*H0,sd=k%2?1:-1;a.line(bx,by,bx+sd*(6+r()*6),by-4-r()*6,toneOf(rp,1.2,k,0))} // brindilles
  a.outline();blitArt(a,x,y)};
+Spr.cactus=(x,y,h)=>{const r=Spr.r2,a=newTree(),H0=44+h*26,rp=mkRamp(TH.tree[1]),seed=(h*83|0)+11,ox=TREE_OX,oy=TREE_OY;
+ const sk=(px,py,u,k=0)=>toneOf(rp,2.2-u*1.3+Math.sin(px*1.7+seed)*.35+(vn(px*.9,py*.2,seed+k)-.5)*.5,px,py);
+ tline(a,ox,oy,ox,oy-H0,5.2,4.2,(px,py,u)=>sk(px,py,u));
+ const arm=(t,sd,L,H)=>{const by=oy-H0*t;tline(a,ox,by,ox+sd*L,by,2.8,2.6,(px,py,u)=>sk(px,py,u,3));tline(a,ox+sd*L,by,ox+sd*L,by-H,2.7,2.3,(px,py,u)=>sk(px,py,u,5))};
+ arm(.38,-1,10+r()*4,12+r()*8);arm(.55,1,11+r()*4,14+r()*8);
+ a.outline();blitArt(a,x,y)};
 Spr.pine=(x,y,h)=>{const r=Spr.r2,alt=h>.75&&TH.alt,cs=artP()?Polish.pineCs(h):alt?TH.alt:TH.tree,round=alt?TH.altRound:TH.kind=='round';
  if(artP()){const sp=Polish.species(h);if(sp!='pine'&&sp!='fir'){Polish.tree(sp,x,y,h);return}}else if(round){Spr.roundTree(x,y,h,cs);return}
  const a=newTree(),ox=TREE_OX,oy=TREE_OY,rp=mkRamp(cs[1]),rpL=mkRamp(cs[2]||cs[1]),tk=mkRamp(TH.trunk),seed=(h*113|0)+9,snowRp=TH.snow?mkRamp(TH.snow):null;
@@ -3107,6 +3122,7 @@ Spr.roundTree=(x,y,h,cs)=>{const r=Spr.r2,a=newTree(),ox=TREE_OX,oy=TREE_OY,R0=1
 {const st=Spr.stump,mu=Spr.mush;Spr.stump=(x,y,h)=>!artP()?st(x,y,h):h<1/6?Deco.log(x,y,h):h<2/6?Deco.pile(x,y,h):st(x,y,h);
  const rk=Spr.rock;Spr.rock=(x,y,h)=>artP()&&RUIN_THEMES.has(THEMES.indexOf(TH))&&h>4/6?Deco.stele(x,y,h):rk(x,y,h);
  Spr.mush=(x,y,h)=>!artP()||TH.ice?mu(x,y,h):h>3/6&&h<4/6&&!TH.glow?Deco.amanita(x,y,h):h>4/6&&h<5/6&&Polish.cfg().fl?Deco.bush(x,y,h):mu(x,y,h)}
+{const pn=Spr.pine;Spr.pine=(x,y,h)=>TH.kind=='cactus'?Spr.cactus(x,y,h):pn(x,y,h)}
 for(const t of ['pine','dead','rock','tomb','stump','mush']){Spr['_'+t]=Spr[t];Spr[t]=(x,y,h)=>{const e=SpriteCache.get(t,h);const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;const sw=(t=='pine'||t=='dead')&&!Opt.noAnim&&artP()?Polish.sway(x,y,t=='dead'):0;
  if(sw){X.save();X.transform(1,0,sw,1,-sw*y,0);X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.restore()}else X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.imageSmoothingEnabled=sm}}
 
@@ -4565,9 +4581,9 @@ reachable(){const set=new Uint8Array(N*N),off=[],sp=Math.ceil(LIGHT_BASE_R/28);l
  return{set,n}},
 pct(){return Math.round(this.cnt*100/this.reach.n)},
 rt(){return this.R/45},
-upd(dt){const p=Joueur;this.R+=(150*Jeu.mult()-this.R)*Math.min(1,dt*3);
- const [sx,sy]=P(p.x,p.y),r=this.R,n=Math.ceil(r/28);
- for(let i=Math.floor(p.x)-n;i<=Math.floor(p.x)+n;i++)for(let j=Math.floor(p.y)-n;j<=Math.floor(p.y)+n;j++){
+upd(dt){const p=Joueur;this.R+=(150*Jeu.mult()-this.R)*Math.min(1,dt*3);this.light(p.x,p.y,this.R)},
+light(px,py,r){const [sx,sy]=P(px,py),n=Math.ceil(r/28);
+ for(let i=Math.floor(px)-n;i<=Math.floor(px)+n;i++)for(let j=Math.floor(py)-n;j<=Math.floor(py)+n;j++){
   if(i<2||j<2||i>N-3||j>N-3||this.seen[i*N+j])continue;const [a,b]=P(i+.5,j+.5);
   if(((a-sx)/r)**2+((b-sy)/(r*.8))**2<.45){this.seen[i*N+j]=1;if(this.reach.set[i*N+j])this.cnt++}}
  E.save();E.setTransform(1/EXP_SCALE,0,0,1/EXP_SCALE,0,0);E.translate(sx,sy);E.scale(1,.8);const g=E.createRadialGradient(0,0,0,0,0,r*.9);EXP_STOPS.forEach(([o,a])=>g.addColorStop(o,'rgba(255,255,255,'+a+')'));
@@ -4719,7 +4735,8 @@ const LIFE_THEMES=[ // un par thème (LEVELS[i].th) : délai entre apparitions (
  {gap:[3,6],max:6,k:[['deer',3],['owl',3],['rabbit',2],['squirrel',2]],fly:{n:5,c:'190,255,120'}},
  {gap:[3,6],max:5,k:[['frog',5],['heron',2],['bat',2],['mouse',1]],fly:{n:4,c:'170,255,170'}},
  {gap:[3,7],max:5,k:[['bat',3],['dove',3],['gecko',4]],fly:{n:3,c:'255,220,130'}},
- {gap:[8,14],max:2,k:[['bat',1]],fly:{n:5,c:'200,150,255',big:1}}];
+ {gap:[8,14],max:2,k:[['bat',1]],fly:{n:5,c:'200,150,255',big:1}},
+ {gap:[4,8],max:4,k:[['gecko',4],['crow',2],['bat',2],['mouse',2]],fly:{n:2,c:'255,225,150'}}];
 
 // Outils de dessin : teintes, dégradés de volume, contours (animaux, cristaux)
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),shadeHex=(h,k)=>'rgb('+hexRgb(h).map(v=>Math.round(k<=1?v*k:v+(255-v)*(k-1))).join(',')+')';
@@ -4871,7 +4888,8 @@ const THEMES=[
  /* 7 le bosquet aux lucioles : forêt dense, monolithes, lueurs vertes */{ground:['#0e2b22','#113228','#0c251d','#14382c'],patch:'#1a4a38',center:'#245a44',edge:'#04150f',blade:'#2f7a55',tree:['#0a3326','#0f4735','#166048'],trunk:'#2a1c12',rock:['#4a3c2e','#7a634a'],glow:'#b6ff5c',mush:['#b6ff5c','#7aff9a','#c9843a'],mix:[.13,.03,.08,0,.01,.03]},
  /* 8 le marais : arbres morts, feuilles au sol, ambiance sombre */{ground:['#14190f','#181f12','#11160c','#1b2315'],patch:'#26301a',center:'#2f3a20',edge:'#070a05',blade:'#3f5a2a',tree:['#1a2a14','#243a1a','#2f4a22'],trunk:'#2a2418',dead:'#4a4538',rock:['#2c3028','#4a5044'],tomb:'#4a4f44',stump:['#2a2418','#4a3d28'],glow:'#9aff8a',mush:['#8aff9a','#c0e070','#a0b050'],mix:[.02,.16,.05,.03,.04,.05]},
  /* 9 le temple : sol de pierre, colonnes (roches) et stèles */{ground:['#2a2830','#302e38','#26242c','#35323d'],patch:'#3d3a48',center:'#4a4658',edge:'#0c0b10',blade:'#4a4658',tree:['#2a2830','#35323d','#403c4a'],trunk:'#2a2830',rock:['#4a4658','#7a7590'],tomb:'#6a657a',glow:'#ffd27a',mix:[0,0,.12,.06,0,0]},
- /* 10 niveau final : monde violet des portails */{ground:['#14101e','#181326','#110d1a','#1c162c'],patch:'#261d3c',center:'#31254c',edge:'#06040c',blade:'#5a3f90',tree:['#1a1030','#271848','#3a2468'],trunk:'#1f1030',dead:'#3a2a58',rock:['#2c2444','#5a4a8a'],tomb:'#5a4a8a',glow:'#c07aff',mush:['#c07aff','#ff7ae0','#7ac8ff'],mix:[.05,.06,.07,.03,.01,.04]}
+ /* 10 niveau final : monde violet des portails */{ground:['#14101e','#181326','#110d1a','#1c162c'],patch:'#261d3c',center:'#31254c',edge:'#06040c',blade:'#5a3f90',tree:['#1a1030','#271848','#3a2468'],trunk:'#1f1030',dead:'#3a2a58',rock:['#2c2444','#5a4a8a'],tomb:'#5a4a8a',glow:'#c07aff',mush:['#c07aff','#ff7ae0','#7ac8ff'],mix:[.05,.06,.07,.03,.01,.04]},
+ /* 11 l'arène du désert : sable éclairé par la lune, cactus, grès, arbres morts */{kind:'cactus',ground:['#7d6a45','#85714a','#766340','#8d794f'],patch:'#a08a58',center:'#b09a66',edge:'#2a2112',blade:'#9a8a50',tree:['#2c5a3c','#3a7249','#4c8d5a'],trunk:'#3a2a18',dead:'#6b5535',rock:['#6a5035','#a8845a'],stump:['#4a3520','#6a4e30'],glow:'#ffd27a',mush:['#ffd27a','#e0a050','#c9843a'],mix:[.05,.012,.07,0,0,0]}
 ].map(t=>({...TH_DEFAULT,...t}));
 if(ART_POLISH.has(0)){Object.assign(THEMES[0],{ground:['#191c12','#222817','#16170f','#262a18'],patch:'#2b3320',center:'#363423'});LIFE_THEMES[0].k.push(['owl',2]);LIFE_THEMES[0].fly.n=3}
 if(ART_POLISH.has(5))LIFE_THEMES[5].k=[['crow',3],['bat',2],['gecko',3],['mouse',1]]; // colline en feu : pas de cerfs ni d'écureuils
@@ -4889,7 +4907,9 @@ const LEVELS=[
  {biome:"Temple",icon:"🏛️",name:"Le temple",seed:204,n:52,tp:1,lieux:16,ombres:22,vit:1.4,th:8,wx:{tint:'rgba(20,10,30,.15)'},txt:"Un temple ancien aux nombreuses salles. Tu y apprendras beaucoup sur ce qui est arrivé à la Lanterne."},
  {biome:"Mondes des portails",icon:"🌀",name:"Le dernier niveau",seed:217,n:54,lieux:16,ombres:25,vit:1.5,th:9,wx:{tint:'rgba(40,10,70,.18)'},txt:"Le Roi sans Visage t'attend derrière trois portails : le désert, le rêve et le cauchemar. Dernière nuit."},
  // Niveau bonus caché : accessible seulement par le château de l'écran d'accueil (hors liste des cartes, de l'histoire et du Grimoire)
- {biome:"Château",icon:"🏰",name:"Le château",seed:230,n:56,lieux:16,ombres:28,vit:1.45,th:8,wx:{tint:'rgba(30,10,45,.2)',flies:.3},txt:"Un château qui ne figure sur aucune carte. Les ombres de tous les territoires s'y sont réfugiées."}];
+ {biome:"Château",icon:"🏰",name:"Le château",seed:230,n:56,lieux:16,ombres:28,vit:1.45,th:8,wx:{tint:'rgba(30,10,45,.2)',flies:.3},txt:"Un château qui ne figure sur aucune carte. Les ombres de tous les territoires s'y sont réfugiées."},
+ // Arène multijoueur (hors histoire et arcade) : carte fixe 60x60, mêmes cases pour tous les joueurs (graine)
+ {biome:"Désert",icon:"🏜️",name:"L'arène du désert",seed:240,n:60,lieux:0,ombres:8,vit:1.2,th:10,wx:{wind:.5,tint:'rgba(40,25,5,.12)'},txt:"Sous la lune, le sable s'étend à perte de vue. Éclaire-le avant les autres."}];
 const MAIN_LEVELS=10,BONUS_LVL=10; // les 10 niveaux de l'histoire, puis le niveau bonus
 // Cartes débloquées (persistant) : la carte suivante s'ouvre en gagnant un niveau du mode histoire ; l'arcade permet de rejouer les cartes débloquées.
 const UNLOCK_ALL_MAPS=false; // jeu normal : les cartes se débloquent en gagnant les niveaux (la lune de l'accueil permet de tout ouvrir pour tester)
@@ -6234,7 +6254,7 @@ const Clairiere={on:0,C:[S+.5,S+.5],cb:null,it:null,wait:null,last:0,th:null,lu:
   C.ground=Terrain.build(C,'full')}};
 
 const Jeu={metal:0,speedM:1,haloM:1,jumpM:1,scoreM:1,magnetR:0,bonus:0,regen:null,swing:0,paused:0,kills:0,killPts:0,armorT:0,got:{},lives:3,mana:100,fxMax:{},lant:1,sword:0,inv:0,over:0,won:0,mode:'arcade',lvl:0,storyPts:0,slot:0,fx:{},msgT:0,hT:0,
-new(){Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Trunk.setup();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Trunk.spawn();Objets.gen();Panneaux.gen();Puits.hideFall();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();if(L.rn)Ruines.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
+new(){Multi.off();Prog.sync();try{Snd.start()}catch(e){}const L=LEVELS[this.lvl];setSize(L.n);TH=THEMES[L.th];SpriteCache.clear();rng=seeded(L.seed);Carte.gen();Trunk.setup();Weather.reset(L.wx);Joueur.reset();if(L.mt){Joueur.x=Monde.spawn[0];Joueur.y=Monde.spawn[1]}if(L.hl){Joueur.x=Colline.spawn[0];Joueur.y=Colline.spawn[1]}if(L.bq){Joueur.x=BQ_BACK[0];Joueur.y=BQ_BACK[1]}Life.reset();Sage.reset();Trunk.spawn();Objets.gen();Panneaux.gen();Puits.hideFall();if(L.mt)Zone.afterNew();if(L.bq)Bosquet.afterNew();if(L.hl)Colline.afterNew();if(L.et)Etages.afterNew();if(L.rn)Ruines.afterNew();rng=Math.random;Ennemis.gen();Lum.reset();this.kills=0;this.killPts=0;this.got={};this.mana=MANA_MAX;Skills.reset();this.fxMax={};this.lives=Math.min(MAX_LIVES,DIFF[Opt.diff].lives+(Shop.has('heart')?1:0));this.lant=Shop.has('lamp')?1.2:1;this.sword=0;this.armorT=0;this.swing=0;this.inv=0;this.over=0;this.fx={trap:0,slow:0,crown:0,speed:0,halo:0,unbreak:0,scoreX:0,lose:0,jump:0,freeze:0,magnet:0,shard:0};this.bonus=0;this.regen=null;cam.x=Joueur.x;cam.y=Joueur.y;$('over').style.display='none';$('win').style.display='none';this.won=0;Score.reset();Victory.reset();this.msg(tr('Explore la forêt…'));this.metal=this.lvl>BOSS_LEVEL?1:0;Boss.init();this.hud()},
 enemies(){return LEVELS[this.lvl].ombres},
 // Composition des ennemis du niveau (hasard à graine) : au moins un de chaque type déjà apparu, les plus faibles étant les plus nombreux
 roster(){const L=this.lvl,rn=seeded(LEVELS[L].seed+555),av=ENEMY_TYPES.map((t,i)=>i).filter(i=>ENEMY_TYPES[i].lvl<=L+1),n=LEVELS[L].ombres,out=av.slice(),w=i=>4-ENEMY_TYPES[i].hp+(i==av[av.length-1]?1:0),tot=av.reduce((a,i)=>a+w(i),0);
@@ -6264,20 +6284,20 @@ take(t){const pot=Pot.get(t);Prog.item(t);Snd.sfx(t=='trap'?'bad':t=='sword'?'sw
  this.hurt(e,nx,ny)},
  hurt(e,nx,ny){if(this.inv>0||this.fx.crown>0||this.fx.shard>0||Cheat.inv)return;
  if(Cheat.armor&&this.armorT<=0){this.armorT=ARMOR_RECHARGE;this.inv=1;Snd.sfx('pick');e.kx=-nx*7;e.ky=-ny*7;e.stun=1;this.msg(tr("L'armure de lune te protège !"));return} // le bouclier absorbe un coup puis se recharge
- if(!Cheat.life)this.lives--;Snd.sfx('hurt');this.inv=1.8;e.kx=-nx*7;e.ky=-ny*7;e.stun=1;if(this.lives<=0){this.over=1;Snd.sfx('over');$('over').style.display='flex'}},
-update(dt){if(this.swing>0)this.swing-=dt;if(this.won){Victory.update(dt);const k=Math.min(1,dt*8);cam.x+=(Joueur.x-cam.x)*k;cam.y+=(Joueur.y-cam.y)*k;return}
+ if(!Cheat.life&&this.mode!='multi')this.lives--;if(this.mode=='multi')Multi.stunMe();Snd.sfx('hurt');this.inv=1.8;e.kx=-nx*7;e.ky=-ny*7;e.stun=1;if(this.lives<=0){this.over=1;Snd.sfx('over');$('over').style.display='flex'}},
+update(dt){if(this.mode=='multi'&&Multi.end){Weather.upd(dt);return}if(this.swing>0)this.swing-=dt;if(this.won){Victory.update(dt);const k=Math.min(1,dt*8);cam.x+=(Joueur.x-cam.x)*k;cam.y+=(Joueur.y-cam.y)*k;return}
  if(Trunk.busy()){Trunk.upd(dt);Weather.upd(dt);return}
  if(Boss.locked()){Boss.upd(dt);Weather.upd(dt);return}
  if(Plaine.freeze()){Plaine.upd(dt);Weather.upd(dt);return}
  if(Panneaux.busy()){Panneaux.upd(dt);return}
  if(Sage.busy()){Sage.upd(dt);return}
  Score.update(dt);if(this.armorT>0)this.armorT-=dt;if(Cheat.life)this.lives=MAX_LIVES;if(Cheat.mana)this.mana=MANA_MAX;for(const k in this.fx)this.fx[k]=Math.max(0,this.fx[k]-dt);this.inv-=dt;this.mana=Math.min(MANA_MAX,this.mana+(Skills.mapOn?0:MANA_REGEN*dt));this.tickRegen(dt);
- Plaine.upd(dt);Joueur.upd(dt);if(LEVELS[Jeu.lvl].mt)Zone.upd(dt);if(LEVELS[Jeu.lvl].hl)Colline.upd(dt);if(LEVELS[Jeu.lvl].et)Etages.upd(dt);if(LEVELS[Jeu.lvl].bq)Bosquet.upd(dt);if(LEVELS[Jeu.lvl].tp)Temple.upd(dt);Ennemis.upd(dt);Water.tick(dt);Objets.upd(dt);Lum.upd(dt);Skills.upd(dt);Weather.upd(dt);Life.upd(dt);Boss.upd(dt);
+ Plaine.upd(dt);if(!Multi.frozen(dt))Joueur.upd(dt);if(LEVELS[Jeu.lvl].mt)Zone.upd(dt);if(LEVELS[Jeu.lvl].hl)Colline.upd(dt);if(LEVELS[Jeu.lvl].et)Etages.upd(dt);if(LEVELS[Jeu.lvl].bq)Bosquet.upd(dt);if(LEVELS[Jeu.lvl].tp)Temple.upd(dt);Ennemis.upd(dt);Water.tick(dt);Objets.upd(dt);Lum.upd(dt);if(this.mode=='multi')Multi.upd(dt);Skills.upd(dt);Weather.upd(dt);Life.upd(dt);Boss.upd(dt);
  for(const l of Carte.locs)if(!l.found&&Math.hypot(l.i+1-Joueur.x,l.j+1-Joueur.y)<3.6){l.found=1;Snd.notif();this.msg(tr('Lieu découvert : {0}',tr(l.name)))}
  const k=Math.min(1,dt*8);cam.x+=(Joueur.x-cam.x)*k;cam.y+=(Joueur.y-cam.y)*k;
  if(this.msgT>0&&(this.msgT-=dt)<=0)$('msg').style.opacity=0;
  if((this.hT-=dt)<=0){this.hT=.15;this.hud()}
- Sage.tick(dt);Trunk.tick(dt);Panneaux.tick();Plaine.tick();if(Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt&&!LEVELS[Jeu.lvl].et&&!LEVELS[Jeu.lvl].bq&&!LEVELS[Jeu.lvl].tp){if(Boss.holdsWin())Boss.begin();else if(Sage.holdsWin())Sage.appear();else this.win()}},
+ Sage.tick(dt);Trunk.tick(dt);Panneaux.tick();Plaine.tick();if(this.mode!='multi'&&Lum.pct()>=GOAL_PCT&&!LEVELS[Jeu.lvl].mt&&!LEVELS[Jeu.lvl].et&&!LEVELS[Jeu.lvl].bq&&!LEVELS[Jeu.lvl].tp){if(Boss.holdsWin())Boss.begin();else if(Sage.holdsWin())Sage.appear();else this.win()}},
 win(){this.won=1;Snd.sfx('win');Score.frozen=1;const j=Joueur;j.path=[];j.act=0;j.c=0;j.k=-1;drag=0;
  const b=Score.breakdown(),total=Score.total(b),rank=Score.rank(total);const story=this.mode=='story';let unl=0;if(story){this.storyPts+=total;const n=Unlock.n;Unlock.add(this.lvl);unl=Unlock.n>n?Unlock.n:0;if(this.lvl>=MAIN_LEVELS-1)Story.clear()}
  Victory.start(total,rank,b,story?0:Score.record(total,rank));Victory.unl=unl},
@@ -6285,7 +6305,7 @@ hud(){const HP='M12 20.5C5 15 2 11.5 2 7.6 2 4.6 4.3 2.5 7 2.5c2 0 3.8 1.1 5 3 1
  // cœur plein : rubis dégradé, contour sombre, liseré clair et reflets ; cœur vide : creux sombre
  for(let k=0;k<MAX_LIVES;k++)h+=k<this.lives?'<svg width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="url(#hf)" stroke="#4b0b1d" stroke-width="1.7" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="none" stroke="url(#hr)" stroke-width=".9" stroke-linejoin="round" opacity=".55"/><ellipse cx="7.3" cy="6.6" rx="2.6" ry="1.4" transform="rotate(-38 7.3 6.6)" fill="#fff" opacity=".8"/><circle cx="11.2" cy="4.9" r=".8" fill="#fff" opacity=".85"/></svg>':'<svg class="e" width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="#3a1d17" stroke="#6a3a2a" stroke-width="1.5" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="#241008" opacity=".85"/></svg>';$('hearts').innerHTML=h;
  const nl=Carte.locs.filter(l=>l.found).length,mp=Math.round(this.mana*100/MANA_MAX);
- $('lieux').textContent=(this.mode=='story'?tr('Niv. {0}',this.lvl+1)+' · ':'')+tr('Lieux')+' '+nl+'/'+Carte.locs.length;
+ $('lieux').textContent=this.mode=='multi'?tr('Arène'):(this.mode=='story'?tr('Niv. {0}',this.lvl+1)+' · ':'')+tr('Lieux')+' '+nl+'/'+Carte.locs.length;if(this.mode=='multi')Multi.hud();
  $('mana').firstChild.style.width=mp+'%';$('mana').lastChild.textContent=tr('Mana')+' '+mp+' %';
  const pc=Lum.pct();$('pct').textContent=tr('{0} % exploré',pc);Sc.pct=Math.max(Sc.pct,pc);Sc.lieux=Math.max(Sc.lieux,nl);Sc.kills=Math.max(Sc.kills,this.kills);
  // cadre central : potions, armes, autres objets (nom + durée restante)
@@ -6300,7 +6320,7 @@ hud(){const HP='M12 20.5C5 15 2 11.5 2 7.6 2 4.6 4.3 2.5 7 2.5c2 0 3.8 1.1 5 3 1
  $('fx').innerHTML=gs;$('tcf').style.display=gs?'':'none'},
 render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*zz,DPR*(W/2-cs[0]*zz+Weather.sx+Boss.shx),DPR*(H/2-cs[1]*zz+Weather.sy+Boss.shy)],vw=W/2/zz+90,vh=H/2/zz,p=Joueur;
  X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;X.fillStyle='#000';X.fillRect(0,0,cv.width,cv.height);
- X.setTransform(...tf);X.imageSmoothingEnabled=false;X.drawImage(Carte.ground,0,0);X.imageSmoothingEnabled=true;
+ X.setTransform(...tf);X.imageSmoothingEnabled=false;X.drawImage(Carte.ground,0,0);X.imageSmoothingEnabled=true;if(this.mode=='multi')Multi.drawGround();
  const vis=(sx,sy)=>Math.abs(sx-cs[0])<vw&&sy>cs[1]-vh-10&&sy<cs[1]+vh+130,L=[];if(Opt.deco&&artP())Polish.under(vis);
  for(const o of Carte.objs){const s=o.t=='loc'?P(o.i+1,o.j+1):P(o.i+.5,o.j+.5);if(vis(s[0],s[1])){o.s=s;L.push(o)}}
  for(const o of Objets.list){const s=P(o.x,o.y);if(vis(s[0],s[1])){o.s=s;o.d=o.x+o.y;o.t2=1;L.push(o)}}
@@ -6310,9 +6330,10 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
  if(HM_ON)for(const t of Relief.tiles){const s=P(t.i+.5,t.j+.5);if(Math.abs(s[0]-cs[0])<vw+40&&s[1]>cs[1]-vh-80&&s[1]<cs[1]+vh+80){t.s=s;t.rl=1;t.d=t.i+t.j+.01;L.push(t)}}
  if(Sage.state!='off'&&!Sage.gone){Sage.s=P(Sage.x,Sage.y);if(vis(Sage.s[0],Sage.s[1])){Sage.d=Sage.x+Sage.y;L.push(Sage)}}
  if(Opt.deco)for(const c of Life.list){const s=P(c.x,c.y);if(vis(s[0],s[1])){c.s=s;c.d=c.x+c.y;L.push(c)}}
- p.d=p.x+p.y;p.s=P(p.x,p.y);p.pl=1;L.push(p);L.sort((a,b)=>a.d-b.d);
+ p.d=p.x+p.y;p.s=P(p.x,p.y);p.pl=1;L.push(p);if(this.mode=='multi')Multi.push(L,vis);L.sort((a,b)=>a.d-b.d);
  for(const o of L){const [x,y]=o.s;
   if(o.rl){Relief.drawTile(o);continue}if(o.pl){if(Plaine.hides()||Trunk.hideP())continue;if(Trunk.drawsP()){Trunk.drawPlayer();continue}if(this.won)Victory.drawCharacter();else if(Sage.state=='anim')Sage.drawPlayer();else{Skills.drawGhosts();if(this.inv>0&&(T*10|0)%2&&!Skills.dsh)continue;{const hp=Boss.hop();if(hp){X.save();X.translate(0,-hp)}Water.player(()=>p.draw(this.fx.crown>0?.35:1));if(hp)X.restore()}Egg.armor(x,y)}}
+  else if(o.mp!=null)Multi.drawP(o)
   else if(o.en)Ennemis.draw(o,x,y)
   else if(o.bd)o.bd(x,y)
   else if(o.gr)Plaine.draw(o,x,y)
@@ -8814,6 +8835,77 @@ const Skills={cd:{},jt:0,dsh:null,gh:[],fl:null,fa:0,beam:null,hl:null,bolts:[],
  // Boutons : grisés pendant la recharge ou sans assez de mana ; la carte ouverte reste allumée
  ui(){if(!this.els)this.els=SKILLS.map(s=>[s.k,$('ab-'+s.k)]);const m=Cheat.mana?MANA_MAX:Jeu.mana;
   for(const [k,el] of this.els){if(!el)continue;el.classList.toggle('cd',(this.cd[k]||0)>0||(SK_COST[k]||0)>m||(k=='carte'&&!this.mapOn&&m<1));el.classList.toggle('mp',k=='carte'&&!!this.mapOn)}}};
+/* ===== MULTIJOUEUR : conquête de territoire (arène du désert 60×60) =====
+   Chaque joueur éclaire les cases autour de lui (même ellipse que l'exploration) et les prend à sa couleur.
+   Une case prise est protégée MP_PROT secondes ; ensuite un autre joueur peut la reprendre. Gagnant : la plus grande surface.
+   Coordonnées : tuiles (i,j) = cartésiennes ; l'écran passe par P(x,y) = isométrique. */
+const MULTI_LVL=11,MP_DURS=[120,240,360,480,600],MP_MAXP=4,MP_END_PCT=95,MP_PROT=3,MP_STUN=2.5,MP_BOT_SPD=2.4,MP_SPAWN_D=13;
+const MP_COL=[['Violet','#b266ff'],['Bleu','#3aa0ff'],['Rouge','#ff4a4a'],['Vert','#4be07a']]; // l'or du sable ne ressort pas : le premier joueur est violet
+const Multi={on:0,end:0,cfg:{d:2,n:2,tm:true,pc:true},pl:[],own:null,lock:null,cnt:[0,0,0,0],t:0,me:0,stun:0,el:null,
+ load(){try{Object.assign(this.cfg,JSON.parse(localStorage.getItem('foretMulti')||'{}'))}catch(e){}},
+ save(){try{localStorage.setItem('foretMulti',JSON.stringify(this.cfg))}catch(e){}},
+ menuHtml(){this.load();const c=this.cfg,b=(a,t,on)=>'<button'+(on?' class="on"':'')+' data-a="'+a+'">'+t+'</button>';
+  return '<h2>'+tr('Multijoueur')+'</h2><p>'+tr('Conquête de territoire : éclaire des cases pour les colorer. La plus grande surface gagne.')+'</p>'
+  +'<h3 style="text-align:center;margin:8px 0 2px">'+tr('Durée')+'</h3><div class="mp">'+MP_DURS.map((d,k)=>b('mp:d:'+k,d/60+' min',c.d==k)).join('')+'</div>'
+  +'<h3 style="text-align:center;margin:8px 0 2px">'+tr('Joueurs')+'</h3><div class="mp">'+[1,2,3,4].map(n=>b('mp:n:'+n,n,c.n==n)).join('')+'</div>'
+  +'<h3 style="text-align:center;margin:8px 0 2px">'+tr('Fin de la partie')+'</h3><div class="mp">'+b('mp:tm',(c.tm?'☑ ':'☐ ')+tr('Temps écoulé'),c.tm)+b('mp:pc',(c.pc?'☑ ':'☐ ')+tr('95 % exploré'),c.pc)+'</div>'
+  +'<p style="font-size:12px;margin:8px 0 2px">'+tr('Test : sans réseau, les autres joueurs sont pilotés par l’ordinateur.')+'</p>'
+  +b('mp:go',tr('Lancer la partie'))+b('back',tr('Retour'))},
+ act(a){if(a.slice(0,3)!='mp:')return 0;const [,k,v]=a.split(':'),c=this.cfg;
+  if(k=='d')c.d=+v;else if(k=='n')c.n=+v;else if(k=='tm'){c.tm=!c.tm;if(!c.tm&&!c.pc)c.pc=true}else if(k=='pc'){c.pc=!c.pc;if(!c.pc&&!c.tm)c.tm=true}
+  else if(k=='go'){this.save();this.start();return 1}
+  this.save();Ui.open('multi');return 1},
+ start(){this.load();Boss.arc=0;Jeu.mode='multi';Jeu.lvl=MULTI_LVL;Jeu.new();this.init();Title.play(()=>Ui.close())},
+ // Place les joueurs aux quatre coins, sur des cases libres reliées au centre
+ free(x,y){let best=[S+.5,S+.5],bd=1e9;for(const [i,j] of Carte.free){const d=(i+.5-x)**2+(j+.5-y)**2;if(d<bd){bd=d;best=[i+.5,j+.5]}}return best},
+ init(){const c=this.cfg,np=Math.max(1,Math.min(MP_MAXP,c.n|0)),sp=[[-1,-1],[1,1],[1,-1],[-1,1]];
+  this.on=1;this.end=0;this.t=0;this.stun=0;this.me=0;this.own=new Uint8Array(N*N);this.lock=new Float32Array(N*N);this.cnt=[0,0,0,0];
+  Objets.list=[];Jeu.lant=1;this.pl=[];
+  for(let k=0;k<np;k++){const [x,y]=this.free(S+.5+sp[k][0]*MP_SPAWN_D,S+.5+sp[k][1]*MP_SPAWN_D);this.pl.push({k,x,y,fx:.7,fy:.7,c:0,act:0,path:[],bot:k>0,name:MP_COL[k][0]})}
+  Joueur.x=this.pl[0].x;Joueur.y=this.pl[0].y;Joueur.path=[];Joueur.act=0;cam.x=Joueur.x;cam.y=Joueur.y;
+  this.rmHud();this.el=document.createElement('div');this.el.id='mp-hud';document.body.appendChild(this.el);this.hud();Jeu.msg(tr('Éclaire le plus de cases possible !'))},
+ off(){this.on=0;this.end=0;this.rmHud()},
+ rmHud(){document.querySelectorAll('#mp-hud,#mp-res').forEach(e=>e.remove());this.el=null},
+ // Prend les cases éclairées par le joueur p (sauf celles encore protégées)
+ claim(p){const [sx,sy]=P(p.x,p.y),r=LIGHT_BASE_R,n=Math.ceil(r/28),reach=Lum.reach.set,t=this.t;
+  for(let i=Math.floor(p.x)-n;i<=Math.floor(p.x)+n;i++)for(let j=Math.floor(p.y)-n;j<=Math.floor(p.y)+n;j++){
+   if(i<2||j<2||i>N-3||j>N-3)continue;const q=i*N+j;if(!reach[q])continue;const o=this.own[q];if(o===p.k+1||(o&&t<this.lock[q]))continue;
+   const [a,b]=P(i+.5,j+.5);if(((a-sx)/r)**2+((b-sy)/(r*.8))**2>=LIGHT_EDGE)continue;
+   if(o)this.cnt[o-1]--;this.own[q]=p.k+1;this.lock[q]=t+MP_PROT;this.cnt[p.k]++}},
+ upd(dt){if(!this.on||this.end)return;this.t+=dt;const me=this.pl[this.me];me.x=Joueur.x;me.y=Joueur.y;me.fx=Joueur.fx;me.fy=Joueur.fy;
+  for(const p of this.pl){if(p.k!=this.me){if(p.bot)this.bot(p,dt);Lum.light(p.x,p.y,LIGHT_BASE_R)}this.claim(p)}
+  const c=this.cfg;if((c.tm&&this.t>=MP_DURS[c.d])||(c.pc&&Lum.pct()>=MP_END_PCT))this.finish()},
+ // Joueur IA (tests sans réseau) : va vers la case atteignable la plus proche qu'il ne possède pas
+ bot(p,dt){if(!p.path.length){let best=null,bd=1e9;const reach=Lum.reach.set;
+   for(let i=2;i<N-2;i++)for(let j=2;j<N-2;j++){const q=i*N+j;if(!reach[q]||this.own[q]===p.k+1||Carte.bl(i,j))continue;const d=(i+.5-p.x)**2+(j+.5-p.y)**2+(this.own[q]?900:0);if(d>9&&d<bd){bd=d;best=[i,j]}} // cases vierges d'abord
+   if(best)p.path=Carte.path(Math.floor(p.x),Math.floor(p.y),best[0],best[1])}
+  let st=MP_BOT_SPD*dt;p.act=p.path.length?1:0;p.c=p.act?(p.c+dt*2.7)%1:0;
+  while(st>0&&p.path.length){const [i,j]=p.path[0],dx=i+.5-p.x,dy=j+.5-p.y,d=Math.hypot(dx,dy);if(d>.01){p.fx=dx/d;p.fy=dy/d}
+   if(d<=st){p.x=i+.5;p.y=j+.5;p.path.shift();st-=d}else{p.x+=dx/d*st;p.y+=dy/d*st;st=0}}},
+ stunMe(){this.stun=MP_STUN;Joueur.path=[];Joueur.act=0;Joueur.c=0;Jeu.msg(tr('Assommé !'))},
+ frozen(dt){if(Jeu.mode!='multi'||this.stun<=0)return 0;this.stun-=dt;Joueur.path=[];Joueur.act=0;Joueur.c=0;return 1},
+ clock(){if(!this.cfg.tm)return '—';const s=Math.max(0,Math.ceil(MP_DURS[this.cfg.d]-this.t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},
+ pct(k){return Lum.reach&&Lum.reach.n?Math.round(this.cnt[k]*100/Lum.reach.n):0},
+ hud(){if(!this.on||!this.el)return;this.el.innerHTML='<b>'+this.clock()+'</b>'+this.pl.map(p=>'<span'+(p.k==this.me?' class="me"':'')+' style="--c:'+MP_COL[p.k][1]+'"><i></i>'+this.pct(p.k)+' %</span>').join('')},
+ finish(){if(this.end)return;this.end=1;Joueur.path=[];Joueur.act=0;Snd.sfx('win');this.hud();
+  const rk=this.pl.slice().sort((a,b)=>this.cnt[b.k]-this.cnt[a.k]),tie=rk.length>1&&this.cnt[rk[0].k]==this.cnt[rk[1].k];
+  const head=rk.length==1?tr('Partie terminée'):tie?tr('Égalité !'):tr('Victoire : {0}',tr(rk[0].name)),d=document.createElement('div');d.id='mp-res';
+  d.innerHTML='<div class="pc"><h2>'+head+'</h2>'+rk.map(p=>'<div class="rk" style="--c:'+MP_COL[p.k][1]+'"><i></i>'+tr(p.name)+'<b>'+this.pct(p.k)+' %</b></div>').join('')
+   +'<div class="rk" style="opacity:.8"><span>'+tr('Exploré')+'</span><b>'+Lum.pct()+' %</b></div><button data-r="again">'+tr('Rejouer')+'</button><button data-r="menu">'+tr('Retour')+'</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-r=again]').onclick=()=>this.start();
+  d.querySelector('[data-r=menu]').onclick=()=>{this.off();Boss.arc=0;Jeu.mode='arcade';Jeu.lvl=0;Jeu.new();Ui.open('multi')}},
+ // Rendu : cases colorées (dessinées sous les objets) + anneau de couleur sous chaque joueur
+ drawGround(){if(!this.on)return;const o=this.own;X.save();X.globalAlpha=.45;
+  for(let k=0;k<MP_MAXP;k++){X.fillStyle=MP_COL[k][1];X.beginPath();let any=0;
+   for(let i=Math.max(2,Math.floor(cam.x-30));i<Math.min(N-2,cam.x+30);i++)for(let j=Math.max(2,Math.floor(cam.y-30));j<Math.min(N-2,cam.y+30);j++){
+    if(o[i*N+j]!==k+1)continue;const du=(i-cam.x)-(j-cam.y),dv=(i-cam.x)+(j-cam.y);if(Math.abs(du)>18||Math.abs(dv)>44)continue;any=1;
+    const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.lineTo(c[0],c[1]);X.lineTo(d[0],d[1]);X.closePath()}
+   if(any)X.fill()}
+  X.restore();X.save();X.lineWidth=2.5;for(const p of this.pl){const [x,y]=P(p.x,p.y);X.strokeStyle=MP_COL[p.k][1];X.beginPath();X.ellipse(x,y,15,7.5,0,0,7);X.stroke()}X.restore()},
+ push(L,vis){for(const p of this.pl){if(p.k==this.me)continue;const s=P(p.x,p.y);if(vis(s[0],s[1]))L.push({mp:p.k,d:p.x+p.y,s})}},
+ drawP(o){const p=this.pl[o.mp],J=Joueur,sv=[J.x,J.y,J.c,J.act,J.fx,J.fy];J.x=p.x;J.y=p.y;J.c=p.c;J.act=p.act;J.fx=p.fx;J.fy=p.fy;try{J.draw(1)}finally{[J.x,J.y,J.c,J.act,J.fx,J.fy]=sv}}};
+
 const Ui={v:'',from:'home',del:-1,
 open(v){Jeu.paused=1;drag=0;this.v=v;if(v=='pause'||v=='home'||v=='intro')this.from=v;try{localStorage.setItem('foretScores',JSON.stringify(Sc))}catch(e){}
  Prog.sync();const b=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';let h;
@@ -8822,15 +8914,15 @@ open(v){Jeu.paused=1;drag=0;this.v=v;if(v=='pause'||v=='home'||v=='intro')this.f
  else if(v=='save'){const A=Story.all();h='<h2>'+tr('Sauvegarde')+'</h2><p class="svn">'+tr('3 slots. Le mode histoire sauvegarde au début de chaque niveau.')+'</p>'+A.map((d,i)=>'<div class="sv"><b>'+tr('Slot {0}',i+1)+'</b>'+(d?'<span>'+tr('Niveau {0} — {1}',d.lvl+1,tr(LEVELS[d.lvl].name))+'<br>'+d.pts+' pts'+(d.d?' · '+new Date(d.d).toLocaleDateString(['fr-FR','en-GB','es-ES','ru-RU','eo'][LANG]):'')+'</span><span></span><div class="r">'+b('load'+i,tr('Continuer'))+(this.del===i?b('ok'+i,tr('Confirmer ?')):b('del'+i,tr('Effacer')))+'</div>':'<span>'+tr('Vide')+'</span>'+b('new'+i,tr('Nouvelle aventure')))+'</div>').join('')+b('back',tr('Retour'))}
  else if(v=='maps')h='<h2>'+tr('Jouer arcade')+'</h2><p>'+tr('Choisis une carte. Les cartes se débloquent en gagnant les niveaux du mode histoire.')+'</p><div class="mp">'+LEVELS.slice(0,MAIN_LEVELS).map((L,k)=>k<Unlock.n?b('map'+k,(k+1)+'. '+tr(L.name)):'<button disabled>'+tr('🔒 Carte {0}',k+1)+'</button>').join('')+'</div>'+'<h3 style="text-align:center;margin:10px 0 2px">'+G('Boss','Bosses','Jefes')+'</h3><p style="font-size:12px;margin:2px 0">'+G("Toujours accessibles, pour les régler : cinématique du début, sans l'épée de métal.","Always available, for tuning: opening cutscene, without the metal sword.","Siempre disponibles, para ajustarlos: cinemática inicial, sin la espada de metal.")+'</p><div class="mp">'+b('boss0','👹 '+G('Niv. 3 : Sylvestris','Lv. 3: Sylvestris','Niv. 3: Sylvestris'))+b('boss1','🦅 '+G5('Niv. 5 : Le griffon','Lv. 5: The griffin','Niv. 5: El grifo','Ур. 5: Грифон','Niv. 5: La grifo'))+BOSS_SOON.map(n=>'<button disabled>'+G('🔒 Niv. {0} : bientôt','🔒 Lv. {0}: soon','🔒 Niv. {0}: pronto').replace('{0}',n)+'</button>').join('')+'</div>'+b('back',tr('Retour'));
  else if(v=='intro'){const L=LEVELS[Jeu.lvl];h='<h2>'+tr('Niveau {0} — {1}',Jeu.lvl+1,tr(L.name))+'</h2><p>'+tr(L.txt)+'</p>'+b('go',tr('Commencer'))}
- else if(v=='opt')h=Opt.html();else if(v=='ask')h='<h2>'+tr('Confirmer ?')+'</h2><p>'+this.q.msg+'</p>'+b('askyes',tr('Oui'))+b('askno',tr('Non'));else if(TT[v])h='<h2>'+tr(TT[v][0])+'</h2><p>'+tr(TT[v][1])+'</p>'+b('back',tr('Retour'));
+ else if(v=='opt')h=Opt.html();else if(v=='multi')h=Multi.menuHtml();else if(v=='ask')h='<h2>'+tr('Confirmer ?')+'</h2><p>'+this.q.msg+'</p>'+b('askyes',tr('Oui'))+b('askno',tr('Non'));else if(TT[v])h='<h2>'+tr(TT[v][0])+'</h2><p>'+tr(TT[v][1])+'</p>'+b('back',tr('Retour'));
  else if(v=='egg')h=Egg.cheatHtml();else if(v=='shop')h=Egg.shopHtml();else if(v=='moon')h=Egg.moonHtml();
  else if(v=='cmd')h='<h2>'+tr('Commandes')+'</h2><p>'+tr(Opt.cm==1?'🖱️ Souris : clique ou glisse pour envoyer la guimauve vers ce point.':Opt.cm==2?'🎮 Manette : stick ou croix pour avancer, boutons réglables dans Options.':['👆 Touche ou glisse : la guimauve saute vers ce point en contournant les obstacles.','🕹️ Joystick : pousse-le dans la direction voulue, la guimauve avance tant que tu le tiens.','✚ Croix directionnelle : maintiens une flèche pour avancer (diagonales possibles).'][Opt.ctrl])+'</p><p>'+tr(Opt.cm==1?'⌨️ Clavier : touches réglables dans Options › Commandes.':'⌨️ Échap = pause.')+'</p><p>'+tr('💡 Le halo révèle la carte. Évite les ombres (yeux rouges).')+'</p><p>'+tr('⚔️ Épée : se brise vite. 👑 Couronne : invisible. 🌀 Élixir : ralentit les ombres proches.')+'</p>'+b('back',tr('Retour'));
  else h='<h2>'+tr('Scores')+'</h2><p>'+tr('Meilleure exploration :')+' <b>'+Sc.pct+' %</b></p><p>'+tr('Lieux découverts (record) :')+' <b>'+Sc.lieux+'</b></p><p>'+tr('Ombres terrassées (record) :')+' <b>'+Sc.kills+'</b></p>'+Score.boardHtml()+b('back',tr('Retour'));
  const kb=$('pzc').querySelector('.ox-bd'),kt=$('pzc').querySelector('.ox-tabs');Opt.keep=kb&&kt?{b:Opt.ui.fresh?0:kb.scrollTop,t:kt.scrollLeft}:null;Opt.ui.fresh=0;
- $('pzc').innerHTML=h;const z=$('pz').style,pz=this.from=='pause';z.display='flex';z.justifyContent=pz&&v!='opt'?'flex-start':'center';z.paddingTop=pz&&v!='opt'?'max(48px,6vh)':'0';z.boxSizing='border-box';const hm=this.from=='home';z.background=hm?'#05030f':'rgba(0,0,0,.7)';const ha=$('hart');ha.style.display=hm?'block':'none';ha.style.backgroundImage=hm?'url('+$('hwi').src+')':'';ha.style.filter=v=='home'?'blur(14px) brightness(.55)':'blur(3px) brightness(.35)';$('hw').style.display=v=='home'?'block':'none';$('pzc').style.display=v=='home'?'none':'';z.gap='20px';z.flexDirection='column';$('pzc').className='pc'+(v=='pause'?' pz':'')+(v=='home'?' w':'')+(v=='maps'||v=='save'||v=='shop'||v=='egg'?' m':'')+(v=='opt'?' o':'');if(v=='opt')Opt.restore();},
+ $('pzc').innerHTML=h;const z=$('pz').style,pz=this.from=='pause';z.display='flex';z.justifyContent=pz&&v!='opt'?'flex-start':'center';z.paddingTop=pz&&v!='opt'?'max(48px,6vh)':'0';z.boxSizing='border-box';const hm=this.from=='home';z.background=hm?'#05030f':'rgba(0,0,0,.7)';const ha=$('hart');ha.style.display=hm?'block':'none';ha.style.backgroundImage=hm?'url('+$('hwi').src+')':'';ha.style.filter=v=='home'?'blur(14px) brightness(.55)':'blur(3px) brightness(.35)';$('hw').style.display=v=='home'?'block':'none';$('pzc').style.display=v=='home'?'none':'';z.gap='20px';z.flexDirection='column';$('pzc').className='pc'+(v=='pause'?' pz':'')+(v=='home'?' w':'')+(v=='maps'||v=='save'||v=='shop'||v=='egg'||v=='multi'?' m':'')+(v=='opt'?' o':'');if(v=='opt')Opt.restore();},
 close(){Jeu.paused=0;$('pz').style.display='none'},
 ask(msg,yes,back){this.q={msg,yes,back};this.open('ask')},
-act(a){const dm=a.match(/^(load|new|del|ok)(\d)$/);if(!(dm&&dm[1]=='del'))this.del=-1;if(Egg.act(a))return;
+act(a){const dm=a.match(/^(load|new|del|ok)(\d)$/);if(!(dm&&dm[1]=='del'))this.del=-1;if(Egg.act(a))return;if(Multi.act(a))return;
  if(a=='play')this.open('maps');
  else if(a=='boss1'){Boss.arc=0;Jeu.mode='arcade';Jeu.lvl=GRIF_LVL;Jeu.new();Title.play(()=>{this.close();GrifBoss.start()})}else if(a=='boss0'){Boss.arc=1;Jeu.mode='arcade';Jeu.lvl=BOSS_LEVEL;Jeu.new();Title.play(()=>this.close())}else if(a.slice(0,3)=='map'){const k=+a.slice(3);if(k>=0&&k<Unlock.n){Boss.arc=0;Jeu.mode='arcade';Jeu.lvl=k;Jeu.new();Title.play(()=>this.close())}}else if(a=='res')this.close();else if(a=='bag'){$('pz').style.display='none';Bag.open(1,'bag')}else if(a=='home'){if(this.v=='pause'&&Opt.conf)this.ask(tr('Quitter la partie en cours ?'),()=>this.open('home'),'pause');else this.open('home')}else if(a=='back')this.open(this.from);else if(a=='askyes'){const q=this.q;this.q=null;q.yes()}else if(a=='askno')this.open(this.q.back);
  else if(a=='suc'||a=='grim'){$('pz').style.display='none';Bag.open(1,a=='suc'?'ach':'grim')}else if(a=='lang'){Opt.set('lang',(Opt.lang+1)%LANGS.length)}else if(a=='story'){const go=()=>{Story.any()?this.open('save'):Story.start(0,0,0)};window.Cinematique&&window.Cinematique.show?window.Cinematique.show(go):go()}
