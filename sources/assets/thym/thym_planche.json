@@ -1,0 +1,61 @@
+{
+ "cell": [
+  48,
+  72
+ ],
+ "feet": 68,
+ "rows": {
+  "repos_face": {
+   "row": 0,
+   "frames": 3
+  },
+  "repos_dos": {
+   "row": 1,
+   "frames": 3
+  },
+  "repos_profil_d": {
+   "row": 2,
+   "frames": 3
+  },
+  "repos_profil_g": {
+   "row": 3,
+   "frames": 3
+  },
+  "marche_face": {
+   "row": 4,
+   "frames": 6
+  },
+  "marche_dos": {
+   "row": 5,
+   "frames": 6
+  },
+  "marche_profil_d": {
+   "row": 6,
+   "frames": 8
+  },
+  "marche_profil_g": {
+   "row": 7,
+   "frames": 8
+  },
+  "course_profil_d": {
+   "row": 8,
+   "frames": 8
+  },
+  "course_profil_g": {
+   "row": 9,
+   "frames": 8
+  },
+  "surprise": {
+   "row": 10,
+   "frames": 4
+  },
+  "parle": {
+   "row": 11,
+   "frames": 4
+  },
+  "sourire_depart": {
+   "row": 12,
+   "frames": 5
+  }
+ }
+}
