@@ -4978,6 +4978,7 @@ showPanel(){const story=Jeu.mode=='story',last=Jeu.lvl>=MAIN_LEVELS-1,head=story
    Repère : coordonnées monde (i,j) en cases. Le tronc est couché le long de i sur TRUNK_LEN cases de la rangée aj,
    ouverture côté +i (avant-droite à l'écran). La case devant l'ouverture (fi,fj)=(ai+TRUNK_LEN,aj) sert de seuil. */
 const TRUNK_EXIT_LEVEL=0,TRUNK_ENTRY_LEVEL=1;      // niveau 1 : sortie ; niveau 2 : entrée
+const TRUNK_ENTRY_ANCHOR=[.22,.86];                 // position visée pour l'entrée du tronc au niveau 2 : au bord de la carte, comme une passerelle (v29)
 const TRUNK_LEN=3;                                  // cases bloquées par le tronc (le long de i)
 const TRUNK_CLR=[1,1,2,1];                          // marge sans décor autour : [arrière i, avant i, arrière j, avant j]
 const TRUNK_MOUTH_I=TRUNK_X[1];                     // profondeur de l'ouverture (fraction de case depuis ai)
@@ -4991,7 +4992,7 @@ const Trunk={exit:0,entry:0,ai:0,aj:0,fi:0,fj:0,st:'',t:0,foxT:-1,open:0,inside:
  setup(){this.reset();const L=LEVELS[Jeu.lvl];if(L.mt||L.et||L.bq||L.hl)return;
   const ex=Jeu.lvl===TRUNK_EXIT_LEVEL,en=Jeu.lvl===TRUNK_ENTRY_LEVEL;if(!ex&&!en)return;
   // seuil visé : coin haut-droite (où le renard apparaît) pour la sortie, case de départ pour l'entrée
-  const tx=ex?SAGE_ANCHOR[0]*N:S,ty=ex?SAGE_ANCHOR[1]*N:S,cand=[];
+  const tx=ex?SAGE_ANCHOR[0]*N:TRUNK_ENTRY_ANCHOR[0]*N,ty=ex?SAGE_ANCHOR[1]*N:TRUNK_ENTRY_ANCHOR[1]*N,cand=[];
   for(let i=TRUNK_LEN+2;i<N-3;i++)for(let j=3;j<N-3;j++)cand.push([i,j,(i-tx)**2+(j-ty)**2]);
   cand.sort((a,b)=>a[2]-b[2]);
   for(const [fi,fj] of cand.slice(0,400))if(this.tryAt(fi,fj)){this[ex?'exit':'entry']=1;return}},
