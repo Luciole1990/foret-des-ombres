@@ -496,14 +496,19 @@ body.no2 #tcf{display:none!important}
 let rng=Math.random; // remplacé par un générateur à graine pendant la création d'une carte
 let N=44,OX=N*32,S=N>>1; // taille de la carte (en tuiles) : change à chaque niveau, voir setSize
 const R=()=>rng(),DPR_MAX=Math.min(devicePixelRatio||1,2);let DPR=DPR_MAX; // DPR = échelle réelle du canvas (réglée par l'option Qualité)
+const FOG_K=.5; // brouillard (dégradés seulement) calculé à demi-résolution puis agrandi en douceur : même rendu, 4 fois moins de pixels
 const EXP_SCALE=4; // la mémoire des zones explorées est dessinée à 1/4 de résolution : l'agrandissement lisse les contours
 let HM=null,HM_ON=0; // relief (voir Relief) : hauteur du terrain ajoutée à la projection
 const P=(x,y,z=0)=>[(x-y)*32+OX,(x+y)*16-z-(HM_ON?hAt(x,y):0)];
-const cv=document.getElementById('c');let X=cv.getContext('2d');const fc=document.createElement('canvas'),F=fc.getContext('2d'),
+const cv=document.getElementById('c');let X=cv.getContext('2d',{alpha:false}); /* opaque : chaque image commence par un fond noir plein, rien ne se voit à travers */const fc=document.createElement('canvas'),F=fc.getContext('2d'),
 ec=document.createElement('canvas'),E=ec.getContext('2d');ec.width=Math.ceil(OX*2/EXP_SCALE);ec.height=Math.ceil(N*32/EXP_SCALE);
 const setSize=n=>{N=n;OX=N*32;S=N>>1;ec.width=Math.ceil(OX*2/EXP_SCALE);ec.height=Math.ceil(N*32/EXP_SCALE)};
 let W,H,Z,T=0;const cam={x:S,y:S};
 const $=id=>document.getElementById(id);
+// Jeu en pause derrière un menu (accueil, pause, options, sac) : l'image ne change pas, on ne la redessine que si besoin
+const RSkip={T:-1,t:0,dirty:1,MAX:500,menu(){const v=e=>e&&e.style.display&&e.style.display!='none';return v($('pz'))||v($('bag'))},
+ need(t){if(!Jeu.paused||Title.on||Clairiere.on||T!==this.T||this.dirty||t-this.t>this.MAX||!this.menu())return 1;return 0}};
+const hudSet=(el,k,v)=>{if(el&&el['_'+k]!==v){el['_'+k]=v;el[k]=v}}; // HUD : n'écrit dans le DOM que si le contenu change (sinon recalcul de style et repeinte à chaque fois)
 /* ===== LANGUE (clé = texte français ; Opt.lang : 0 fr, 1 en, 2 es). {0}, {1}… = valeurs insérées ===== */
 const LANGS=[['fr','Français'],['en','English'],['es','Español'],['ru','Русский'],['eo','Esperanto']];let LANG=0;
 const D={"Personnalisation de l'écran": ["Screen customization", "Personalización de la pantalla"], "Déplacement": ["Movement", "Movimiento"], "Parler": ["Talk", "Hablar"], "Le déplacement est en mode tactile : choisis Joystick ou Croix dans Options pour l'utiliser.": ["Movement is in touch mode: choose Joystick or D-pad in Options to use it.", "El movimiento está en modo táctil: elige Joystick o Cruceta en Opciones para usarlo."], "Glisse un bouton pour le placer, touche-le pour le choisir.": ["Drag a button to place it, tap it to select it.", "Arrastra un botón para colocarlo, tócalo para seleccionarlo."], "Emplacement {0}": ["Slot {0}", "Ranura {0}"], "enregistré": ["saved", "guardada"], "vide": ["empty", "vacía"], "Enregistré !": ["Saved!", "¡Guardada!"], "Charger": ["Load", "Cargar"], "Enregistrer": ["Save", "Guardar"], "Réinitialiser": ["Reset", "Restablecer"], "Annuler": ["Cancel", "Cancelar"], "Valider": ["Apply", "Aplicar"], "Jouer l'histoire": ["Play story", "Jugar la historia"], "Jouer arcade": ["Play arcade", "Jugar arcade"], "Sauvegarde": ["Save", "Partidas guardadas"], "Options": ["Options", "Opciones"], "Score": ["Score", "Puntuación"], "Scores": ["Scores", "Puntuaciones"], "Crédits": ["Credits", "Créditos"], "Multijoueur": ["Multiplayer", "Multijugador"], "Pause": ["Pause", "Pausa"], "⏸ Pause": ["⏸ Pause", "⏸ Pausa"], "Reprendre": ["Resume", "Reanudar"], "🎒 Sac": ["🎒 Bag", "🎒 Mochila"], "Commandes": ["Controls", "Controles"], "Retour à l'écran d'accueil": ["Back to home screen", "Volver a la pantalla de inicio"], "Retour": ["Back", "Volver"], "Fermer": ["Close", "Cerrar"], "Commencer": ["Start", "Empezar"], "Rejouer": ["Play again", "Jugar de nuevo"], "Les ombres t'ont englouti…": ["The shadows have swallowed you…", "Las sombras te han tragado…"], "💬 Parler": ["💬 Talk", "💬 Hablar"], "Bientôt disponible.": ["Coming soon.", "Próximamente."], "<b>Lucifer : Le porteur de lumière</b><br>Jeu créé avec Claude, d'Anthropic.": ["<b>Lucifer: The Light Bearer</b><br>Game created with Claude, by Anthropic.", "<b>Lucifer: El portador de luz</b><br>Juego creado con Claude, de Anthropic."], "3 slots. Le mode histoire sauvegarde au début de chaque niveau.": ["3 slots. Story mode saves at the start of each level.", "3 ranuras. El modo historia guarda al comienzo de cada nivel."], "Slot {0}": ["Slot {0}", "Ranura {0}"], "Niveau {0} — {1}": ["Level {0} — {1}", "Nivel {0} — {1}"], "Continuer": ["Continue", "Continuar"], "Confirmer ?": ["Confirm?", "¿Confirmar?"], "Effacer": ["Delete", "Borrar"], "Vide": ["Empty", "Vacía"], "Nouvelle aventure": ["New adventure", "Nueva aventura"], "Choisis une carte. Les cartes se débloquent en gagnant les niveaux du mode histoire.": ["Choose a map. Maps unlock as you win story levels.", "Elige un mapa. Los mapas se desbloquean al ganar niveles del modo historia."], "🔒 Carte {0}": ["🔒 Map {0}", "🔒 Mapa {0}"], "👆 Touche ou glisse : la guimauve saute vers ce point en contournant les obstacles.": ["👆 Tap or drag: the marshmallow jumps toward that point, avoiding obstacles.", "👆 Toca o desliza: el malvavisco salta hacia ese punto esquivando los obstáculos."], "🕹️ Joystick : pousse-le dans la direction voulue, la guimauve avance tant que tu le tiens.": ["🕹️ Joystick: push it in the direction you want; the marshmallow keeps moving while you hold it.", "🕹️ Joystick: empújalo hacia donde quieras; el malvavisco avanza mientras lo mantengas."], "✚ Croix directionnelle : maintiens une flèche pour avancer (diagonales possibles).": ["✚ D-pad: hold an arrow to move (diagonals allowed).", "✚ Cruceta: mantén una flecha para avanzar (diagonales posibles)."], "⌨️ Clavier : flèches ou ZQSD/WASD, Échap = pause, Espace = action.": ["⌨️ Keyboard: arrows or WASD/ZQSD, Esc = pause, Space = action.", "⌨️ Teclado: flechas o WASD/ZQSD, Esc = pausa, Espacio = acción."], "💡 Le halo révèle la carte. Évite les ombres (yeux rouges).": ["💡 The halo reveals the map. Avoid the shadows (red eyes).", "💡 El halo revela el mapa. Evita las sombras (ojos rojos)."], "⚔️ Épée : se brise vite. 👑 Couronne : invisible. 🌀 Élixir : ralentit les ombres proches.": ["⚔️ Sword: breaks quickly. 👑 Crown: invisible. 🌀 Elixir: slows nearby shadows.", "⚔️ Espada: se rompe pronto. 👑 Corona: invisible. 🌀 Elixir: ralentiza las sombras cercanas."], "Meilleure exploration :": ["Best exploration:", "Mejor exploración:"], "Lieux découverts (record) :": ["Places discovered (record):", "Lugares descubiertos (récord):"], "Ombres terrassées (record) :": ["Shadows slain (record):", "Sombras derrotadas (récord):"], "Meilleur score :": ["Best score:", "Mejor puntuación:"], "{0} pts · Rang {1}": ["{0} pts · Rank {1}", "{0} pts · Rango {1}"], "Carte {0}": ["Map {0}", "Mapa {0}"], "Aventure terminée !": ["Adventure complete!", "¡Aventura completada!"], "Niveau {0} terminé !": ["Level {0} complete!", "¡Nivel {0} completado!"], "Forêt explorée !": ["Forest explored!", "¡Bosque explorado!"], "Objets": ["Items", "Objetos"], "Ombres": ["Shadows", "Sombras"], "Lieux": ["Places", "Lugares"], "Exploration": ["Exploration", "Exploración"], "Rapidité": ["Speed", "Rapidez"], "Rang {0}": ["Rank {0}", "Rango {0}"], "Temps :": ["Time:", "Tiempo:"], "Score de l'aventure :": ["Adventure score:", "Puntuación de la aventura:"], "n°{0} au classement": ["#{0} on the leaderboard", "n.º {0} en la clasificación"], "hors du top {0}": ["outside the top {0}", "fuera del top {0}"], "🔓 Carte {0} débloquée en arcade !": ["🔓 Map {0} unlocked in arcade!", "🔓 ¡Mapa {0} desbloqueado en arcade!"], "Retour à l'accueil": ["Back to home", "Volver al inicio"], "Niveau suivant": ["Next level", "Siguiente nivel"], "Niv. {0}": ["Lv. {0}", "Niv. {0}"], "{0} % exploré": ["{0} % explored", "{0} % explorado"], "🏮 Lanterne": ["🏮 Lantern", "🏮 Linterna"], "⚔️ Épée": ["⚔️ Sword", "⚔️ Espada"], "🧪 Fiole maudite": ["🧪 Cursed vial", "🧪 Frasco maldito"], "🌀 Ombres ralenties": ["🌀 Slowed shadows", "🌀 Sombras ralentizadas"], "👑 Invisible": ["👑 Invisible", "👑 Invisible"], "💨 Vitesse": ["💨 Speed", "💨 Velocidad"], "✨ Halo": ["✨ Halo", "✨ Halo"], "⚔️ Épée incassable": ["⚔️ Unbreakable sword", "⚔️ Espada irrompible"], "⭐ Points bonus": ["⭐ Bonus points", "⭐ Puntos extra"], "🌫️ Ombres égarées": ["🌫️ Lost shadows", "🌫️ Sombras perdidas"], "🪶 Super saut": ["🪶 Super jump", "🪶 Supersalto"], "❄️ Ombres gelées": ["❄️ Frozen shadows", "❄️ Sombras congeladas"], "🧲 Aimant": ["🧲 Magnet", "🧲 Imán"], "🔆 Éclat de Lanterne": ["🔆 Lantern shard", "🔆 Fragmento de la Linterna"], "Lanterne : le halo grandit": ["Lantern: the halo grows", "Linterna: el halo crece"], "Fiole maudite : le halo faiblit !": ["Cursed vial: the halo weakens!", "Frasco maldito: ¡el halo se debilita!"], "Couronne : tu es invisible (12 s)": ["Crown: you are invisible (12 s)", "Corona: eres invisible (12 s)"], "Épée ! Elle se brisera vite ({0} coups)": ["Sword! It will break quickly ({0} hits)", "¡Espada! Se romperá pronto ({0} golpes)"], "Explore la forêt…": ["Explore the forest…", "Explora el bosque…"], "Lieu découvert : {0}": ["Place discovered: {0}", "Lugar descubierto: {0}"], "Ombre terrassée !": ["Shadow slain!", "¡Sombra derrotada!"], "L'épée se brise !": ["The sword breaks!", "¡La espada se rompe!"], "Un renard est apparu en haut de la carte...": ["A fox has appeared at the top of the map...", "Un zorro ha aparecido en lo alto del mapa..."], "NIVEAU": ["LEVEL", "NIVEL"], "Équipement": ["Equipment", "Equipamiento"], "Fiche personnage": ["Character sheet", "Ficha del personaje"], "Artefact": ["Artifact", "Artefacto"], "Sort": ["Spell", "Hechizo"], "Rien pour l'instant.": ["Nothing for now.", "Nada por ahora."], "Fais-la tourner": ["Spin it", "Hazlo girar"], "Touche une case pour voir son détail.": ["Tap a slot to see its details.", "Toca una casilla para ver su detalle."], "Niveau": ["Level", "Nivel"], "Carte (arcade)": ["Map (arcade)", "Mapa (arcade)"], "Vies": ["Lives", "Vidas"], "Ombres terrassées": ["Shadows slain", "Sombras derrotadas"], "Lieux découverts": ["Places discovered", "Lugares descubiertos"], "Temps": ["Time", "Tiempo"], "Épée": ["Sword", "Espada"], "tue une ombre par coup": ["kills one shadow per hit", "mata una sombra por golpe"], "{0} restant": ["{0} left", "{0} restante"], "{0} restants": ["{0} left", "{0} restantes"], "non équipée": ["not equipped", "no equipada"], "Couronne du Roi sans Visage": ["Crown of the Faceless King", "Corona del Rey sin Rostro"], "invisible {0} s": ["invisible {0} s", "invisible {0} s"], "inactive": ["inactive", "inactiva"], "Lanterne": ["Lantern", "Linterna"], "halo ×{0}": ["halo ×{0}", "halo ×{0}"], "halo normal": ["normal halo", "halo normal"], "Fiole maudite": ["Cursed vial", "Frasco maldito"], "le halo faiblit (15 s)": ["the halo weakens (15 s)", "el halo se debilita (15 s)"], "Dis-moi, cherches-tu les éclats de la Lanterne ?": ["Tell me, are you looking for the Lantern shards?", "Dime, ¿buscas los fragmentos de la Linterna?"], "Oui": ["Yes", "Sí"], "Non": ["No", "No"], "Tu en auras bien besoin pour poursuivre ta quête...": ["You will need them to continue your quest...", "Los vas a necesitar para continuar tu búsqueda..."], "Tu abandonnes ?": ["Are you giving up?", "¿Te rindes?"], "Haa! Je m'en doutais.": ["Haa! I thought so.", "¡Jaa! Ya lo suponía."], "Tiens! Voilà pour toi! On compte tous sur toi.": ["Here! This is for you! We're all counting on you.", "¡Toma! ¡Esto es para ti! Todos contamos contigo."], "Reviens me voir si tu changes d'avis...": ["Come back and see me if you change your mind...", "Vuelve a verme si cambias de opinión..."], "Cimetière": ["Cemetery", "Cementerio"], "Forêt de conifères": ["Conifer forest", "Bosque de coníferas"], "Forêt enchantée": ["Enchanted forest", "Bosque encantado"], "Montagne enneigée": ["Snowy mountain", "Montaña nevada"], "Forêt d'ambre": ["Amber forest", "Bosque de ámbar"], "Collines de la tour": ["Tower hills", "Colinas de la torre"], "Clairière mystique": ["Mystic glade", "Claro místico"], "Forêt de braises": ["Ember forest", "Bosque de brasas"], "Mine souterraine": ["Underground mine", "Mina subterránea"], "Ruines englouties": ["Sunken ruins", "Ruinas sumergidas"], "Le cimetière de la chapelle": ["The chapel cemetery", "El cementerio de la capilla"], "Les ruines oubliées": ["The forgotten ruins", "Las ruinas olvidadas"], "La forêt des pierres bleues": ["The forest of blue stones", "El bosque de las piedras azules"], "Le col enneigé": ["The snowy pass", "El paso nevado"], "Le bois d'ambre": ["The amber wood", "El bosque de ámbar"], "La colline de la tour": ["The tower hill", "La colina de la torre"], "Le cercle des pierres dressées": ["The circle of standing stones", "El círculo de piedras erguidas"], "Les cendres d'automne": ["The autumn ashes", "Las cenizas de otoño"], "La mine du sous-bois": ["The undergrowth mine", "La mina del sotobosque"], "La chapelle engloutie": ["The sunken chapel", "La capilla sumergida"], "Une vieille chapelle veille sur un cimetière envahi de mousse. Ta lueur est fragile : avance entre les tombes et évite les ombres.": ["An old chapel watches over a moss-covered graveyard. Your glow is fragile: move between the tombs and avoid the shadows.", "Una vieja capilla vela sobre un cementerio cubierto de musgo. Tu luz es frágil: avanza entre las tumbas y evita las sombras."], "Au cœur d'une forêt de conifères, une chapelle éventrée, des murs avalés par la mousse et des dalles qui luisent d'un vert maladif. Cette carte est bien plus vaste : explore chaque ruine.": ["In the heart of a conifer forest, a gutted chapel, walls swallowed by moss and slabs glowing a sickly green. This map is much larger: explore every ruin.", "En el corazón de un bosque de coníferas, una capilla destripada, muros devorados por el musgo y losas que brillan con un verde enfermizo. Este mapa es mucho más grande: explora cada ruina."], "Des pierres à l'œil lumineux te regardent passer. Ici, la forêt semble vivante.": ["Stones with glowing eyes watch you pass. Here, the forest seems alive.", "Unas piedras de ojos luminosos te miran pasar. Aquí, el bosque parece vivo."], "La neige étouffe chaque bruit. Les ombres, elles, glissent sans laisser de traces.": ["Snow muffles every sound. The shadows, however, glide without leaving tracks.", "La nieve ahoga todos los sonidos. Las sombras, en cambio, se deslizan sin dejar huellas."], "D'immenses arbres, un sentier de pierre, et le sentiment d'être suivi.": ["Immense trees, a stone path, and the feeling of being followed.", "Árboles inmensos, un sendero de piedra y la sensación de ser seguido."], "Une tour en ruine se dresse au sommet. Personne n'en est jamais revenu.": ["A ruined tower rises at the summit. No one has ever come back from it.", "Una torre en ruinas se alza en la cima. Nadie ha vuelto jamás de ella."], "Des monolithes veillent autour d'une lueur verte. Ne t'y attarde pas.": ["Monoliths stand guard around a green glow. Do not linger.", "Unos monolitos vigilan alrededor de un resplandor verde. No te demores."], "Le feuillage rougeoie comme des braises. Les ombres se cachent dans l'éclat.": ["The foliage glows red like embers. The shadows hide in the brilliance.", "El follaje enrojece como brasas. Las sombras se esconden en el resplandor."], "Des rails s'enfoncent dans la roche. Ce qui dort là-dessous s'est réveillé.": ["Rails sink into the rock. What slept down there has awakened.", "Unos raíles se hunden en la roca. Lo que dormía allá abajo se ha despertado."], "Dernière nuit. Dans les ruines de la chapelle, l'aube n'attend que ta lumière.": ["Last night. In the ruins of the chapel, dawn only awaits your light.", "Última noche. En las ruinas de la capilla, el alba solo espera tu luz."], "Cabane du Bûcheron": ["Woodcutter's Cabin", "Cabaña del Leñador"], "Cabane des Corbeaux": ["Ravens' Cabin", "Cabaña de los Cuervos"], "Cabane Oubliée": ["Forgotten Cabin", "Cabaña Olvidada"], "Cabane du Pendu": ["Hanged Man's Cabin", "Cabaña del Ahorcado"], "Cabane du Veilleur": ["Watchman's Cabin", "Cabaña del Vigía"], "Ruines de Vaelmor": ["Ruins of Vaelmor", "Ruinas de Vaelmor"], "Ruines du Cloître": ["Cloister Ruins", "Ruinas del Claustro"], "Ruines de l'Ancien Gué": ["Ruins of the Old Ford", "Ruinas del Viejo Vado"], "Ruines Muettes": ["Silent Ruins", "Ruinas Mudas"], "Crypte des Cendres": ["Crypt of Ashes", "Cripta de las Cenizas"], "Crypte du Silence": ["Crypt of Silence", "Cripta del Silencio"], "Crypte des Deux Sœurs": ["Crypt of the Two Sisters", "Cripta de las Dos Hermanas"], "Crypte Noyée": ["Drowned Crypt", "Cripta Anegada"], "Tour du Guetteur": ["Lookout Tower", "Torre del Vigía"], "Tour Fendue": ["Split Tower", "Torre Hendida"], "Tour de la Lune Morte": ["Tower of the Dead Moon", "Torre de la Luna Muerta"], "Potion violette ronde": ["Round purple potion", "Poción morada redonda"], "Ralentit les Ombres, plus fort quand elles approchent": ["Slows the Shadows, stronger as they get closer", "Ralentiza a las Sombras, más fuerte cuanto más se acercan"], "Fiole verte conique": ["Conical green vial", "Frasco verde cónico"], "Regagne tous les cœurs": ["Restores all hearts", "Recupera todos los corazones"], "Potion bleue ronde": ["Round blue potion", "Poción azul redonda"], "Vitesse +20 %": ["Speed +20 %", "Velocidad +20 %"], "Fiole cœur": ["Heart vial", "Frasco corazón"], "+1 cœur": ["+1 heart", "+1 corazón"], "Bocal orange": ["Orange jar", "Tarro naranja"], "Épée incassable": ["Unbreakable sword", "Espada irrompible"], "Mini fiole ambrée": ["Mini amber vial", "Mini frasco ámbar"], "Halo +25 %": ["Halo +25 %", "Halo +25 %"], "Fiole étoile": ["Star vial", "Frasco estrella"], "Points x2": ["Points x2", "Puntos x2"], "Fiole champignon": ["Mushroom vial", "Frasco seta"], "Régénération : +1 cœur toutes les 3 s (x3)": ["Regeneration: +1 heart every 3 s (x3)", "Regeneración: +1 corazón cada 3 s (x3)"], "Fiole croissant de lune": ["Crescent moon vial", "Frasco luna creciente"], "Invisibilité": ["Invisibility", "Invisibilidad"], "Flacon spirale verte": ["Green spiral flask", "Frasco espiral verde"], "Les Ombres perdent ta trace": ["The Shadows lose your trail", "Las Sombras pierden tu rastro"], "Fiole feuille": ["Leaf vial", "Frasco hoja"], "Retire les effets négatifs": ["Removes negative effects", "Elimina los efectos negativos"], "Chaudron": ["Cauldron", "Caldero"], "Sacrifice : −1 cœur, points x3": ["Sacrifice: −1 heart, points x3", "Sacrificio: −1 corazón, puntos x3"], "Cristal violet": ["Purple crystal", "Cristal morado"], "Halo +50 %": ["Halo +50 %", "Halo +50 %"], "Fiole plume": ["Feather vial", "Frasco pluma"], "Super saut": ["Super jump", "Supersalto"], "Jarre dorée": ["Golden jar", "Jarra dorada"], "+100 points": ["+100 points", "+100 puntos"], "Bouteille bleue pétillante": ["Sparkling blue bottle", "Botella azul chispeante"], "Gèle les Ombres": ["Freezes the Shadows", "Congela a las Sombras"], "Pot fleur": ["Flower pot", "Maceta de flores"], "Aimant à objets": ["Item magnet", "Imán de objetos"], "Flacon cristal violet": ["Purple crystal flask", "Frasco de cristal morado"], "Éclat de Lanterne : halo max + invulnérable": ["Lantern Shard: max halo + invulnerable", "Fragmento de la Linterna: halo máximo + invulnerable"], "Langue": ["Language", "Idioma"], "Jeu": ["Game", "Juego"], "Difficulté": ["Difficulty", "Dificultad"], "Facile": ["Easy", "Fácil"], "Normale": ["Normal", "Normal"], "Difficile": ["Hard", "Difícil"], "Ombres plus lentes": ["Slower shadows", "Sombras más lentas"], "Ombres plus rapides": ["Faster shadows", "Sombras más rápidas"], "Ombres à vitesse normale": ["Shadows at normal speed", "Sombras a velocidad normal"], "{0} vies au départ": ["{0} lives at start", "{0} vidas al empezar"], "épée : {0} coups": ["sword: {0} hits", "espada: {0} golpes"], "Son": ["Sound", "Sonido"], "Musique": ["Music", "Música"], "Bruitages": ["Sound effects", "Efectos de sonido"], "Contrôles": ["Controls", "Controles"], "Type de commande": ["Control type", "Tipo de control"], "Tactile": ["Touch", "Táctil"], "Joystick": ["Joystick", "Joystick"], "Croix": ["D-pad", "Cruceta"], "Vibreur": ["Vibration", "Vibración"], "Boutons tactiles": ["Touch buttons", "Botones táctiles"], "Opacité": ["Opacity", "Opacidad"], "Taille": ["Size", "Tamaño"], "Petit": ["Small", "Pequeño"], "Moyen": ["Medium", "Mediano"], "Grand": ["Large", "Grande"], "Position": ["Position", "Posición"], "Gauche": ["Left", "Izquierda"], "Droite": ["Right", "Derecha"], "Hauteur": ["Height", "Altura"], "Masquer les boutons": ["Hide buttons", "Ocultar botones"], "Manette": ["Gamepad", "Mando"], "Activer la manette": ["Enable gamepad", "Activar el mando"], "Zone morte du stick": ["Stick dead zone", "Zona muerta del stick"], "Action / Parler": ["Action / Talk", "Acción / Hablar"], "Sac": ["Bag", "Mochila"], "Appuie sur un bouton…": ["Press a button…", "Pulsa un botón…"], "Manette détectée : stick/croix = déplacement.": ["Gamepad detected: stick/D-pad = move.", "Mando detectado: stick/cruceta = mover."], "Branche ou connecte la manette puis appuie sur un bouton.": ["Plug in or connect the gamepad, then press a button.", "Conecta el mando y pulsa un botón."], "Graphismes": ["Graphics", "Gráficos"], "Qualité": ["Quality", "Calidad"], "Basse": ["Low", "Baja"], "Moyenne": ["Medium", "Media"], "Haute": ["High", "Alta"], "Limite de FPS": ["FPS limit", "Límite de FPS"], "Max": ["Max", "Máx."], "Afficher les FPS": ["Show FPS", "Mostrar FPS"], "Réinitialiser les options": ["Reset options", "Restablecer opciones"], "La difficulté s'applique aux nouvelles parties (la vitesse des ombres, tout de suite).": ["Difficulty applies to new games (shadow speed changes immediately).", "La dificultad se aplica a las partidas nuevas (la velocidad de las sombras, al instante)."]};
@@ -618,7 +623,7 @@ const DESSIN={"reg": ["..........................................", "...........
 const RELIEF_STEEP=18,RELIEF_FLAT=.5; // pente max marchable (px de dénivelé max sur une tuile) ; en dessous, la tuile est considérée plate
 const hAt=(x,y)=>{if(!HM_ON)return 0;const i=x<0?0:x>=N?N-1e-6:x,j=y<0?0:y>=N?N-1e-6:y,a=i|0,b=j|0,fa=i-a,fb=j-b,W=N+1,h00=HM[a*W+b],h10=HM[a*W+W+b],h01=HM[a*W+b+1],h11=HM[a*W+W+b+1];
  return fa>=fb?h00+(h10-h00)*fa+(h11-h10)*fb:h00+(h11-h01)*fa+(h01-h00)*fb}; // plan par triangle, comme le dessin
-const Relief={tiles:[],byKey:null,
+const Relief={tiles:[],byKey:null,gv:0, // gv : version du sol (repeint après coup) pour le cache des tuiles
  // Construit la liste des tuiles surélevées : 2 triangles par tuile, transformation affine de la texture du sol
  init(){const W=N+1,T=[];this.tiles=T;this.cliff=new Uint8Array(N*N);
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const h=[HM[i*W+j],HM[(i+1)*W+j],HM[(i+1)*W+j+1],HM[i*W+j+1]],mx=Math.max(...h),mn=Math.min(...h);
@@ -674,9 +679,16 @@ const Relief={tiles:[],byKey:null,
    for(let k=0;k<90;k++){q.fillStyle=col(rn()<.5?.5:1.4,.7);q.fillRect(rn()*S|0,rn()*S|0,1,1)}}
   else for(let k=0;k<70;k++){q.fillStyle='rgba(225,240,255,'+(.25+rn()*.5)+')';q.fillRect(rn()*S|0,rn()*S|0,1,4+rn()*14|0)}
   return this.pats[style]=X.createPattern(c,'repeat')},
- drawTile(t){const g=Carte.ground;
-  // paroi devant le héros : rendue translucide pour qu'il reste visible (et ce qui est derrière)
-  const dj=t.i+t.j-(Joueur.x+Joueur.y),fade=t.hm>RELIEF_STEEP&&dj>0&&dj<7&&Math.abs((t.i-t.j)-(Joueur.x-Joueur.y))<4.5&&t.hm-hAt(Joueur.x,Joueur.y)>24;
+ // paroi devant le héros : rendue translucide pour qu'il reste visible (et ce qui est derrière) ; sinon la tuile vient du cache (RCache)
+ fades(t){const dj=t.i+t.j-(Joueur.x+Joueur.y);return t.hm>RELIEF_STEEP&&dj>0&&dj<7&&Math.abs((t.i-t.j)-(Joueur.x-Joueur.y))<4.5&&t.hm-hAt(Joueur.x,Joueur.y)>24},
+ drawTile(t){const fade=this.fades(t);
+  if(!fade&&!t.wf&&RCache.ok&&X.canvas===cv){const e=t._rc;if(e&&e.gen===RCache.gen&&e.pg===e.p.gen){RCache.blit(e);return}}
+  this.paint(t,fade)},
+ // emprise d'une tuile à l'écran (px du monde) : pente = triangles déformés ; paroi = quadrilatère + rebords (herbe, neige, stalactites, corniche)
+ bb(t){if(t._bb)return t._bb;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
+  if(!t.steep){for(const tr of t.tris){const m=tr.m;for(const [a,b] of tr.p)add(a,m[1]*a+m[3]*b+m[5])}return t._bb=[x0-RC_M,y0-RC_M,x1+RC_M,y1+RC_M]}
+  for(const [x,y,h] of t.V)add(x,y-h);return t._bb=[x0-RC_MX,y0-RC_MT,x1+RC_MX,y1+RC_MB]},
+ paint(t,fade){const g=Carte.ground;
   if(fade)X.globalAlpha=.42;
   if(!t.steep){for(const tr of t.tris){X.save();X.beginPath();tr.p.forEach(([a,b],k)=>k?X.lineTo(a,b):X.moveTo(a,b));X.closePath();X.transform(...tr.m);
     X.beginPath();tr.p.forEach(([a,b],k)=>k?X.lineTo(a,b):X.moveTo(a,b));X.closePath();X.clip();
@@ -710,7 +722,51 @@ const Relief={tiles:[],byKey:null,
      if(snow>0)for(let s=0;s<L;s+=3){const k=s/L,x=A[0]+(B[0]-A[0])*k,y=ya+(yb-ya)*k,r=hash2(t.i+(s|0),t.j,12);if(r<snow*.8){X.fillStyle='rgba(226,234,244,.9)';X.beginPath();X.ellipse(x,y-1.2,1.8+r*2,1.1,0,0,7);X.fill()}}}
     else{X.strokeStyle='rgba(220,240,255,.85)';X.lineWidth=2;X.beginPath();X.moveTo(A[0],ya);X.lineTo(B[0],yb);X.stroke()}}
    else if(Math.abs(A[2]-t.mn)<2&&Math.abs(B[2]-t.mn)<2){X.strokeStyle=t.wf?'rgba(235,245,255,.7)':'rgba(10,6,4,.4)';X.lineWidth=t.wf?3:2.5;X.beginPath();X.moveTo(A[0],ya-1);X.lineTo(B[0],yb-1);X.stroke()}}
-  X.globalAlpha=1}};/* ===== NIVEAU 5 « Cîmterremïne » : le monde du dessus, construit d'après le dessin de Mél =====
+  X.globalAlpha=1}};
+/* ===== CACHE DES TUILES DE RELIEF (v36, performance) =====
+   Une tuile de relief (pente ou paroi) coûte ~10 opérations de dessin (découpe, texture, dégradé, herbe du rebord…) : sur les cartes
+   à relief, ~5 000 opérations par image. Ici chaque tuile est dessinée UNE fois, à la résolution exacte de l'écran, dans une grande
+   page (atlas), puis simplement recopiée. Même dessin ; position arrondie au pixel de l'écran (écart ≤ 1/2 pixel, invisible).
+   Pas de cache pour : paroi rendue translucide devant le héros, cascade animée, zoom en cours (saut, scènes du boss).
+   Tout est jeté et refait si l'échelle, le sol, le style des parois ou la qualité changent. */
+const RC_PAGE=2048,RC_PAGES=3,RC_PAD=2; // côté d'une page (px), pages maxi (16 Mo chacune), marge entre tuiles (px)
+// (préparer une tuile coûte autant que la dessiner directement : on prépare toutes celles qui manquent, sans étaler sur plusieurs images)
+const RC_TOL=.92,RC_FAST=.01; // réduction maxi du cache (8 %) avant de le refaire ; variation d'échelle par image au-delà de laquelle on dessine directement (zoom rapide)
+const RC_M=2,RC_MX=8,RC_MT=10,RC_MB=20; // marges autour d'une tuile (px du monde) : pente ; paroi (côtés, haut, bas : stalactites, ombre du pied)
+const RCache={pages:[],gen:0,s:0,sPrev:-1,g:null,st:'',gv:0,fr:0,ok:0,r:1,
+ // une fois par image, avant le dessin. Échelle du cache cs : celle de l'écran (rendu exact) ; si la caméra recule un peu avec l'altitude
+ // (Cîmterremïne, colline), le cache sert tant que l'écart reste sous RC_TOL (réduction douce) ; zoom rapide (saut, scènes) : dessin direct.
+ frame(tf){this.fr++;this.tf=tf;const s=tf[0],fast=Math.abs(s-this.sPrev)>s*RC_FAST;this.sPrev=s;
+  if(!HM_ON){if(this.pages.length){this.pages=[];this.gen++}this.ok=0;return} // carte sans relief : on rend la mémoire
+  this.ok=tf[1]===0&&tf[2]===0&&tf[3]===s&&!fast;if(!this.ok)return;
+  const st=Relief.style||'haut',base=Math.abs(s-DPR*Z)<1e-9; // base : pas de recul de caméra, rendu exact au pixel
+  if(this.g!==Carte.ground||this.st!==st||this.gv!==Relief.gv||(base?s!==this.s:(s>this.s||s<this.s*RC_TOL)))this.reset(base?s:s/((1+RC_TOL)/2),st);
+  this.r=s/this.s},
+ reset(s,st){this.gen++;this.s=s;this.g=Carte.ground;this.st=st;this.gv=Relief.gv;for(const p of this.pages)this.clear(p)},
+ clear(p){p.g.setTransform(1,0,0,1,0,0);p.g.clearRect(0,0,RC_PAGE,RC_PAGE);p.sh=[];p.y=0;p.gen++},
+ page(){const c=document.createElement('canvas');c.width=c.height=RC_PAGE;const p={c,g:c.getContext('2d'),sh:[],y:0,gen:0,used:0};this.pages.push(p);return p},
+ // place un rectangle w×h : étagères (lignes de hauteur proche) ; page pleine → la page la moins récemment utilisée est vidée
+ alloc(w,h){const W=w+RC_PAD*2,H=h+RC_PAD*2,fit=p=>{for(const r of p.sh)if(r.h>=H&&r.h<=H*1.3+6&&r.x+W<=RC_PAGE){const o={p,x:r.x+RC_PAD,y:r.y+RC_PAD};r.x+=W;return o}
+   if(p.y+H<=RC_PAGE){const r={y:p.y,h:H,x:W};p.sh.push(r);p.y+=H;return{p,x:RC_PAD,y:r.y+RC_PAD}}return null};
+  for(const p of this.pages){const o=fit(p);if(o)return o}
+  if(this.pages.length<RC_PAGES)return fit(this.page());
+  let old=null;for(const p of this.pages)if(p.used<this.fr&&(!old||p.used<old.used))old=p; // jamais une page déjà utilisée dans cette image
+  if(!old)return null;this.clear(old);return fit(old)},
+ // avant le dessin de l'image : marque les pages utiles, puis prépare d'un coup les tuiles visibles qui manquent.
+ // (préparer puis recopier tuile par tuile forcerait le navigateur à figer la page entière à chaque tuile : très lent)
+ prep(L){if(!this.ok)return;const ok=t=>!t.wf&&!Relief.fades(t),live=e=>e&&e.gen===this.gen&&e.pg===e.p.gen,miss=[];
+  for(const o of L)if(o.rl&&ok(o)){if(live(o._rc))o._rc.p.used=this.fr;else miss.push(o)}
+  for(const t of miss)this.build(t)},
+ build(t){const s=this.s,b=Relief.bb(t),ix0=Math.floor(s*b[0]),iy0=Math.floor(s*b[1]),w=Math.ceil(s*b[2])-ix0,h=Math.ceil(s*b[3])-iy0;
+  if(w<1||h<1||w>RC_PAGE-RC_PAD*2||h>RC_PAGE-RC_PAD*2)return null;const o=this.alloc(w,h);if(!o)return null;
+  const A=o.p.g,sm=X.imageSmoothingEnabled;A.save();A.beginPath();A.rect(o.x,o.y,w,h);A.clip();A.setTransform(s,0,0,s,o.x-ix0,o.y-iy0);
+  A.globalAlpha=1;A.globalCompositeOperation='source-over';A.imageSmoothingEnabled=sm;const pv=X;X=A;try{Relief.paint(t,0)}finally{X=pv;A.restore()}
+  o.p.used=this.fr;return t._rc={gen:this.gen,p:o.p,pg:o.p.gen,x:o.x,y:o.y,w,h,ix0,iy0}},
+ blit(e){const tf=this.tf,sm=X.imageSmoothingEnabled,r=this.r;e.p.used=this.fr;X.setTransform(1,0,0,1,0,0);
+  if(r===1){X.imageSmoothingEnabled=false;X.drawImage(e.p.c,e.x,e.y,e.w,e.h,e.ix0+Math.round(tf[4]),e.iy0+Math.round(tf[5]),e.w,e.h)} // même échelle : copie pixel pour pixel
+  else{X.imageSmoothingEnabled=true;X.drawImage(e.p.c,e.x,e.y,e.w,e.h,e.ix0*r+tf[4],e.iy0*r+tf[5],e.w*r,e.h*r)} // caméra un peu reculée : réduction douce
+  X.imageSmoothingEnabled=sm;X.setTransform(tf[0],tf[1],tf[2],tf[3],tf[4],tf[5])}};
+/* ===== NIVEAU 5 « Cîmterremïne » : le monde du dessus, construit d'après le dessin de Mél =====
    Dessin : carte 42x42 vue du dessus (i → droite, j ↓ bas), agrandie ×MT_SC.
    DESSIN.reg : 'c' grande montagne (bleu clair, sommets = points rouges), 'v' montagne (vert) ; DESSIN.riv : '~' rivières et lac (bleu foncé).
    La petite montagne (brun) est un disque ; la grotte (orange) s'ouvre à son sommet et mène au monde du dessous.
@@ -1101,9 +1157,9 @@ const RP={moss:mkRamp('#3b6a32'),dry:mkRamp('#7a6a34'),wood:mkRamp('#8a5a34'),dw
 const WARM=[[255,236,170],[255,210,110],[255,166,64],[214,110,40]]; // lueur chaude d'une fenêtre, du centre vers les bords
 
 class Art{
- constructor(w,h,ox,oy){this.w=w;this.h=h;this.ox=ox;this.oy=oy;this.d=new Uint8ClampedArray(w*h*4)}
+ constructor(w,h,ox,oy){this.w=w;this.h=h;this.ox=ox;this.oy=oy;this.d=new Uint8ClampedArray(w*h*4);this._c=null}
  q(x,y,z=0){return[(x-y)*32+this.ox,(x+y)*16-z+this.oy]}
- put(x,y,c){x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=this.w||y>=this.h)return;const i=(y*this.w+x)*4,d=this.d;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}
+ put(x,y,c){x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=this.w||y>=this.h)return;this._c=null;const i=(y*this.w+x)*4,d=this.d;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}
  has(x,y){return x>=0&&y>=0&&x<this.w&&y<this.h&&this.d[(y*this.w+x)*4+3]>0}
  rect(x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.put(x+i,y+j,c)}
  line(x0,y0,x1,y1,c){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
@@ -1140,7 +1196,7 @@ class Art{
   const c2=document.createElement('canvas');c2.width=this.w*k;c2.height=this.h*k;const g=c2.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,c2.width,c2.height);return c2}
 }
 // Dessine l'Art dans le contexte courant X, ancré en (x,y) ; plus-proche-voisin
-const blitArt=(a,x,y,k=PIX_UP,c=null)=>{c=c||a.canvas(k);const s=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;X.drawImage(c,x-a.ox,y-a.oy,a.w,a.h);X.imageSmoothingEnabled=s};
+const blitArt=(a,x,y,k=PIX_UP,c=null)=>{c=c||(a._c&&a._c.k===k?a._c.c:(a._c={k,c:a.canvas(k)}).c);const s=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;X.drawImage(c,x-a.ox,y-a.oy,a.w,a.h);X.imageSmoothingEnabled=s};
 
 /* --- textures réutilisables --- */
 const mossAmt=(u,v,H,s)=>vn(u/3.5,v/3.5,s+4)*.75+clamp01(1-v/(H*.5))*.5;
@@ -3120,7 +3176,8 @@ Spr.roundTree=(x,y,h,cs)=>{const r=Spr.r2,a=newTree(),ox=TREE_OX,oy=TREE_OY,R0=1
 {const st=Spr.stump,mu=Spr.mush;Spr.stump=(x,y,h)=>!artP()?st(x,y,h):h<1/6?Deco.log(x,y,h):h<2/6?Deco.pile(x,y,h):st(x,y,h);
  const rk=Spr.rock;Spr.rock=(x,y,h)=>artP()&&RUIN_THEMES.has(THEMES.indexOf(TH))&&h>4/6?Deco.stele(x,y,h):rk(x,y,h);
  Spr.mush=(x,y,h)=>!artP()||TH.ice?mu(x,y,h):h>3/6&&h<4/6&&!TH.glow?Deco.amanita(x,y,h):h>4/6&&h<5/6&&Polish.cfg().fl?Deco.bush(x,y,h):mu(x,y,h)}
-for(const t of ['pine','dead','rock','tomb','stump','mush']){Spr['_'+t]=Spr[t];Spr[t]=(x,y,h)=>{const e=SpriteCache.get(t,h);const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;const sw=(t=='pine'||t=='dead')&&!Opt.noAnim&&artP()?Polish.sway(x,y,t=='dead'):0;
+const SPR_CACHED=['pine','dead','rock','tomb','stump','mush']; // décors passant par SpriteCache
+for(const t of SPR_CACHED){Spr['_'+t]=Spr[t];Spr[t]=(x,y,h)=>{const e=SpriteCache.get(t,h);const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;const sw=(t=='pine'||t=='dead')&&!Opt.noAnim&&artP()?Polish.sway(x,y,t=='dead'):0;
  if(sw){X.save();X.transform(1,0,sw,1,-sw*y,0);X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.restore()}else X.drawImage(e.c,x+e.ox,y+e.oy,e.w,e.h);X.imageSmoothingEnabled=sm}}
 
 /* ===== FINITION ARTISTIQUE : tout le jeu (repères : Golden Sun, Secret of Mana) =====
@@ -4680,6 +4737,7 @@ draw(e,x,y){const t=e.ty;if(t.sk){Skel.draw(e,x,y);return}X.save();X.translate(x
 /* ===== MÉTÉO : pluie, neige, brouillard, éclairs, lucioles, braises, tremblements ===== */
 // Réglée par LEVELS[i].wx : {rain,snow,wind,fog,flash,quake,flies,embers} (0 à 1) + tint (couleur CSS).
 // Tout est dessiné en coordonnées écran (CSS px), APRÈS le brouillard de lumière, et ne touche pas à la logique de jeu.
+const WX_FOG_K=.25; // calque des bancs de brume : quart de la résolution (CSS) puis agrandi
 const WX={RAIN_N:130,SNOW_N:90,EMBER_N:45,FLY_N:46,FOG_N:9,FOG_R:280,RAIN_LEN:16,RAIN_SPD:850,SNOW_SPD:50,EMBER_SPD:35,
  FLASH_DECAY:2.6,FLASH_ALPHA:.55,FLASH_GAP:[5,14],QUAKE_T:1.1,QUAKE_AMP:4,QUAKE_GAP:[10,25],FOG_SPD:14,FOG_PARALLAX:.5};
 const Weather={cfg:{},rain:[],snow:[],ember:[],fly:[],fog:[],flash:0,nextFlash:8,quake:0,nextQuake:12,sx:0,sy:0,t:0,_fogS:null,_flyS:null,
@@ -4703,7 +4761,10 @@ const Weather={cfg:{},rain:[],snow:[],ember:[],fly:[],fog:[],flash:0,nextFlash:8
   X.save();X.setTransform(DPR,0,0,DPR,0,0);X.globalCompositeOperation='source-over';
   if(c.tint){X.fillStyle=c.tint;X.fillRect(0,0,W,H)}
   if(this.fog.length){const fs=this._fogS||(this._fogS=this.sprite(64,[[0,'rgba(190,205,200,.5)'],[.6,'rgba(170,190,185,.18)'],[1,'rgba(160,180,175,0)']])),cx=P(cam.x,cam.y)[0]*Z*WX.FOG_PARALLAX;
-   for(const b of this.fog){const R=WX.FOG_R*b.r,span=W+R*2,x=(((b.x*span+this.t*WX.FOG_SPD*b.v*(1+(c.wind||0)*2)-cx)%span)+span)%span-R,y=b.y*H+Math.sin(this.t*.2+b.ph)*14;X.globalAlpha=Math.min(1,c.fog*b.a);X.drawImage(fs,x-R,y-R,R*2,R*2)}X.globalAlpha=1}
+   const k=WX_FOG_K,L=this._fogL||(this._fogL=document.createElement('canvas')),lw=Math.ceil(W*k),lh=Math.ceil(H*k);if(L.width!==lw||L.height!==lh){L.width=lw;L.height=lh}
+   const g=L.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,lw,lh);g.setTransform(k,0,0,k,0,0);
+   for(const b of this.fog){const R=WX.FOG_R*b.r,span=W+R*2,x=(((b.x*span+this.t*WX.FOG_SPD*b.v*(1+(c.wind||0)*2)-cx)%span)+span)%span-R,y=b.y*H+Math.sin(this.t*.2+b.ph)*14;g.globalAlpha=Math.min(1,c.fog*b.a);g.drawImage(fs,x-R,y-R,R*2,R*2)}
+   X.imageSmoothingEnabled=true;X.drawImage(L,0,0,lw/k,lh/k)}
   if(this.rain.length){const sl=(c.wind||0)*.35*WX.RAIN_LEN;X.strokeStyle='rgba(170,190,230,.38)';X.lineWidth=1;X.beginPath();for(const r of this.rain){const x=r.x*W,y=r.y*H;X.moveTo(x,y);X.lineTo(x+sl,y+WX.RAIN_LEN*r.v)}X.stroke()}
   if(this.snow.length){X.fillStyle='rgba(235,242,255,.8)';for(const s of this.snow)X.fillRect(s.x*W,s.y*H,s.v>.9?3:2,s.v>.9?3:2)}
   if(Opt.deco&&(this.ember.length||this.fly.length)){X.globalCompositeOperation='lighter';
@@ -5164,7 +5225,7 @@ const Marais={W:null,B:null,I:null,objs:[],lamps:[],glows:[],rip:[],hut:null,
   const rs=seeded(LEVELS[Jeu.lvl].seed+3301);this.rs=rs;
   this.placeDeco(C,rs);
   if(MrArt.ok)this.stamp(C.ground);this.stamped=MrArt.ok},
- ready(){if(this.on()&&this.W&&this.C&&!this.stamped&&this.C.ground){this.stamp(this.C.ground);this.stamped=1}},
+ ready(){if(this.on()&&this.W&&this.C&&!this.stamped&&this.C.ground){this.stamp(this.C.ground);this.stamped=1;Relief.gv++}},
  paintWater(G){const c=G.getContext('2d'),w=G.width,h=G.height,n=N,todo=new Uint8Array(n*n);
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(this.wet(i,j))for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)if(this.inMap(i+u,j+v))todo[(i+u)*n+j+v]=1;
   let x0=w,y0=h,x1=0,y1=0;for(let k=0;k<n*n;k++)if(todo[k]){const i=k/n|0,j=k%n,sx=(i-j)*32+OX,sy=(i+j)*16;x0=Math.min(x0,sx-32);x1=Math.max(x1,sx+32);y0=Math.min(y0,sy);y1=Math.max(y1,sy+32)}
@@ -5522,7 +5583,7 @@ const Temple={on:0,pend:0,s:null,planes:[],beams:[],lit:{},leaving:0,flr:{},
  // après Jeu.new (objets, panneaux et ombres générés) : on remplace les ombres par la garde du temple
  start(){this.pend=0;const j=Joueur;Object.assign(j,{x:TP_START[0],y:TP_START[1],path:[],k:-1,act:0,c:0});cam.x=j.x;cam.y=j.y;
   this.addPanels();this.guards('t1');Lum.reset();Zone.cool=ZONE_COOL;this.music();Jeu.msg(tr(TP_LV.t1))},
- ready(){if(this.on&&Carte.ground&&this.flr[Zone.cur.slice(3)])this.paint(Carte.ground,Zone.cur.slice(3))},
+ ready(){if(this.on&&Carte.ground&&this.flr[Zone.cur.slice(3)]){this.paint(Carte.ground,Zone.cur.slice(3));Relief.gv++}},
  music(){try{if(Opt.mv>0)LevelMusic.play(Jeu.lvl)}catch(e){}},
  title(to){return tr(TP_LV[to.slice(3)]||LEVELS[Jeu.lvl].name)},
  arrive(to,via){const k=to.slice(3),l=TP_LINKS.find(l=>l[0]==via.slice(3)&&l[3]==k);Interieur.cur=k;return l?[l[4],l[5]]:TP_START},
@@ -6308,11 +6369,11 @@ win(){this.won=1;Snd.sfx('win');Score.frozen=1;const j=Joueur;j.path=[];j.act=0;
  Victory.start(total,rank,b,story?0:Score.record(total,rank));Victory.unl=unl},
 hud(){const HP='M12 20.5C5 15 2 11.5 2 7.6 2 4.6 4.3 2.5 7 2.5c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.7 0 5 2.1 5 5.1 0 3.9-3 7.4-10 12.9z';let h='';
  // cœur plein : rubis dégradé, contour sombre, liseré clair et reflets ; cœur vide : creux sombre
- for(let k=0;k<MAX_LIVES;k++)h+=k<this.lives?'<svg width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="url(#hf)" stroke="#4b0b1d" stroke-width="1.7" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="none" stroke="url(#hr)" stroke-width=".9" stroke-linejoin="round" opacity=".55"/><ellipse cx="7.3" cy="6.6" rx="2.6" ry="1.4" transform="rotate(-38 7.3 6.6)" fill="#fff" opacity=".8"/><circle cx="11.2" cy="4.9" r=".8" fill="#fff" opacity=".85"/></svg>':'<svg class="e" width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="#3a1d17" stroke="#6a3a2a" stroke-width="1.5" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="#241008" opacity=".85"/></svg>';$('hearts').innerHTML=h;
+ for(let k=0;k<MAX_LIVES;k++)h+=k<this.lives?'<svg width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="url(#hf)" stroke="#4b0b1d" stroke-width="1.7" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="none" stroke="url(#hr)" stroke-width=".9" stroke-linejoin="round" opacity=".55"/><ellipse cx="7.3" cy="6.6" rx="2.6" ry="1.4" transform="rotate(-38 7.3 6.6)" fill="#fff" opacity=".8"/><circle cx="11.2" cy="4.9" r=".8" fill="#fff" opacity=".85"/></svg>':'<svg class="e" width="19" height="18" viewBox="0 0 24 22"><path d="'+HP+'" fill="#3a1d17" stroke="#6a3a2a" stroke-width="1.5" stroke-linejoin="round"/><path d="'+HP+'" transform="translate(2.2 1.9) scale(.82)" fill="#241008" opacity=".85"/></svg>';hudSet($('hearts'),'innerHTML',h);
  const nl=Carte.locs.filter(l=>l.found).length,mp=Math.round(this.mana*100/MANA_MAX);
- $('lieux').textContent=this.mode=='multi'?tr('Arène'):(this.mode=='story'?tr('Niv. {0}',this.lvl+1)+' · ':'')+tr('Lieux')+' '+nl+'/'+Carte.locs.length;if(this.mode=='multi')Multi.hud();
- $('mana').firstChild.style.width=mp+'%';$('mana').lastChild.textContent=tr('Mana')+' '+mp+' %';
- const pc=Lum.pct();$('pct').textContent=tr('{0} % exploré',pc);Sc.pct=Math.max(Sc.pct,pc);Sc.lieux=Math.max(Sc.lieux,nl);Sc.kills=Math.max(Sc.kills,this.kills);
+ hudSet($('lieux'),'textContent',this.mode=='multi'?tr('Arène'):(this.mode=='story'?tr('Niv. {0}',this.lvl+1)+' · ':'')+tr('Lieux')+' '+nl+'/'+Carte.locs.length);if(this.mode=='multi')Multi.hud();
+ {const st=$('mana').firstChild.style;if(st.width!==mp+'%')st.width=mp+'%'}hudSet($('mana').lastChild,'textContent',tr('Mana')+' '+mp+' %');
+ const pc=Lum.pct();hudSet($('pct'),'textContent',tr('{0} % exploré',pc));Sc.pct=Math.max(Sc.pct,pc);Sc.lieux=Math.max(Sc.lieux,nl);Sc.kills=Math.max(Sc.kills,this.kills);
  // cadre central : potions, armes, autres objets (nom + durée restante)
  const f=this.fx,fm=this.fxMax;for(const k in fm)if(!(f[k]>0))delete fm[k];
  const row=(n,v,k)=>{let b='';if(k){const m=fm[k]=Math.max(fm[k]||0,f[k]);b='<div class="fb"><i style="width:'+Math.round(f[k]*100/m)+'%"></i></div>'}return'<div class="fr"><span class="n">'+tr(n)+'</span><b>'+v+'</b></div>'+b},
@@ -6322,10 +6383,12 @@ hud(){const HP='M12 20.5C5 15 2 11.5 2 7.6 2 4.6 4.3 2.5 7 2.5c2 0 3.8 1.1 5 3 1
  const arms=timed([['unbreak','⚔️ Épée incassable']]);if(this.metal&&this.mode!='multi')arms.unshift(row(G('⚔️ Épée de métal','⚔️ Metal sword','⚔️ Espada de metal'),'∞'));else if(this.sword>0)arms.unshift(row('⚔️ Épée',this.sword+' '+tr(this.sword>1?'coups':'coup')));
  const oth=timed([['crown','👑 Invisible'],['trap','🧪 Fiole maudite'],['shard','🔆 Éclat de Lanterne']]);if(Plaine.q.shovel&&!Plaine.q.dug)oth.push(row(G('⛏ Pelle','⛏ Shovel','⛏ Pala'),'✓'));if(this.lant>1)oth.unshift(row('🏮 Lanterne','×'+this.lant.toFixed(2)));
  const gs=[pots,arms,oth].filter(g=>g.length).map(g=>'<div class="fg">'+g.join('')+'</div>').join('');
- $('fx').innerHTML=gs;$('tcf').style.display=gs?'':'none'},
+ hudSet($('fx'),'innerHTML',gs);{const st=$('tcf').style,v=gs?'':'none';if(st.display!==v)st.display=v}},
 render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*zz,DPR*(W/2-cs[0]*zz+Weather.sx+Boss.shx),DPR*(H/2-cs[1]*zz+Weather.sy+Boss.shy)],vw=W/2/zz+90,vh=H/2/zz,p=Joueur;
- X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;X.fillStyle='#000';X.fillRect(0,0,cv.width,cv.height);
- X.setTransform(...tf);X.imageSmoothingEnabled=false;X.drawImage(Carte.ground,0,-Carte.gy);X.imageSmoothingEnabled=true;if(this.mode=='multi')Multi.drawGround();
+ RCache.frame(tf);X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;X.fillStyle='#000';X.fillRect(0,0,cv.width,cv.height);
+ X.setTransform(...tf);X.imageSmoothingEnabled=false;{const G=Carte.ground,gs=tf[0],gy=Carte.gy,x0=Math.max(0,Math.floor(-tf[4]/gs)-2),y0=Math.max(0,Math.floor(-tf[5]/gs+gy)-2),x1=Math.min(G.width,Math.ceil((cv.width-tf[4])/gs)+2),y1=Math.min(G.height,Math.ceil((cv.height-tf[5])/gs+gy)+2);
+ if(x1>x0&&y1>y0)X.drawImage(G,x0,y0,x1-x0,y1-y0,x0,y0-gy,x1-x0,y1-y0)} // sol : seule la partie à l'écran est recopiée (même placement, pixel pour pixel)
+ X.imageSmoothingEnabled=true;if(this.mode=='multi')Multi.drawGround();
  const vis=(sx,sy)=>Math.abs(sx-cs[0])<vw&&sy>cs[1]-vh-10&&sy<cs[1]+vh+130,L=[];if(Opt.deco&&artP())Polish.under(vis);
  for(const o of Carte.objs){const s=o.t=='loc'?P(o.i+1,o.j+1):P(o.i+.5,o.j+.5);if(vis(s[0],s[1])){o.s=s;L.push(o)}}
  for(const o of Objets.list){const s=P(o.x,o.y);if(vis(s[0],s[1])){o.s=s;o.d=o.x+o.y;o.t2=1;L.push(o)}}
@@ -6335,7 +6398,7 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
  if(HM_ON)for(const t of Relief.tiles){const s=P(t.i+.5,t.j+.5);if(Math.abs(s[0]-cs[0])<vw+40&&s[1]>cs[1]-vh-80&&s[1]<cs[1]+vh+80){t.s=s;t.rl=1;t.d=t.i+t.j+.01;L.push(t)}}
  if(Sage.state!='off'&&!Sage.gone){Sage.s=P(Sage.x,Sage.y);if(vis(Sage.s[0],Sage.s[1])){Sage.d=Sage.x+Sage.y;L.push(Sage)}}
  if(Opt.deco)for(const c of Life.list){const s=P(c.x,c.y);if(vis(s[0],s[1])){c.s=s;c.d=c.x+c.y;L.push(c)}}
- p.d=p.x+p.y;p.s=P(p.x,p.y);p.pl=1;L.push(p);if(this.mode=='multi')Multi.push(L,vis);L.sort((a,b)=>a.d-b.d);
+ p.d=p.x+p.y;p.s=P(p.x,p.y);p.pl=1;L.push(p);if(this.mode=='multi')Multi.push(L,vis);L.sort((a,b)=>a.d-b.d);if(HM_ON)RCache.prep(L);
  for(const o of L){const [x,y]=o.s;
   if(o.rl){Relief.drawTile(o);continue}if(o.pl){if(Plaine.hides()||Trunk.hideP())continue;if(Trunk.drawsP()){Trunk.drawPlayer();continue}if(this.won)Victory.drawCharacter();else if(Sage.state=='anim')Sage.drawPlayer();else{Skills.drawGhosts();if(this.inv>0&&(T*10|0)%2&&!Skills.dsh)continue;{const hp=Boss.hop();if(hp){X.save();X.translate(0,-hp)}Water.player(()=>p.draw(this.fx.crown>0?.35:1));if(hp)X.restore()}Egg.armor(x,y)}}
   else if(o.mp!=null)Multi.drawP(o)
@@ -6343,7 +6406,7 @@ render(){const zz=Z*Skills.zoom()*Boss.zm,cs=P(cam.x,cam.y),tf=[DPR*zz,0,0,DPR*z
   else if(o.bd)o.bd(x,y)
   else if(o.gr)Plaine.draw(o,x,y)
   else if(o.cr)Life.draw(o,x,y);else if(o.sg)Sage.draw(x,y);else if(o.t2)Objets.draw(o,x,y);else if(o.t=='loc')Spr.loc(o);else if(o.t=='sign')Panneaux.draw(o,x,y);else if(o.t=='pf')Plaine.drawCell(o,x,y);else Spr[o.t](x,y,o.h)}
- if(Opt.deco&&artP())Polish.sky(vis);if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et||LEVELS[Jeu.lvl].bq||LEVELS[Jeu.lvl].tp)Quete.drawFx();if(LEVELS[Jeu.lvl].bq)Bosquet.drawFx();Water.drawFx();if(LEVELS[Jeu.lvl].et)Puits.drawFx();Plaine.fxDraw();const r=Lum.fog(tf);X.setTransform(1,0,0,1,0,0);X.drawImage(fc,0,0);X.setTransform(...tf);X.globalCompositeOperation='lighter';
+ if(Opt.deco&&artP())Polish.sky(vis);if(HM_ON)Relief.clouds();if(LEVELS[Jeu.lvl].mt||LEVELS[Jeu.lvl].et||LEVELS[Jeu.lvl].bq||LEVELS[Jeu.lvl].tp)Quete.drawFx();if(LEVELS[Jeu.lvl].bq)Bosquet.drawFx();Water.drawFx();if(LEVELS[Jeu.lvl].et)Puits.drawFx();Plaine.fxDraw();const r=Lum.fog(tf.map(v=>v*FOG_K));X.setTransform(1,0,0,1,0,0);{const sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=true;X.drawImage(fc,0,0,fc.width/FOG_K,fc.height/FOG_K);X.imageSmoothingEnabled=sm}X.setTransform(...tf);X.globalCompositeOperation='lighter';
  const LG=Opt.lightMul(),[px,py]=p.s,cr=this.fx.crystal>0,tg=X.createRadialGradient(px,py-8,0,px,py-8,r);tg.addColorStop(0,cr?'rgba(70,150,255,'+.2*LG+')':'rgba(255,140,50,'+.18*LG+')');tg.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=tg;X.fillRect(px-r,py-8-r,r*2,r*2);
  for(const l of Carte.locs)if(l.w&&vis(l.w[0],l.w[1])){const fl=Opt.noFlash?.9:.75+.25*Math.sin(T*7+l.i),g=X.createRadialGradient(l.w[0],l.w[1],0,l.w[0],l.w[1],28);g.addColorStop(0,'rgba(255,200,110,'+.7*fl*LG+')');g.addColorStop(1,'rgba(255,150,50,0)');X.fillStyle=g;X.fillRect(l.w[0]-28,l.w[1]-28,56,56)}
  if(typeof Grotte!='undefined'){Grotte.glow(vis,LG);Quete.glow(vis,LG)}
@@ -7858,7 +7921,7 @@ const Opt={...OPT_DEFAULT,pm:{...PAD_DEFAULT},layout:layClone(LAY_DEFAULT),slots
   if(is(['wx','eco'])&&UI_READY)Weather.reset(Weather.cfg);
   if(is(['vib','vibI'])&&this.vib)Vib.go(40);
   if(is(['hudS','hudO','hudC','ts','hc','noAnim','tips','infos2','bigT']))applyDisplay()},
- set(k,v){this[k]=v;if(k=='gp'){if(v<3)Object.assign(this,GP[v])}else if(GP_KEYS.includes(k))this.gp=this.gpFind()
+ set(k,v){this[k]=v;RSkip.dirty=1;if(k=='gp'){if(v<3)Object.assign(this,GP[v])}else if(GP_KEYS.includes(k))this.gp=this.gpFind()
   this.save();this.apply(k);if(k=='gp')for(const x of GP_KEYS)this.apply(x)},
  reset(g){const lang=this.lang;
   for(const k of g=='all'?Object.keys(OPT_DEFAULT):RST[g]||[])this[k]=OPT_DEFAULT[k];
@@ -8455,7 +8518,7 @@ function ringAt(x,y){const p=Opt.noAnim?.5:.5+.5*Math.sin(T*3);X.globalComposite
  X.strokeStyle='rgba(255,240,200,'+(.25+.3*p)+')';X.beginPath();X.ellipse(x,y,5,2.2,0,0,7);X.stroke();X.globalCompositeOperation='source-over'}
 addEventListener('pointerdown',e=>{Snd.start();if(e.target.closest&&e.target.closest('button'))Vib.p(8,'ui')});addEventListener('keydown',()=>Snd.start());
 /* ===== ENTRÉES / BOUCLE ===== */
-function rs(){W=innerWidth;H=innerHeight;for(const c of [cv,fc]){c.width=W*DPR;c.height=H*DPR}Z=Math.max(1,Math.min(W,H)/380)}
+function rs(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;fc.width=Math.ceil(cv.width*FOG_K);fc.height=Math.ceil(cv.height*FOG_K);RSkip.dirty=1;Z=Math.max(1,Math.min(W,H)/380)}
 addEventListener('resize',rs);rs();
 let drag=0,lt=0;
 cv.addEventListener('pointerdown',e=>{if(Jeu.over||Jeu.paused||Jeu.won)return;if(Sage.busy()){Sage.tap();return}if(!Opt.tap())return;drag=1;lt=performance.now();Joueur.goto(e.clientX,e.clientY)});
@@ -8942,7 +9005,7 @@ const Multi={on:0,end:0,cfg:{d:2,n:2,tm:true,pc:true,m:0},pl:[],own:null,lock:nu
  frozen(dt){if(Jeu.mode!='multi'||this.stun<=0)return 0;this.stun-=dt;Joueur.path=[];Joueur.act=0;Joueur.c=0;return 1},
  clock(){if(!this.cfg.tm)return '—';const s=Math.max(0,Math.ceil(MP_DURS[this.cfg.d]-this.t));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},
  pct(k){return Lum.reach&&Lum.reach.n?Math.round(this.cnt[k]*100/Lum.reach.n):0},
- hud(){if(!this.on||!this.el)return;this.el.innerHTML='<b>'+this.clock()+'</b>'+this.pl.filter(p=>!p.gone).map(p=>'<span'+(p.k==this.me?' class="me"':'')+' style="--c:'+MP_COL[p.k][1]+'"><i></i>'+this.pct(p.k)+' %</span>').join('')},
+ hud(){if(!this.on||!this.el)return;hudSet(this.el,'innerHTML','<b>'+this.clock()+'</b>'+this.pl.filter(p=>!p.gone).map(p=>'<span'+(p.k==this.me?' class="me"':'')+' style="--c:'+MP_COL[p.k][1]+'"><i></i>'+this.pct(p.k)+' %</span>').join(''))},
  finish(){if(this.end)return;this.end=1;Joueur.path=[];Joueur.act=0;Snd.sfx('win');if(this.net&&this.net.role=='host')this.netSend({m:'end',n:this.cnt,t:this.t});this.hud();
   const rk=this.pl.filter(p=>!p.gone).sort((a,b)=>this.cnt[b.k]-this.cnt[a.k]),tie=rk.length>1&&this.cnt[rk[0].k]==this.cnt[rk[1].k];
   const head=rk.length==1?tr('Partie terminée'):tie?tr('Égalité !'):tr('Victoire : {0}',tr(rk[0].name)),d=document.createElement('div');d.id='mp-res';
@@ -9082,10 +9145,19 @@ const Title={tok:0,on:0,t0:0,done:null,
  finish(){if(!this.on)return;this.tok++;this.on=0;const st=$('ttl').style;st.display='none';st.pointerEvents='none';const d=this.done;this.done=null;if(d)d()}};
 $('ttl').addEventListener('pointerdown',()=>Title.skip());
 let last=0,fpsT=0,fpsN=0;
+const WARM_MS=40; // temps de préparation des décors par image pendant l'écran noir du titre (ms)
+const Warm={q:[],t0:-1,
+ plan(){this.q=[];const seen=new Set(),J=Joueur,os=[...(Carte.objs||[])].sort((a,b)=>Math.hypot(a.i-J.x,a.j-J.y)-Math.hypot(b.i-J.x,b.j-J.y));
+  for(const o of os){let k;if(o.t=='loc')k='L'+o.k+(artP()?Polish.bldVar(o):0);else if(SPR_CACHED.includes(o.t)){const nv=(o.t=='pine'||o.t=='dead')&&artP()?PINE_VARIANTS:CACHE_VARIANTS;k=o.t+Math.min(nv-1,o.h*nv|0)}else continue;
+   if(!seen.has(k)){seen.add(k);this.q.push(o)}}},
+ tick(){if(Title.t0!==this.t0){this.t0=Title.t0;try{this.plan()}catch(e){this.q=[]}}
+  if(!this.q.length||performance.now()-Title.t0>(TITLE_FRAME_IN+TITLE_HOLD)*1000-150)return; // seulement tant que l'écran est noir
+  const t0=performance.now();while(this.q.length&&performance.now()-t0<WARM_MS){const o=this.q.shift();try{if(o.t=='loc')bldSprite(o.k,artP()?Polish.bldVar(o):0);else SpriteCache.get(o.t,o.h)}catch(e){}}}};
 function frame(t){requestAnimationFrame(frame);const cap=Opt.cap();if(cap&&t-last<1000/cap-2)return; // limite de FPS
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(Opt.showFps){fpsN++;if(t-fpsT>=500){$('fps').textContent=Math.round(fpsN*1000/(t-fpsT))+' FPS';fpsT=t;fpsN=0}}
- Pad.poll();PadNav.tick(dt);PerfWatch.tick();Input.step();Touch.sync();Skill.sync();Skills.ui();if(!Jeu.paused){T+=dt;if(!Jeu.over)Jeu.update(dt)}else if(Title.on)T+=dt;Jeu.render()}
+ Pad.poll();PadNav.tick(dt);PerfWatch.tick();Input.step();Touch.sync();Skill.sync();Skills.ui();if(!Jeu.paused){T+=dt;if(!Jeu.over)Jeu.update(dt)}else if(Title.on){T+=dt;Warm.tick()}
+ if(RSkip.need(t)){RSkip.T=T;RSkip.t=t;RSkip.dirty=0;Jeu.render()}}
 // Remise à zéro unique (v1) : sauvegardes d'histoire, cartes débloquées et choix de la lune. Scores, boutique et options sont gardés.
 try{if(!localStorage.getItem('foretReset1')){['foretSlots','foretHistoire',Unlock.KEY,'foretAllMaps'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('foretReset1','1')}}catch(e){}
 Clairiere.hook();Unlock.load();Opt.load();Jeu.new();UI_READY=1;Ui.open('home');requestAnimationFrame(frame);
