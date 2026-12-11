@@ -3,8 +3,9 @@
    - Lucifer tombe du plafond (chute, impact, poussière) ; la grille du couloir est baissée et l'échelle des catacombes ne mène nulle part.
    - Sur le mur du haut à gauche (mur ouest), entre deux torches, la fresque de Mél (image fournie, telle quelle).
    - « Examiner la fresque » : Lucifer se place devant, travelling vers le mur, la fresque se dévoile panneau par panneau avec le texte,
-     fondu au noir, un flambeau rouge puis un vert s'allument, la caméra revient, Lucifer se retourne : « Rouge... ou Vert... ».
-   - Choisir un des deux flambeaux lève la grille et rend l'échelle. Le choix est gardé (Temple.s.flame, localStorage 'foretFlambeau').
+     fondu au noir, un flambeau rouge puis un violet s'allument, la caméra revient, Lucifer se retourne : « Rouge... ou Violet... ».
+   - Un coffre au pied de chaque flambeau. Le coffre ROUGE donne la clé de la grille ; le coffre VIOLET est un mimique (il se change en ennemi).
+     Avec la clé, la grille se lève et l'échelle revient (Temple.s.key, Temple.s.flame = 'r', localStorage 'foretFlambeau').
    Coordonnées : cases (i, j) cartésiennes du temple. Le mur ouest est le plan incliné du moteur entre i = 1 (haut, TP_WALL px) et
    i = 2 (pied) : le point du mur à la hauteur z (px) au-dessus de la case j est P(2 − z/TP_WALL, j).
    Vue rapprochée de la fresque : repère de l'image source (1344 × 756 px), dessinée sur un calque plein écran.
@@ -15,8 +16,9 @@ const FR_SLAB=[48,117,1250,523];                    // dalle de la fresque dans 
 const FR_J=[18.7,24.3],FR_Z=[6,90];                 // fresque sur le mur ouest : de j à j (cases), de z à z (px)
 const FR_TORCH_J=[18,25];                           // torches murales qui l'encadrent
 const FR_READ=[3.5,21.5];                           // place de Lucifer pour lire (centre de case)
-const FR_FLAME={r:{x:4.5,y:18.5,lab:'rouge',col:'255,60,45',pal:['#4a0408','#9a0c16','#e0201e','#ff5a3c','#ffb49a','#fff0e6']},
-                g:{x:4.5,y:24.5,lab:'vert',col:'70,240,90',pal:['#06300c','#137a20','#2ec43c','#6cf064','#c4ffb0','#f2fff0']}};
+const FR_FLAME={r:{x:4.5,y:18.5,lab:'rouge',col:'255,60,45',pal:['#4a0408','#9a0c16','#e0201e','#ff5a3c','#ffb49a','#fff0e6'],cx:5.7,cy:18.5},
+                v:{x:4.5,y:24.5,lab:'violet',col:'170,90,255',pal:['#1c0838','#4a1a8c','#8a3ad0','#b86cff','#e0b4ff','#f6ecff'],cx:5.7,cy:24.5}};  // (cx, cy) : coffre au pied du flambeau
+const FR_TINT={r:[352,.62],v:[272,.5]};                // teinte (degrés) et saturation des coffres ; les liserés dorés sont gardés
 const FR_GATE=['t1','j',20,22,9];                   // grille du couloir est (même format que TP_GATES)
 const FR_LADDER=['t1',3.5,17.4,'t0',4.5,4.2];       // échelle vers les catacombes (fermée tant que le flambeau n'est pas choisi)
 // panneaux de la fresque [x, y, l, h] (repère de l'image) et frise de pictogrammes sous chacun [x0, x1]
@@ -31,7 +33,7 @@ const FR_TXT=["« Dans le Royaume Champignon, il y a bien longtemps, vivait un h
  "Après un combat acharné, il triompha du dragon et libéra sa bien-aimée.",
  "Ainsi naquit la légende du héros du Royaume Champignon. »"];
 const FR_BEATS=[[0,0],[1,0],[2,1],[3,2],[4,3],[5,3],[6,4]];
-const FR_LINE="Rouge... ou Vert...";
+const FR_LINE="Rouge... ou Violet...";
 // rythme (s)
 const FR_T={travel:3.6,dive:.9,glide:2.7,reveal:2.2,hold:3.8,first:1.8,full:4,silence:3,black:1.6,unblack:1.8,ignite:1.1,back:2,turn:.55,end:1.6};
 const FR_FALL={h:340,t:.95,squash:.5,after:.9};      // chute : hauteur de départ (px), durée, rebond, pause avant de rendre la main (s)
@@ -42,45 +44,43 @@ Object.assign(D,{[FR_TXT[0]]:["“In the Mushroom Kingdom, long, long ago, there
  [FR_TXT[2]]:["Determined to save her, the hero set out to face the terrible creature.","Decidido a salvarla, el héroe partió a enfrentarse a la terrible criatura."],
  [FR_TXT[3]]:["After a fierce battle, he triumphed over the dragon and freed his beloved.","Tras un combate encarnizado, triunfó sobre el dragón y liberó a su amada."],
  [FR_TXT[4]]:["And so was born the legend of the hero of the Mushroom Kingdom.”","Así nació la leyenda del héroe del Reino Champiñón.»"],
- [FR_LINE]:["Red... or Green...","Rojo... o Verde..."],"🔎 Examiner la fresque":["🔎 Examine the fresco","🔎 Examinar el fresco"],
- "🔥 Flambeau rouge":["🔥 Red torch","🔥 Antorcha roja"],"🔥 Flambeau vert":["🔥 Green torch","🔥 Antorcha verde"],"🔎 Grille":["🔎 Gate","🔎 Reja"],
- "Choisir le flambeau rouge ?":["Choose the red torch?","¿Elegir la antorcha roja?"],"Choisir le flambeau vert ?":["Choose the green torch?","¿Elegir la antorcha verde?"],
+ [FR_LINE]:["Red... or Purple...","Rojo... o Violeta..."],"🔎 Examiner la fresque":["🔎 Examine the fresco","🔎 Examinar el fresco"],
+ "🔥 Flambeau rouge":["🔥 Red torch","🔥 Antorcha roja"],"🔥 Flambeau violet":["🔥 Purple torch","🔥 Antorcha violeta"],"🔎 Grille":["🔎 Gate","🔎 Reja"],
+ "🧰 Coffre rouge":["🧰 Red chest","🧰 Cofre rojo"],"🧰 Coffre violet":["🧰 Purple chest","🧰 Cofre violeta"],"🗝 Clé de la grille obtenue":["🗝 Gate key obtained","🗝 Llave de la reja obtenida"],
  "La grille se lève…":["The gate rises…","La reja se levanta…"],"Passer ▸":["Skip ▸","Saltar ▸"],
- "Un flambeau éteint. Sous lui, un petit champignon rouge est peint sur la dalle.":["An unlit torch. Beneath it, a little red mushroom is painted on the flagstone.","Una antorcha apagada. Debajo, hay un pequeño champiñón rojo pintado en la losa."],
- "Un flambeau éteint. Sous lui, un petit champignon vert est peint sur la dalle.":["An unlit torch. Beneath it, a little green mushroom is painted on the flagstone.","Una antorcha apagada. Debajo, hay un pequeño champiñón verde pintado en la losa."],
- "Le flambeau rouge brûle haut et clair. La grille est levée.":["The red torch burns high and bright. The gate is up.","La antorcha roja arde alta y clara. La reja está levantada."],
- "Le flambeau vert brûle haut et clair. La grille est levée.":["The green torch burns high and bright. The gate is up.","La antorcha verde arde alta y clara. La reja está levantada."],
- "Ce flambeau-là s'est assoupi. Ton choix est fait.":["This torch has dimmed. Your choice is made.","Esta antorcha se ha adormecido. Tu elección está hecha."],
+ "Un flambeau éteint. Un coffre est posé à son pied.":["An unlit torch. A chest sits at its foot.","Una antorcha apagada. Al pie hay un cofre."],
+ "Le flambeau rouge brûle, droit et franc.":["The red torch burns straight and true.","La antorcha roja arde, recta y franca."],
+ "Le flambeau violet brûle d'une flamme étrange, trop calme.":["The purple torch burns with a strange, too-calm flame.","La antorcha violeta arde con una llama extraña, demasiado quieta."],
+ "Un coffre au couvercle scellé. Il ne s'ouvrira pas tant que les flambeaux sont éteints.":["A chest with a sealed lid. It will not open while the torches are unlit.","Un cofre con la tapa sellada. No se abrirá mientras las antorchas estén apagadas."],
+ "Le couvercle cède. Au fond repose une clé de fer noir. Tu la prends.":["The lid gives way. At the bottom lies a key of black iron. You take it.","La tapa cede. En el fondo reposa una llave de hierro negro. La tomas."],
+ "Le coffre rouge est vide.":["The red chest is empty.","El cofre rojo está vacío."],
+ "Le couvercle claque… sur une rangée de dents ! C'est un mimique !":["The lid snaps shut… on a row of teeth! It's a mimic!","¡La tapa chasquea… con una hilera de dientes! ¡Es un mímico!"],
+ "Le coffre violet n'est plus qu'une carcasse vide.":["The purple chest is nothing but an empty husk.","El cofre violeta ya no es más que un armazón vacío."],
+ "La grille est fermée à clé. L'un des deux coffres la détient peut-être.":["The gate is locked. One of the two chests may hold the key.","La reja está cerrada con llave. Quizá uno de los dos cofres la guarde."],
+ "Mimique terrassée !":["Mimic down!","¡Mímico derrotado!"],
  "Une lourde grille de fer, baissée. Aucun levier en vue… La grande peinture du mur garde peut-être la réponse.":["A heavy iron gate, lowered. No lever in sight… The great painting on the wall may hold the answer.","Una pesada reja de hierro, bajada. Ninguna palanca a la vista… La gran pintura del muro quizá guarde la respuesta."],
- "La grille attend ton choix : le flambeau rouge ou le flambeau vert.":["The gate awaits your choice: the red torch or the green torch.","La reja espera tu elección: la antorcha roja o la antorcha verde."],
  "La grille est levée.":["The gate is up.","La reja está levantada."]});
 Object.assign(TX,{[FR_TXT[0]]:["«В Грибном королевстве, давным-давно, жил герой, чьё сердце принадлежало принцессе.","«En la Fungo-Regno, antaŭ longe, vivis heroo, kies koro apartenis al princino."],
  [FR_TXT[1]]:["Но однажды появился страшный дракон и похитил принцессу.","Sed iun tagon aperis terura drako kaj kaptis la princinon."],
  [FR_TXT[2]]:["Решив спасти её, герой отправился сразиться с ужасным чудовищем.","Decidinte savi ŝin, la heroo foriris por alfronti la teruran estaĵon."],
  [FR_TXT[3]]:["После жестокой битвы он одолел дракона и освободил возлюбленную.","Post akra batalo, li venkis la drakon kaj liberigis sian amatinon."],
  [FR_TXT[4]]:["Так родилась легенда о герое Грибного королевства.»","Tiel naskiĝis la legendo pri la heroo de la Fungo-Regno.»"],
- [FR_LINE]:["Красный... или зелёный...","Ruĝa... aŭ verda..."],"🔎 Examiner la fresque":["🔎 Осмотреть фреску","🔎 Ekzameni la freskon"],
- "🔥 Flambeau rouge":["🔥 Красный факел","🔥 Ruĝa torĉo"],"🔥 Flambeau vert":["🔥 Зелёный факел","🔥 Verda torĉo"],"🔎 Grille":["🔎 Решётка","🔎 Krado"],
- "Choisir le flambeau rouge ?":["Выбрать красный факел?","Ĉu elekti la ruĝan torĉon?"],"Choisir le flambeau vert ?":["Выбрать зелёный факел?","Ĉu elekti la verdan torĉon?"],
+ [FR_LINE]:["Красный... или фиолетовый...","Ruĝa... aŭ viola..."],"🔎 Examiner la fresque":["🔎 Осмотреть фреску","🔎 Ekzameni la freskon"],
+ "🔥 Flambeau rouge":["🔥 Красный факел","🔥 Ruĝa torĉo"],"🔥 Flambeau violet":["🔥 Фиолетовый факел","🔥 Viola torĉo"],"🔎 Grille":["🔎 Решётка","🔎 Krado"],
+ "🧰 Coffre rouge":["🧰 Красный сундук","🧰 Ruĝa kesto"],"🧰 Coffre violet":["🧰 Фиолетовый сундук","🧰 Viola kesto"],"🗝 Clé de la grille obtenue":["🗝 Ключ от решётки получен","🗝 Ŝlosilo de la krado akirita"],
  "La grille se lève…":["Решётка поднимается…","La krado leviĝas…"],"Passer ▸":["Пропустить ▸","Preterpasi ▸"],
- "Un flambeau éteint. Sous lui, un petit champignon rouge est peint sur la dalle.":["Погасший факел. Под ним на плите нарисован маленький красный гриб.","Estingita torĉo. Sub ĝi, eta ruĝa fungo estas pentrita sur la ŝtonplato."],
- "Un flambeau éteint. Sous lui, un petit champignon vert est peint sur la dalle.":["Погасший факел. Под ним на плите нарисован маленький зелёный гриб.","Estingita torĉo. Sub ĝi, eta verda fungo estas pentrita sur la ŝtonplato."],
- "Le flambeau rouge brûle haut et clair. La grille est levée.":["Красный факел горит ярко. Решётка поднята.","La ruĝa torĉo brulas alte kaj hele. La krado estas levita."],
- "Le flambeau vert brûle haut et clair. La grille est levée.":["Зелёный факел горит ярко. Решётка поднята.","La verda torĉo brulas alte kaj hele. La krado estas levita."],
- "Ce flambeau-là s'est assoupi. Ton choix est fait.":["Этот факел притих. Выбор сделан.","Tiu torĉo ekdormetis. Via elekto estas farita."],
+ "Un flambeau éteint. Un coffre est posé à son pied.":["Погасший факел. У его подножия стоит сундук.","Estingita torĉo. Ĉe ĝia piedo staras kesto."],
+ "Le flambeau rouge brûle, droit et franc.":["Красный факел горит ровно и честно.","La ruĝa torĉo brulas rekte kaj honeste."],
+ "Le flambeau violet brûle d'une flamme étrange, trop calme.":["Фиолетовый факел горит странным, слишком спокойным пламенем.","La viola torĉo brulas per stranga, tro trankvila flamo."],
+ "Un coffre au couvercle scellé. Il ne s'ouvrira pas tant que les flambeaux sont éteints.":["Сундук с запечатанной крышкой. Он не откроется, пока факелы погашены.","Kesto kun sigelita kovrilo. Ĝi ne malfermiĝos dum la torĉoj estas estingitaj."],
+ "Le couvercle cède. Au fond repose une clé de fer noir. Tu la prends.":["Крышка поддаётся. На дне лежит ключ из чёрного железа. Ты берёшь его.","La kovrilo cedas. Sur la fundo kuŝas ŝlosilo el nigra fero. Vi prenas ĝin."],
+ "Le coffre rouge est vide.":["Красный сундук пуст.","La ruĝa kesto estas malplena."],
+ "Le couvercle claque… sur une rangée de dents ! C'est un mimique !":["Крышка захлопывается… на ряд зубов! Это мимик!","La kovrilo klakas… sur vico da dentoj! Ĝi estas mimiko!"],
+ "Le coffre violet n'est plus qu'une carcasse vide.":["Фиолетовый сундук — лишь пустая оболочка.","La viola kesto estas nur malplena ŝelo."],
+ "La grille est fermée à clé. L'un des deux coffres la détient peut-être.":["Решётка заперта на ключ. Возможно, ключ в одном из двух сундуков.","La krado estas ŝlosita. Eble unu el la du kestoj havas la ŝlosilon."],
+ "Mimique terrassée !":["Мимик повержен!","Mimiko venkita!"],
  "Une lourde grille de fer, baissée. Aucun levier en vue… La grande peinture du mur garde peut-être la réponse.":["Тяжёлая железная решётка опущена. Рычага не видно… Быть может, ответ хранит большая роспись на стене.","Peza fera krado, mallevita. Neniu levilo videbla… La granda pentraĵo sur la muro eble gardas la respondon."],
- "La grille attend ton choix : le flambeau rouge ou le flambeau vert.":["Решётка ждёт твоего выбора: красный факел или зелёный.","La krado atendas vian elekton: la ruĝa torĉo aŭ la verda torĉo."],
  "La grille est levée.":["Решётка поднята.","La krado estas levita."]});
-// petit champignon peint sous chaque flambeau (comme ceux de la fresque) : c = chapeau, h = reflet, d = ombre du chapeau, s = pied, o = contour
-const FR_SHROOM=["...ooooo...",
-                 ".oohhcccoo.",
-                 "ohhccccccdo",
-                 "occcchcccdo",
-                 "oddcccccddo",
-                 ".ooosssooo.",
-                 "...osssso..",
-                 "...osssso..",
-                 "....oooo..."];
 // musique de la scène : ré phrygien, lent, chœur, harpe, ocarina (moteur LevelMusic)
 const FR_TRACK_DEF={name:'La fresque oubliée',key:62,mode:'phryg',bpm:52,spb:16,swing:0,trim:0.07,verb:{len:5.2,wet:1},delay:{beats:.75,fb:.48,wet:.38},
  lay:{lead:'ocarina',arp:'harp',pad:'choir',bass:'borgan',spark:'chime'},padV:.6,sparkP:.4,sparkEvery:4,arpLen:3,gain:.9,
@@ -91,8 +91,68 @@ const FR_TRACK_DEF={name:'La fresque oubliée',key:62,mode:'phryg',bpm:52,spb:16
   {chords:[[0,'m'],[10,'m'],[8,'M'],[1,'M'],[0,'m'],[10,'m'],[1,'M'],[0,'m']],lead_i:'celesta',arp:'0...1...2...1...',
    lead:["5:4 1':8 r:4","7:4 6:4 5:8","4:4 6:4 1':8","2':12 r:4","1':4 7:4 5:8","6:6 5:2 4:8","2:4 3:4 2:8","1:16"]}],
  order:[0,1,0,1]};
+// ---------- le mimique : le coffre violet est un piège ----------
+// Dessin provisoire : le coffre du temple recoloré, avec dents, langue et yeux dessinés au trait. Quand Mél enverra la planche du mimique,
+// il suffira de remplacer Mi.draw (le reste — comportement, points de vie, placement — ne change pas).
+const MI_POP=.8,MI_WIND=.55,MI_LUNGE=.2,MI_REC=.55;          // sortie du coffre, élan (bouche grande ouverte), bond, récupération (s)
+const MI_HIT_AT=MI_WIND+MI_LUNGE*.5,MI_ATK_T=MI_WIND+MI_LUNGE+MI_REC,MI_LUNGE_V=7;  // instant du coup ; durée totale ; vitesse du bond (cases/s)
+const MI_TYPE={id:'mimique',mi:1,sk:1,lvl:9,hp:3,v:1.05,r:7,rad:.55,w:1,h:.8,sc:1,reach:1.6,atkR:2.3,cd:1.5,eye:'#ffd060',gl:'255,200,90',eyes:[],ic:'🧰',kill:'Mimique terrassée !',
+ n:['Mimique','Mimic','Mímico'],
+ d:["Un coffre qui n'a de coffre que le nom. Il attend qu'on l'ouvre, puis bondit. Quand il s'accroupit, la gueule grande ouverte, il va se jeter sur toi : recule, puis frappe. Trois coups d'épée.","A chest in name only. It waits to be opened, then leaps. When it crouches with its mouth wide open, it is about to lunge: step back, then strike. Three sword hits.","Un cofre solo de nombre. Espera a que lo abran y entonces salta. Cuando se agazapa con la boca abierta, está a punto de lanzarse: retrocede y luego golpea. Tres golpes de espada."]};
+Object.assign(TX,{"Mimique":["Мимик","Mimiko"],[MI_TYPE.d[0]]:["Сундук только по названию. Ждёт, пока его откроют, и бросается. Когда он приседает с широко раскрытой пастью, он вот-вот прыгнет: отступи, потом бей. Три удара мечом.","Kesto nur laŭnome. Ĝi atendas esti malfermita, poste saltas. Kiam ĝi kaŭras kun vaste malfermita buŝo, ĝi tuj ĵetos sin: reiru, poste frapu. Tri glavofrapoj."]});
+const Mi={tc:{},
+ // coffre du temple recoloré (le bois et l'intérieur prennent la teinte, le liseré doré reste)
+ spr(k,c){const id=k+c;if(this.tc[id])return this.tc[id];const m=TP_META[k];if(!TpArt.ok||!m)return null;const [sx,sy,w,h]=m,cv=document.createElement('canvas');cv.width=w;cv.height=h;const q=cv.getContext('2d');q.drawImage(TpArt.img,sx,sy,w,h,0,0,w,h);
+  const d=q.getImageData(0,0,w,h),a=d.data,[nh,ns]=FR_TINT[c];
+  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const r=a[i]/255,g=a[i+1]/255,b=a[i+2]/255,M=Math.max(r,g,b),n=Math.min(r,g,b),L=(M+n)/2;let H=0,S=0;
+   if(M!=n){const dd=M-n;S=L>.5?dd/(2-M-n):dd/(M+n);H=M==r?(g-b)/dd+(g<b?6:0):M==g?(b-r)/dd+2:(r-g)/dd+4;H*=60}
+   if(H>30&&H<62&&S>.4&&L>.36)continue;
+   const s2=Math.max(S,ns)*.95,A=s2*Math.min(L,1-L),f=t=>{const k2=(t+nh/30)%12;return(L-A*Math.max(-1,Math.min(k2-3,9-k2,1)))*255};a[i]=f(0);a[i+1]=f(8);a[i+2]=f(4)}
+  q.putImageData(d,0,0);return this.tc[id]=cv},
+ // image posée au sol : (x, y) = pied, h = hauteur du saut, sx / sy = écrasement
+ blit(k,c,x,y,h,sx,sy){const t=this.spr(k,c);if(!t)return;const [s0,dy]=TpArt.sp(k),dw=t.width*s0*(sx||1),dh=t.height*s0*(sy||1),sm=X.imageSmoothingEnabled;X.imageSmoothingEnabled=false;
+  X.drawImage(t,Math.round(x-dw/2),Math.round(y-(h||0)-dh+dy*s0),Math.round(dw),Math.round(dh));X.imageSmoothingEnabled=sm},
+ spawn(x,y){const e={d:0,ph:R()*6,ty:MI_TYPE,x,y,hx:x,hy:y,dead:0,dieT:-1,sw:0,cs:0,rt:0,stun:0,kx:0,ky:0,a:R()*6.28,wt:1,hp:MI_TYPE.hp,max:MI_TYPE.hp,cd:0,cool:.4,bq:1,pop:MI_POP};Ennemis.list.push(e);return e},
+ // pose : bouche ouverte ?, hauteur du saut, écrasement
+ pose(e){if(e.dead)return{open:1,h:0,sx:1,sy:1};
+  if(e.pop>0){const u=1-e.pop/MI_POP;return{open:u<.6?1:0,h:Math.sin(Math.PI*Math.min(1,u*1.25))*34,sx:1-.1*Math.sin(Math.PI*u),sy:1+.14*Math.sin(Math.PI*u)}}
+  if(e.st=='atk'){const a=e.as;if(a<MI_WIND){const u=Math.min(1,a/MI_WIND);return{open:1,h:0,sx:1+.12*u,sy:1-.16*u}}
+   if(a<MI_WIND+MI_LUNGE){const u=(a-MI_WIND)/MI_LUNGE;return{open:1,h:Math.sin(Math.PI*u)*12,sx:1-.06,sy:1+.08}}return{open:0,h:0,sx:1,sy:1}}
+  if(e.mv){const w=Math.abs(Math.sin((T+e.ph)*(e.hunt?10:6)));return{open:e.hunt&&((T*4+e.ph|0)%2)?1:0,h:w*(e.hunt?8:4),sx:1+.04*(1-w),sy:1-.05*(1-w)}}
+  return{open:0,h:0,sx:1,sy:1+.02*Math.sin((T+e.ph)*3)}},
+ draw(e,x,y){const p=this.pose(e);if(!e.dead)shadowAt(x,y,16*(1-p.h/90),5.5,.4);
+  this.blit(p.open?'chest_empty':'chest','v',x,y,p.h,p.sx,p.sy);
+  if(e.dead)return;
+  const up=y-p.h,sy=p.sy,sx=p.sx;
+  if(p.open){ // gueule : rangée de dents sur le rebord avant, langue, yeux dans l'ombre du couvercle
+   X.fillStyle='#d83a78';X.beginPath();X.ellipse(x+1,up-14*sy,8*sx,3.2,0,0,7);X.fill();
+   X.fillStyle='#fff6e0';for(let k=-3;k<=3;k++){const bx=x+k*5.2*sx;X.beginPath();X.moveTo(bx-2.4,up-11*sy);X.lineTo(bx+2.4,up-11*sy);X.lineTo(bx,up-(k%2?5:6.5)*sy);X.fill()}
+   X.fillStyle='#fff6e0';for(let k=-2;k<=2;k++){const bx=x+(k*5.6+2.8)*sx;X.beginPath();X.moveTo(bx-2.2,up-33*sy);X.lineTo(bx+2.2,up-33*sy);X.lineTo(bx,up-(k%2?27:28.5)*sy);X.fill()}
+   X.fillStyle='#ffe070';[-1,1].forEach(q=>{X.fillRect(Math.round(x+q*11*sx-1.5),Math.round(up-41*sy),3,3)})}
+  else{X.fillStyle='#ffe070';[-1,1].forEach(q=>{X.fillRect(Math.round(x+q*9*sx-2),Math.round(up-24*sy),4,2)})}
+  if(e.x!==undefined&&MI_TYPE.hp>1){const n=MI_TYPE.hp,py=up-58*sy;for(let i=0;i<n;i++){const bx=x-n*PIP_STEP/2+i*PIP_STEP;X.fillStyle='rgba(0,0,0,.65)';X.fillRect(bx-1,py-1,PIP_W+2,PIP_H+2);X.fillStyle=i<e.hp?'#ff4a4a':'#3a1a1a';X.fillRect(bx,py,PIP_W,PIP_H)}}},
+ corpse(e){return e.dieT>=0}, // la carcasse reste : un coffre violet ouvert et vide
+ dying(e,dt){if(!(e.dieT>=0)){e.dieT=0;e.st=null;e.mv=0;e.rt=1e9;Snd.tone(180,.4,'square',.05,0,50,'s');if(Temple.s)Temple.s.mimic=2}else e.dieT+=dt},
+ eyes(e,s){if(e.dead)return;const g=X.createRadialGradient(s[0],s[1]-24,0,s[0],s[1]-24,10);g.addColorStop(0,'rgba('+MI_TYPE.gl+',.5)');g.addColorStop(1,'rgba('+MI_TYPE.gl+',0)');X.fillStyle=g;X.fillRect(s[0]-10,s[1]-34,20,20)},
+ // cerveau : sort du coffre, rôde, s'accroupit (annoncé), bondit, se remet
+ steer(e,dt,d,dx,dy,vx,vy,sp){const J=Jeu.fx,t=e.ty;
+  if(J.freeze>0){e.mv=0;return[0,0,0]}
+  if(e.pop>0){e.pop-=dt;e.mv=0;return[0,0,0]}
+  if(e.cool>0)e.cool-=dt;const hunt=d<t.r&&J.crown<=0&&J.lose<=0;e.hunt=hunt;
+  if(e.st=='atk'){
+   if(e.stun>0){e.st=null;e.cool=.8;return[vx,vy,0]}                       // touché pendant l'élan : l'attaque est annulée
+   e.as+=dt;e.mv=0;
+   if(e.as<MI_WIND){if(!e.lx||e.as<.05){e.lx=dx/d;e.ly=dy/d}return[0,0,0]}  // s'accroupit, bouche ouverte : la direction du bond est prise en fin d'élan
+   if(e.as<MI_WIND+MI_LUNGE){if(!e.lk){e.lk=1;e.lx=dx/d;e.ly=dy/d;Snd.nz(.18,.07,900,0,1.4)}
+    if(!e.hit&&e.as>=MI_HIT_AT){e.hit=1;if(d<t.reach&&!Skills.air())Jeu.hurt(e,dx/d,dy/d)}
+    return[e.lx,e.ly,MI_LUNGE_V]}
+   if(e.as>=MI_ATK_T){e.st=null;e.lk=0;e.lx=0;e.cool=t.cd*(.8+Math.random()*.5)}
+   return[0,0,0]}
+  if(hunt&&d<t.atkR&&(e.cool||0)<=0&&e.stun<=0){e.st='atk';e.as=0;e.hit=0;e.lk=0;e.lx=0;Snd.tone(130,.3,'sawtooth',.05,0,70,'s');e.mv=0;return[0,0,0]}
+  e.mv=sp>0&&e.stun<=0?1:0;return[vx,vy,sp]}};
+for(const m of ['draw','steer','corpse','dying','eyes']){const f=Skel[m].bind(Skel);Skel[m]=(e,...a)=>e.ty.mi?Mi[m](e,...a):f(e,...a)}
 const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:-1,fall:null,plate:0,view:null,vw:null,rv:[],gv:[],ge:0,txt:-1,
- motes:[],dust:[],sparks:[],lbOn:0,cw:null,img:null,dark:null,wallC:null,ig:{r:0,g:0},glowK:0,saved:null,gate:null,_h:0,track:-1,confT:0,
+ motes:[],dust:[],sparks:[],lbOn:0,cw:null,img:null,dark:null,wallC:null,ig:{r:0,v:0},keyT:-1,glowK:0,saved:null,gate:null,_h:0,track:-1,confT:0,
  lvl(){return Temple.on&&Jeu.lvl===FR_LVL&&Jeu.mode!='multi'},
  // ---------- accroches (une fois) ----------
  hook(){if(this._h)return;this._h=1;const self=this;
@@ -128,7 +188,7 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.id=='frqskip')self.skip();else self.tap()});
   addEventListener('keydown',e=>{if(!self.on)return;if(e.key=='Escape')self.skip();else if(e.key==' '||e.key=='Enter'||e.key=='ArrowRight')self.tap();else return;e.preventDefault();e.stopPropagation()},true)},
  s(){return Temple.s||{}},
- reset(){this.on=0;this.it=null;this.fall=null;this.luc='normal';this.plate=0;this.dust=[];this.sparks=[];this.ig={r:0,g:0};this.gate=null;this.txt=-1;this.confT=0;this.turnT=-1},
+ reset(){this.on=0;this.it=null;this.fall=null;this.luc='normal';this.plate=0;this.dust=[];this.sparks=[];this.ig={r:0,v:0};this.keyT=-1;this.gate=null;this.txt=-1;this.confT=0;this.turnT=-1},
  // panneaux posés au hasard par le moteur : aucun dans le vestibule (ils masqueraient la fresque et les flambeaux)
  clearSigns(){const g=Carte.g,inV=o=>o.i>=2&&o.i<=8&&o.j>=16&&o.j<=26;for(const o of Carte.objs)if(o.t=='sign'&&inV(o)){g[o.i][o.j]=0;
    const f=Carte.free.find(([i,j])=>i>=13&&!g[i][j]&&!Carte.objs.some(q=>q.t=='sign'&&q.i==i&&q.j==j));if(f){o.i=f[0];o.j=f[1];o.d=f[0]+f[1]+1;g[f[0]][f[1]]=1}}},
@@ -142,7 +202,7 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   while(src.width>720){const n=document.createElement('canvas');n.width=Math.round(src.width/2);n.height=Math.round(src.height/2);const g=n.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,n.width,n.height);src=n}
   this.wallC=src},
  // ---------- décor du vestibule ----------
- build(B){const s=this.s(),O=B.O,room=B.room,self=this;Object.assign(s,{fresco:0,frLit:0,flame:0,vestT:0});
+ build(B){const s=this.s(),O=B.O,room=B.room,self=this;Object.assign(s,{fresco:0,frLit:0,flame:0,vestT:0,key:0,kr:0,mimic:0});
   // les anciennes torches du mur ouest et la statue qui masquait le mur laissent la place à la fresque
   const drop=(t,i,j)=>{const k=O.findIndex(o=>o.t==t&&Math.abs(o.i-i)<.01&&Math.abs(o.j-j)<.01);if(k>=0){if(o_block(O[k]))B.g[Math.floor(i+.5)][Math.floor(j+.5)]=0;O.splice(k,1)}},o_block=o=>o.t!='wtorch';
   drop('wtorch',1.5,20.5);drop('wtorch',1.5,24.5);drop('st_hood',2.1,19.1);
@@ -152,15 +212,43 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   // fresque : une bande par colonne de mur, triée juste devant la tuile de mur de sa colonne
   for(let j=Math.floor(FR_J[0]);j<FR_J[1];j++){const a=Math.max(j,FR_J[0]),b=Math.min(j+1,FR_J[1]);B.add('fresco',1.5,(a+b)/2,0,()=>self.drawWall(a,b),{d:j+1.02})}
   B.add('frx',FR_READ[0]-.6,FR_READ[1],0,()=>{},{btn:'🔎 Examiner la fresque',talk:()=>['n',''],act:()=>self.start()});
-  // flambeaux : socle (brasero de fer), champignon peint au sol, flamme et lumière quand ils sont allumés
-  for(const c of ['r','g']){const f=FR_FLAME[c];
-   const o=B.add('flambeau',f.x,f.y,1,(px,py)=>self.drawFlambeau(c,px,py),{btn:c=='r'?'🔥 Flambeau rouge':'🔥 Flambeau vert'});
-   o.talk=()=>['n',!s.frLit?'Un flambeau éteint. Sous lui, un petit champignon '+f.lab+' est peint sur la dalle.':s.flame==c?'Le flambeau '+f.lab+' brûle haut et clair. La grille est levée.':"Ce flambeau-là s'est assoupi. Ton choix est fait."];
-   o.act=ob=>{if(!s.frLit||s.flame){ob.act=null;Panneaux.open(ob);ob.act=a0;return}Ui.ask(tr(c=='r'?'Choisir le flambeau rouge ?':'Choisir le flambeau vert ?'),()=>{Ui.close();self.choose(c)},'frq-no')};const a0=o.act;
-   room.lights.push({x:f.x,y:f.y,c:f.col,h:44,get r(){const k=self.ig[c];return .01+k*(s.flame&&s.flame!=c?70:140+8*Math.sin(T*11+f.y))}})}
+  // flambeaux : brasero de fer, flamme et lumière quand ils sont allumés ; au pied de chacun, un coffre (le rouge donne la clé, le violet est un mimique)
+  for(const c of ['r','v']){const f=FR_FLAME[c];
+   const o=B.add('flambeau',f.x,f.y,1,(px,py)=>self.drawFlambeau(c,px,py),{btn:c=='r'?'🔥 Flambeau rouge':'🔥 Flambeau violet'});
+   o.talk=()=>['n',!s.frLit?'Un flambeau éteint. Un coffre est posé à son pied.':c=='r'?'Le flambeau rouge brûle, droit et franc.':"Le flambeau violet brûle d'une flamme étrange, trop calme."];
+   const k=B.add('coffre_'+c,f.cx,f.cy,1,(px,py)=>self.drawChest(c,px,py),{btn:c=='r'?'🧰 Coffre rouge':'🧰 Coffre violet'});
+   k.talk=()=>self.openChest(c,k);
+   room.lights.push({x:f.x,y:f.y,c:f.col,h:44,get r(){const k=self.ig[c];return .01+k*(140+8*Math.sin(T*11+f.y))}})}
   room.lights.push({x:2.7,y:(FR_J[0]+FR_J[1])/2,r:95,c:'255,170,90',h:70}); // reflet des deux torches sur la fresque
   this.gate=Temple.gate(B,'vest');this.gate.btn='🔎 Grille';
-  this.gate.talk=()=>['n',s.flame?'La grille est levée.':s.frLit?'La grille attend ton choix : le flambeau rouge ou le flambeau vert.':'Une lourde grille de fer, baissée. Aucun levier en vue… La grande peinture du mur garde peut-être la réponse.']},
+  this.gate.talk=()=>['n',s.flame?'La grille est levée.':s.frLit?'La grille est fermée à clé. L\'un des deux coffres la détient peut-être.':'Une lourde grille de fer, baissée. Aucun levier en vue… La grande peinture du mur garde peut-être la réponse.'];
+  // avec la clé du coffre rouge, un appui sur la grille suffit à la lever
+  const g0=this.gate;g0.act=ob=>{if(s.key&&!s.flame){self.unlock();return}ob.act=null;Panneaux.open(ob);ob.act=a1};const a1=g0.act},
+ // ---------- coffres ----------
+ drawChest(c,px,py){const s=this.s();if(c=='v'&&s.mimic)return; // le mimique a quitté son coffre (sa carcasse reste là où il est tombé)
+  Mi.blit(c=='r'&&s.kr?'chest_empty':'chest',c,px,py,0,1,1);
+  if(c=='r'&&this.keyT>=0){const u=Math.min(1,this.keyT/1.6),y=py-34-26*u,al=u<.7?1:1-(u-.7)/.3;X.save();X.globalAlpha=al;this.drawKey(px,y);X.restore()}},
+ // petite clé de fer noir (pixels) qui monte hors du coffre
+ drawKey(x,y){const ps=2;X.fillStyle='#14100e';const P0=[[1,0,3],[0,1,5],[0,2,1],[4,2,1],[0,3,1],[4,3,1],[1,4,3],[2,5,1],[2,6,2],[2,7,1],[2,8,2]];
+  for(const [rx,ry,w] of P0)X.fillRect(Math.round(x+(rx-2)*ps),Math.round(y+ry*ps),w*ps,ps);
+  X.fillStyle='#e8d890';for(const [rx,ry] of [[1,1],[2,1],[3,1]])X.fillRect(Math.round(x+(rx-2)*ps),Math.round(y+ry*ps),ps,ps)},
+ openChest(c,o){const s=this.s();
+  if(!s.frLit)return['n','Un coffre au couvercle scellé. Il ne s\'ouvrira pas tant que les flambeaux sont éteints.'];
+  if(c=='r'){if(s.kr)return['n','Le coffre rouge est vide.'];
+   s.kr=1;s.key=1;this.keyT=0;Snd.sfx('pick');Snd.tone(880,.5,'sine',.04,0,0,'s');Jeu.msg(tr('🗝 Clé de la grille obtenue'));
+   for(let k=0;k<16;k++)this.sparks.push({x:FR_FLAME.r.cx,y:FR_FLAME.r.cy,z:20,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,vz:25+Math.random()*40,t:0,c:'r'});
+   return['n','Le couvercle cède. Au fond repose une clé de fer noir. Tu la prends.']}
+  if(s.mimic==2)return['n','Le coffre violet n\'est plus qu\'une carcasse vide.'];
+  if(s.mimic==1)return['n',''];
+  // le coffre violet : piège
+  s.mimic=1;Carte.g[Math.floor(FR_FLAME.v.cx)][Math.floor(FR_FLAME.v.cy)]=0;for(const L of [Carte.objs,Panneaux.list]){const ix=L.indexOf(o);if(ix>=0)L.splice(ix,1)} // le coffre n'existe plus : le mimique le remplace
+  Snd.nz(.4,.15,700,0,1.2);Snd.tone(110,.5,'sawtooth',.07,0,60,'s');Weather.quake=.3;Vib.p(80);
+  for(let k=0;k<14;k++)this.sparks.push({x:FR_FLAME.v.cx,y:FR_FLAME.v.cy,z:20,vx:(Math.random()-.5)*.7,vy:(Math.random()-.5)*.7,vz:20+Math.random()*40,t:0,c:'v'});
+  Mi.spawn(FR_FLAME.v.cx,FR_FLAME.v.cy);return['n','Le couvercle claque… sur une rangée de dents ! C\'est un mimique !']},
+ // la clé tourne : la grille se lève
+ unlock(){const s=this.s();if(s.flame)return;s.flame='r';s.vestT=0;try{localStorage.setItem('foretFlambeau','r')}catch(e){}
+  Snd.nz(.6,.14,1500,0,1.2);Snd.tone(220,.5,'sawtooth',.05,0,110,'s');Snd.sfx('win');Weather.quake=.35;Jeu.msg(tr('La grille se lève…'));
+  for(let k=0;k<20;k++)this.sparks.push({x:FR_FLAME.r.x,y:FR_FLAME.r.y,z:30,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,vz:40+Math.random()*60,t:0,c:'r'})},
  // bande de fresque entre j = a et j = b, plaquée sur le plan incliné du mur ouest
  wallPt(j,z){return P(2-z/TP_WALL,j)},
  drawWall(a,b){const c=this.wallC;if(!c)return;const [z0,z1]=FR_Z,O=this.wallPt(FR_J[1],z0),U=this.wallPt(FR_J[0],z0),V=this.wallPt(FR_J[1],z1),w=c.width,h=c.height;
@@ -178,14 +266,8 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   if(k>0)X.globalAlpha=1-.4*k;TpArt.wall('bars',[A[0],A[1]-off],[B[0],B[1]-off],84-64*k);X.globalAlpha=1},
  // ---------- flambeaux ----------
  drawFlambeau(c,px,py){const f=FR_FLAME[c],k=this.ig[c];
-  this.drawShroom(c,px,py+12,k);TpArt.blit('braz_off',px,py);
-  if(k>0){const dim=this.s().flame&&this.s().flame!=c,sz=(dim?.55:1)*Math.min(1,k*1.4);this.flame(X,px,py-26,2.6,sz*1.15,f.pal,c=='r'?1.3:4.7)}},
- // champignon peint à plat sur la dalle, devant le flambeau ; il prend la couleur du feu quand le flambeau brûle
- drawShroom(c,x,y,k){const col={r:['#ff5a48','#c81e24','#7a0c14'],g:['#7cf070','#26a836','#0f5a1a']}[c],stem='#e8dcc0',o='#2a1a12',ps=2.6;
-  X.save();X.translate(Math.round(x),Math.round(y));X.scale(1,.62);X.globalAlpha=.78+.22*k;
-  FR_SHROOM.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++){const ch=row[rx];if(ch=='.')continue;X.fillStyle=ch=='o'?o:ch=='h'?col[0]:ch=='c'?col[1]:ch=='d'?col[2]:stem;X.fillRect((rx-5.5)*ps,(ry-9)*ps,ps+.05,ps+.05)}});
-  X.restore();
-  if(k>0){const g=X.createRadialGradient(x,y-4,0,x,y-4,22);g.addColorStop(0,'rgba('+FR_FLAME[c].col+','+.35*k+')');g.addColorStop(1,'rgba('+FR_FLAME[c].col+',0)');X.save();X.globalCompositeOperation='lighter';X.fillStyle=g;X.fillRect(x-22,y-26,44,44);X.restore()}},
+  TpArt.blit('braz_off',px,py);
+  if(k>0)this.flame(X,px,py-26,2.6,Math.min(1,k*1.4)*1.15,f.pal,c=='r'?1.3:4.7)},
  // flamme en pixels : colonnes qui ondulent, du cœur pâle au bord sombre ; ctx, pied (x, y), taille d'un pixel, échelle, palette, graine
  flame(ctx,x,y,ps,sz,pal,seed){const H=Math.max(3,Math.round(13*sz)),Wd=Math.max(2,Math.round(5*sz)),t=T;ctx.save();
   for(let r=0;r<H;r++){const u=r/H,half=Wd*Math.pow(Math.sin(Math.PI*Math.min(1,(1-u)*.95+.05)),.8)*(1-u*.35),dx=Math.sin(t*8+r*.55+seed)*u*1.6+Math.sin(t*13.7+seed*2)*u*u*.9;
@@ -193,9 +275,6 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
     if(u>.78&&Math.sin(t*17+q*2.3+r+seed)>.35)continue; // la pointe crépite
     const ci=hot>.78?5:hot>.6?4:hot>.42?3:hot>.24?2:hot>.1?1:0;ctx.fillStyle=pal[ci];ctx.fillRect(Math.round(x+(q+dx)*ps-ps/2),Math.round(y-r*ps),ps,ps)}}
   ctx.restore()},
- choose(c){const s=this.s();if(s.flame)return;s.flame=c;s.vestT=0;try{localStorage.setItem('foretFlambeau',c)}catch(e){}
-  Snd.nz(.6,.14,1500,0,1.2);Snd.tone(220,.5,'sawtooth',.05,0,110,'s');Snd.sfx('win');Weather.quake=.35;Jeu.msg(tr('La grille se lève…'));
-  for(let k=0;k<26;k++)this.sparks.push({x:FR_FLAME[c].x,y:FR_FLAME[c].y,z:30,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,vz:40+Math.random()*60,t:0,c})},
  // ---------- Lucifer : caché, en chute, de dos (il lit), en train de se retourner, perplexe ----------
  drawLuc(alpha,noShadow){const J=Joueur,m=this.luc;if(m=='hide')return;const [x,y]=P(J.x,J.y);let h=0,sx=1-.02*Math.sin(T*3),sy=1+.03*Math.sin(T*3),face=m=='back'?0:1;
   if(m=='fall'){h=this.fall.h;sx=this.fall.sx;sy=this.fall.sy}
@@ -238,10 +317,11 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   if(this.fall)this.fallTick(dt);
   if(this.on)this.tick(dt);
   // feux qui s'allument, grille qui monte, retour au visage normal
-  for(const c of ['r','g'])if(this.ign&&this.ign[c]!==undefined){this.ig[c]=Math.min(1,this.ig[c]+dt/FR_T.ignite)}else if(s.frLit&&!this.on)this.ig[c]=1;
+  for(const c of ['r','v'])if(this.ign&&this.ign[c]!==undefined){this.ig[c]=Math.min(1,this.ig[c]+dt/FR_T.ignite)}else if(s.frLit&&!this.on)this.ig[c]=1;
   if(s.flame&&s.vestT<1){const was=s.vestT;s.vestT=Math.min(1,s.vestT+dt/FR_GATE_T);if(Math.random()<dt*14)Snd.nz(.08,.03,300+Math.random()*300,0,1);
    if(s.vestT>=1&&was<1){if(this.gate)Temple.block(this.gate,0);this.relink();const rm=Interieur.rooms.t1;if(rm)rm.exit=[FR_LADDER[1],FR_LADDER[2]];
     if(Zone.cur=='in_t1'&&!Carte.objs.some(o=>o.t=='link'))Carte.objs.push({t:'link',i:FR_LADDER[1]-.5,j:FR_LADDER[2]-.5,h:0,d:FR_LADDER[1]+FR_LADDER[2]+.2,bd:(x,y)=>Interieur.drawExit(x,y)});Snd.sfx('kill');Weather.quake=.3}}
+  if(this.keyT>=0){this.keyT+=dt;if(this.keyT>1.6)this.keyT=-1}
   if(this.luc=='confused'&&!this.on){this.confT-=dt;if(this.confT<=0||Joueur.act)this.luc='normal'}
   for(const p of this.dust){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.15,dt);p.vy*=Math.pow(.15,dt);p.z+=p.vz*dt;p.vz-=40*dt;if(p.z<1){p.z=1;p.vz=0}}this.dust=this.dust.filter(p=>p.t<p.life);
   for(const p of this.sparks){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=30*dt}this.sparks=this.sparks.filter(p=>p.t<1.2)},
@@ -255,14 +335,14 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
    const g=X.createRadialGradient(a,b-22,0,a,b-22,34);g.addColorStop(0,'rgba(255,170,80,.35)');g.addColorStop(1,'rgba(255,140,60,0)');X.globalCompositeOperation='lighter';X.fillStyle=g;X.fillRect(a-34,b-56,68,68);
    X.globalCompositeOperation='source-over';this.flame(X,a,b-17,1.8,.85,fl,j)}
   X.globalCompositeOperation='lighter';
-  for(const c of ['r','g']){const k=this.ig[c];if(k<=0)continue;const f=FR_FLAME[c],[x,y]=P(f.x,f.y),dim=this.s().flame&&this.s().flame!=c?.45:1,r=26*dim*(1+.08*Math.sin(T*13+f.y)),g=X.createRadialGradient(x,y-36,0,x,y-36,r);
+  for(const c of ['r','v']){const k=this.ig[c];if(k<=0)continue;const f=FR_FLAME[c],[x,y]=P(f.x,f.y),dim=1,r=26*dim*(1+.08*Math.sin(T*13+f.y)),g=X.createRadialGradient(x,y-36,0,x,y-36,r);
    g.addColorStop(0,'rgba('+f.col+','+.55*k*dim+')');g.addColorStop(1,'rgba('+f.col+',0)');X.fillStyle=g;X.fillRect(x-r,y-36-r,r*2,r*2);
    if(this.flash&&this.flash[c]>0){const q=this.flash[c],R=120*q;const h=X.createRadialGradient(x,y-30,0,x,y-30,R);h.addColorStop(0,'rgba('+f.col+','+.6*q+')');h.addColorStop(1,'rgba('+f.col+',0)');X.fillStyle=h;X.fillRect(x-R,y-30-R,R*2,R*2)}}
   for(const p of this.sparks){const [x,y]=P(p.x,p.y),a=Math.max(0,1-p.t/1.2);X.fillStyle='rgba('+FR_FLAME[p.c].col+','+a+')';X.fillRect(Math.round(x),Math.round(y-p.z),2,2)}
   X.restore()},
  // ---------- la scène de la fresque ----------
  start(){if(this.on||this.fall||!this.lvl())return;const s=this.s();this.on=1;this.ending=0;Jeu.paused=1;drag=0;Panneaux.close();$('sagebtn').style.display='none';
-  const J=Joueur;J.path=[];J.k=-1;this.flash={r:0,g:0};this.ign=null;this.txt=-1;this.rv=FR_PANELS.map(()=>0);this.gv=FR_GLYPH.map(()=>0);this.ge=0;this.view=null;
+  const J=Joueur;J.path=[];J.k=-1;this.flash={r:0,v:0};this.ign=null;this.txt=-1;this.rv=FR_PANELS.map(()=>0);this.gv=FR_GLYPH.map(()=>0);this.ge=0;this.view=null;
   this.motes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.004+Math.random()*.01,ph:Math.random()*6.3,s:Math.random()<.25?2:1,a:.15+Math.random()*.4}));
   this.cw={x:cam.x,y:cam.y,z:Boss.zm||1,tw:null};
   document.body.classList.add('fr-on');const r=$('frq');r.style.display='block';$('frqskip').textContent=tr('Passer ▸');$('frqtx').innerHTML='';$('frqf').style.transition='none';$('frqf').style.opacity=0;$('frqc').style.opacity=0;$('frqbg').style.opacity=0;
@@ -274,7 +354,7 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
  fade(o,d){const f=$('frqf');f.style.transition='opacity '+d+'s ease';f.style.opacity=o},
  tap(){if(this.ending)return;const d=this.dlg;if(d){if(d.shown<d.full.length)d.fast=1;else d.done=1;return}if(this.canTap&&typeof this.wait=='number')this.wait=Math.min(this.wait,.05)},
  skip(){if(!this.on||this.ending)return;this.ending=1;this.fade(1,.4);setTimeout(()=>{this.finish(1)},450)},
- finish(skipped){const s=this.s();s.fresco=1;s.frLit=1;this.ign=null;this.ig={r:1,g:1};this.plateOff();this.it=null;this.dlg=null;this.canTap=0;
+ finish(skipped){const s=this.s();s.fresco=1;s.frLit=1;this.ign=null;this.ig={r:1,v:1};this.plateOff();this.it=null;this.dlg=null;this.canTap=0;
   Boss.zm=1;cam.x=Joueur.x;cam.y=Joueur.y;this.turnT=-1;
   const J=Joueur;if(Math.hypot(J.x-FR_READ[0],J.y-FR_READ[1])>.2&&skipped){J.x=FR_READ[0];J.y=FR_READ[1];cam.x=J.x;cam.y=J.y}
   this.luc='confused';this.confT=2.5;$('sage').style.display='none';$('sagenx').style.display='none';
@@ -296,13 +376,13 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   return[g[0],g[1],z]},
  fresPts(){const [z0,z1]=FR_Z;return[this.wallPt(FR_J[0],z0),this.wallPt(FR_J[1],z0),this.wallPt(FR_J[0],z1),this.wallPt(FR_J[1],z1)]},
  lucPts(){const p=P(FR_READ[0],FR_READ[1]);return[[p[0]-16,p[1]+4],[p[0]+16,p[1]-46]]},
- flamePts(){return['r','g'].map(c=>{const p=P(FR_FLAME[c].x,FR_FLAME[c].y);return[p[0],p[1]-64]})},
+ flamePts(){return['r','v'].map(c=>{const p=P(FR_FLAME[c].x,FR_FLAME[c].y);return[p[0],p[1]-64]})},
  tick(dt){if(this.ending&&!this.it)return;
   for(let guard=0;guard<20&&this.it;guard++){const w=this.wait;if(typeof w=='number'){if((this.wait-=dt)>0)break}else if(typeof w=='function'&&!w())break;
    const r=this.it.next();if(r.done){this.it=null;break}this.wait=r.value;if(typeof r.value=='number')break}
   if(this.walk)Joueur.upd(dt);this.tickCam(dt);this.tickPlate(dt);this.tickDlg(dt);
   if(this.turnT>=0){this.turnT+=dt;if(this.turnT>=FR_T.turn){this.turnT=-1;this.luc='confused'}}
-  for(const c of ['r','g'])if(this.flash[c]>0)this.flash[c]=Math.max(0,this.flash[c]-dt*1.6)},
+  for(const c of ['r','v'])if(this.flash[c]>0)this.flash[c]=Math.max(0,this.flash[c]-dt*1.6)},
  ignite(c){this.ign=this.ign||{};this.ign[c]=1;this.ig[c]=0;this.flash[c]=1;const f=FR_FLAME[c];
   Snd.nz(.7,.16,900,0,.8);Snd.tone(c=='r'?150:200,.6,'triangle',.06,0,c=='r'?300:400,'s');Snd.tone(c=='r'?440:587,1.6,'sine',.03,.15,0,'s');
   for(let k=0;k<22;k++)this.sparks.push({x:f.x,y:f.y,z:32,vx:(Math.random()-.5)*.7,vy:(Math.random()-.5)*.7,vz:30+Math.random()*50,t:0,c})},
@@ -331,10 +411,10 @@ const Fr={on:0,it:null,wait:null,canTap:0,dt:0,last:0,luc:'normal',lucT:0,turnT:
   // 5. fondu au noir ; on revient dans la salle, plongée dans le noir
   this.fade(1,FR_T.black);yield FR_T.black+.3;this.plateOff();
   {const [x,y,z]=this.frame2(this.fresPts().concat(this.lucPts(),this.flamePts()),1.6);this.cw.tw=null;this.cw.x=x;this.cw.y=y;this.cw.z=z}
-  if(!s.frLit){this.ig={r:0,g:0}}
+  if(!s.frLit){this.ig={r:0,v:0}}
   this.fade(0,FR_T.unblack);yield FR_T.unblack+.4;
-  // 6. un flambeau rouge, puis un vert, s'allument
-  if(!s.frLit){this.ignite('r');yield 1.4;this.ignite('g');yield 1.6;s.frLit=1}else yield .8;
+  // 6. un flambeau rouge, puis un violet, s'allument
+  if(!s.frLit){this.ignite('r');yield 1.4;this.ignite('v');yield 1.6;s.frLit=1}else yield .8;
   // 7. la caméra revient ; Lucifer se retourne, perplexe
   this.camTo(J.x,J.y,1,FR_T.back);yield FR_T.back+.2;
   this.turnT=0;Snd.tone(520,.12,'sine',.05,0,760,'s');yield FR_T.turn+.25;

@@ -1,4 +1,4 @@
-"""v39 : chute d'arrivée, fresque, flambeaux rouge/vert, grille, échelle, passer, rejouer, musique, langues (temple, niveau 9)."""
+"""v39 : chute d'arrivée, fresque, flambeaux rouge/violet, grille, échelle, passer, rejouer, musique, langues (temple, niveau 9)."""
 import sys, os
 from playwright.sync_api import sync_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/foret-des-ombres/index.html'
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.evaluate("Joueur.x=4.5;Joueur.y=19.5;Joueur.path=[]"); pg.wait_for_timeout(400)
     check('près du flambeau rouge : bouton', pg.evaluate("Panneaux.near&&Panneaux.near.btn") == '🔥 Flambeau rouge')
     pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300)
-    check('flambeau éteint : texte du champignon peint', 'champignon rouge' in pg.evaluate("$('sagetx').textContent"))
+    check('flambeau éteint : texte (coffre au pied)', 'coffre' in pg.evaluate("$('sagetx').textContent"))
     pg.evaluate("Panneaux.close()")
     # ---------- la fresque ----------
     pg.evaluate("Joueur.x=3.5;Joueur.y=21.5;Joueur.path=[]"); pg.wait_for_timeout(400)
@@ -61,24 +61,23 @@ with sync_playwright() as p:
         pg.evaluate("Fr.tap()")
     tx = pg.evaluate("__tx.filter(p=>p>=0)")
     check('vue rapprochée et les 5 paragraphes dans l\'ordre', 'plate' in seen and tx == [0, 1, 2, 3, 4], tx)
-    check('réplique « Rouge... ou Vert... »', 'line' in seen and 'Rouge... ou Vert...' in line, line if 'line' in seen else '')
-    r = pg.evaluate("[Fr.on,Jeu.paused,Temple.s.fresco,Temple.s.frLit,Fr.ig.r,Fr.ig.g,document.body.classList.contains('fr-on'),Fr.luc,LevelMusic.cur]")
+    check('réplique « Rouge... ou Violet... »', 'line' in seen and 'Rouge... ou Violet...' in line, line if 'line' in seen else '')
+    r = pg.evaluate("[Fr.on,Jeu.paused,Temple.s.fresco,Temple.s.frLit,Fr.ig.r,Fr.ig.v,document.body.classList.contains('fr-on'),Fr.luc,LevelMusic.cur]")
     check('fin : main rendue, flambeaux allumés, Lucifer perplexe, musique du temple', r == [0, 0, 1, 1, 1, 1, False, 'confused', 8], r)
     check('la grille est toujours fermée', pg.evaluate("[20,21,22].every(j=>Carte.g[9][j]==1)"))
-    # ---------- choix ----------
-    pg.evaluate("Joueur.x=4.5;Joueur.y=23.5;Joueur.path=[]"); pg.wait_for_timeout(400)
-    check('près du flambeau vert : bouton', pg.evaluate("Panneaux.near&&Panneaux.near.btn") == '🔥 Flambeau vert')
+    # ---------- clé du coffre rouge, puis grille ----------
+    pg.evaluate("Joueur.x=5.7;Joueur.y=19.8;Joueur.path=[]"); pg.wait_for_timeout(400)
+    check('près du coffre rouge : bouton', pg.evaluate("Panneaux.near&&Panneaux.near.btn") == '🧰 Coffre rouge')
+    pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300); pg.evaluate("Panneaux.close()"); pg.wait_for_timeout(200)
+    check('clé obtenue', pg.evaluate("Temple.s.key") == 1)
+    pg.evaluate("Joueur.x=8.4;Joueur.y=21.5;Joueur.path=[]"); pg.wait_for_timeout(400)
     pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300)
-    check('confirmation demandée', pg.evaluate("Ui.v") == 'ask')
-    pg.evaluate("Ui.act('askno')"); pg.wait_for_timeout(200)
-    check('Non : retour au jeu, rien de choisi', pg.evaluate("[Jeu.paused,$('pz').style.display,Temple.s.flame]") == [0, 'none', 0])
-    pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300); pg.evaluate("Ui.act('askyes')"); pg.wait_for_timeout(300)
-    check('Oui : flambeau vert choisi', pg.evaluate("[Temple.s.flame,localStorage.getItem('foretFlambeau'),Jeu.paused]") == ['g', 'g', 0])
+    check('grille ouverte avec la clé', pg.evaluate("[Temple.s.flame,localStorage.getItem('foretFlambeau'),Jeu.paused]") == ['r', 'r', 0])
     pg.wait_for_timeout(3200)
     check('la grille s\'est levée (couloir libre)', pg.evaluate("[20,21,22].every(j=>Carte.g[9][j]==0)"))
     check("l'échelle des catacombes est rendue", pg.evaluate("TP_LINKS.some(l=>l[0]=='t1'&&l[3]=='t0')&&Carte.objs.some(o=>o.t=='link')"))
-    pg.evaluate("Joueur.x=4.5;Joueur.y=23.5;Joueur.path=[]"); pg.wait_for_timeout(300); pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300)
-    check('flambeau choisi : texte', 'brûle haut et clair' in pg.evaluate("$('sagetx').textContent")); pg.evaluate("Panneaux.close()")
+    pg.evaluate("Joueur.x=4.5;Joueur.y=19.8;Joueur.path=[]"); pg.wait_for_timeout(300); pg.evaluate("$('sagebtn').click()"); pg.wait_for_timeout(300)
+    check('flambeau rouge allumé : texte', 'brûle' in pg.evaluate("$('sagetx').textContent")); pg.evaluate("Panneaux.close()")
     # rejouer la fresque après le choix : pas de réplique
     pg.evaluate("Joueur.x=6.5;Joueur.y=21.5;Joueur.path=[]"); pg.wait_for_timeout(200); pg.evaluate("Fr.start()")
     saw_line = False
@@ -87,7 +86,7 @@ with sync_playwright() as p:
         if pg.evaluate("!!Fr.dlg"): saw_line = True
         if not pg.evaluate("Fr.on"): break
         pg.evaluate("Fr.tap()")
-    check('rejouer après le choix : sans réplique, fin propre', not saw_line and pg.evaluate("[Fr.on,Jeu.paused,Temple.s.flame]") == [0, 0, 'g'])
+    check('rejouer après le choix : sans réplique, fin propre', not saw_line and pg.evaluate("[Fr.on,Jeu.paused,Temple.s.flame]") == [0, 0, 'r'])
     # échelle → catacombes
     pg.evaluate("Zone.cool=0;Joueur.x=3.5;Joueur.y=17.4;Joueur.path=[]"); pg.wait_for_timeout(2500)
     check('échelle : on descend aux catacombes', pg.evaluate("Zone.cur") == 'in_t0', pg.evaluate("Zone.cur"))
