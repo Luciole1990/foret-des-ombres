@@ -1,4 +1,4 @@
-const CACHE = 'foret-v40';
+const CACHE = 'foret-v41';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'fonts/almendra-latin-700-normal.woff2', 'fonts/almendra-latin-ext-700-normal.woff2', 'fonts/lora-latin-500-normal.woff2', 'fonts/lora-latin-700-normal.woff2', 'fonts/lora-latin-ext-500-normal.woff2', 'fonts/lora-latin-ext-700-normal.woff2', 'fonts/medievalsharp-latin-400-normal.woff2', 'fonts/medievalsharp-latin-ext-400-normal.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
