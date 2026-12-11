@@ -4988,13 +4988,17 @@ const seeded=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a
 // Sauvegarde créée au DÉBUT de chaque niveau : {lvl: index du niveau, pts: score cumulé des niveaux terminés}
 const Story={KEY:'foretSlots',OLD:'foretHistoire',COUNT:3,
 // Un spot = {lvl, pts, d} ou null. Ancienne sauvegarde unique migrée vers le spot 1.
-ok(d){return d&&Number.isInteger(d.lvl)&&d.lvl>=0&&d.lvl<MAIN_LEVELS?{lvl:d.lvl,pts:+d.pts||0,d:+d.d||0}:null},
+ok(d){return d&&Number.isInteger(d.lvl)&&d.lvl>=0&&d.lvl<MAIN_LEVELS?{lvl:d.lvl,pts:+d.pts||0,d:+d.d||0,p:Prog.snap(d.p)}:null},
 all(){const a=Array(this.COUNT).fill(null);try{const d=JSON.parse(localStorage.getItem(this.KEY));
   if(Array.isArray(d))for(let i=0;i<this.COUNT;i++)a[i]=this.ok(d[i]);else a[0]=this.ok(JSON.parse(localStorage.getItem(this.OLD)))}catch(e){}return a},
 write(a){try{localStorage.setItem(this.KEY,JSON.stringify(a));localStorage.removeItem(this.OLD)}catch(e){}},
 any(){return this.all().some(Boolean)},
 // Sauvegarde automatique du slot actif, au DÉBUT de chaque niveau
-save(){const a=this.all();a[Jeu.slot]={lvl:Jeu.lvl,pts:Jeu.storyPts,d:Date.now()};this.write(a)},
+save(){const a=this.all();a[Jeu.slot]={lvl:Jeu.lvl,pts:Jeu.storyPts,d:Date.now(),p:Prog.cur()};this.write(a)},
+// Sauvegarde manuelle (menu pause) : écrit dans le conteneur choisi, qui devient le conteneur actif ; reprise au début du niveau en cours
+saveTo(i){Prog.sync();Jeu.slot=i;this.save()},
+// Chargement : restaure la progression du conteneur (si elle y est, les anciens conteneurs gardent celle de l'appareil)
+load(i){const d=this.all()[i];if(!d)return;Prog.apply(d.p);this.start(d.lvl,d.pts,i)},
 clear(i=Jeu.slot){const a=this.all();a[i]=null;this.write(a)},
 start(lvl,pts,slot=Jeu.slot){Jeu.mode='story';Jeu.slot=slot;Jeu.lvl=lvl;Jeu.storyPts=pts;this.save();Jeu.new();Ui.open('intro')}};
 
@@ -5818,6 +5822,7 @@ Object.assign(TX,{"Le temple — rez-de-chaussée":["Храм — первый �
  "Le réceptacle s'illumine !":["Чаша-приёмник засияла!","La ricevujo lumiĝas!"],"Le calice s'embrase de lumière !":["Чаша вспыхивает светом!","La kaliko ekflamas de lumo!"],"La grande porte s'ouvre !":["Большая дверь открывается!","La granda pordo malfermiĝas!"],
  "La salle du trône est vide… Le maître du temple t'attend ailleurs.":["Тронный зал пуст… Хозяин храма ждёт тебя в другом месте.","La tronsalono estas malplena… La mastro de la templo atendas vin aliloke."]});
 /* ===== JEU / INTERFACE ===== */
+Object.assign(D,{"Sauvegarder":["Save", "Guardar"],"Conteneur {0}":["Slot {0}", "Ranura {0}"],"Sauvegarder ici":["Save here", "Guardar aquí"],"Charger":["Load", "Cargar"],"Choisis un conteneur pour y enregistrer ta partie. Elle reprendra au début du niveau en cours.":["Choose a slot to save your game. It will resume at the start of the current level.", "Elige una ranura para guardar tu partida. Se reanudará al inicio del nivel actual."],"3 conteneurs. Le mode histoire sauvegarde au début de chaque niveau.":["3 slots. Story mode saves at the start of each level.", "3 ranuras. El modo historia guarda al inicio de cada nivel."],"Écraser le conteneur {0} ?":["Overwrite slot {0}?", "¿Sobrescribir la ranura {0}?"],"Charger le conteneur {0} ? La partie en cours sera perdue.":["Load slot {0}? The current game will be lost.", "¿Cargar la ranura {0}? Se perderá la partida actual."]});Object.assign(TX,{"Sauvegarder":["Сохранить", "Konservi"],"Conteneur {0}":["Ячейка {0}", "Ujo {0}"],"Sauvegarder ici":["Сохранить сюда", "Konservi ĉi tie"],"Charger":["Загрузить", "Ŝargi"],"Choisis un conteneur pour y enregistrer ta partie. Elle reprendra au début du niveau en cours.":["Выбери ячейку для сохранения. Игра продолжится с начала текущего уровня.", "Elektu ujon por konservi vian ludon. Ĝi daŭros ekde la komenco de la nuna nivelo."],"3 conteneurs. Le mode histoire sauvegarde au début de chaque niveau.":["3 ячейки. Режим истории сохраняется в начале каждого уровня.", "3 ujoj. La rakonta reĝimo konservas komence de ĉiu nivelo."],"Écraser le conteneur {0} ?":["Перезаписать ячейку {0}?", "Ĉu anstataŭigi ujon {0}?"],"Charger le conteneur {0} ? La partie en cours sera perdue.":["Загрузить ячейку {0}? Текущая игра будет потеряна.", "Ĉu ŝargi ujon {0}? La nuna ludo perdiĝos."]});
 let Sc={pct:0,lieux:0,kills:0,best:0,top:[]};try{Sc=Object.assign(Sc,JSON.parse(localStorage.getItem('foretScores')))}catch(e){}
 // Progression conservée d'une partie à l'autre : objets déjà ramassés et meilleure part de lieux découverts sur une carte
 const COIN_DROPS=[[.6,1],[.8,5],[.9,10]]; // seuils cumulés [proba, pièces]
@@ -5828,6 +5833,11 @@ const Prog={KEY:'foretProg',items:{},tools:{},map:0,coins:0,purse:0, // purse : 
  item(t){this.items[t]=(this.items[t]||0)+1;this.save()},
  tool(k){if(!this.tools[k]){this.tools[k]=1;this.save()}}, // outils obtenus (pelle, pioche, hache, bombe), gardés d'une partie à l'autre
  sync(){const n=Carte.locs&&Carte.locs.length;if(n){const r=Carte.locs.filter(l=>l.found).length/n;if(r>this.map){this.map=r;this.save()}}}};
+// Instantané de la progression, rangé dans chaque conteneur de sauvegarde
+Prog.snap=function(p){if(!p||typeof p!='object')return null;const n=o=>{const r={};if(o&&typeof o=='object')for(const k in o)if(Number.isFinite(+o[k]))r[k]=+o[k];return r};
+ return{items:n(p.items),tools:n(p.tools),map:+p.map||0,coins:+p.coins||0,purse:p.purse?1:0}};
+Prog.cur=function(){return this.snap({items:this.items,tools:this.tools,map:this.map,coins:this.coins,purse:this.purse})};
+Prog.apply=function(p){if(!p)return;this.items=p.items;this.tools=p.tools;this.map=p.map;this.coins=p.coins;this.purse=p.purse;this.save()};
 Prog.load();
 const SWING_T=.35;/* durée du coup d'épée (s) */
 /* ===== CHAPITRE 2 « LES RUINES OUBLIÉES » REFAIT D'APRÈS LE DESSIN DE MÉL (v30) =====
@@ -9090,12 +9100,16 @@ const Multi={on:0,end:0,cfg:{d:2,n:2,tm:true,pc:true,m:0},pl:[],own:null,lock:nu
  push(L,vis){for(const p of this.pl){if(p.k==this.me||p.gone||p.left)continue;const s=P(p.x,p.y);if(vis(s[0],s[1]))L.push({mp:p.k,d:p.x+p.y,s})}},
  drawP(o){const p=this.pl[o.mp],J=Joueur,sv=[J.x,J.y,J.c,J.act,J.fx,J.fy];J.x=p.x;J.y=p.y;J.c=p.c;J.act=p.act;J.fx=p.fx;J.fy=p.fy;try{J.draw(1)}finally{[J.x,J.y,J.c,J.act,J.fx,J.fy]=sv}}};
 
-const Ui={v:'',from:'home',del:-1,
+const Ui={v:'',from:'home',del:-1,sd:-1,
 open(v){Jeu.paused=1;drag=0;this.v=v;if(v=='pause'||v=='home'||v=='intro')this.from=v;try{localStorage.setItem('foretScores',JSON.stringify(Sc))}catch(e){}
  Prog.sync();const b=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';let h;
  if(v=='home'){h='';renderHome()}else if(0)h='<div class="g">'+b('story',tr("Jouer l'histoire"))+b('play',tr('Jouer arcade'))+b('save',tr('Sauvegarde'))+b('opt',tr('Options'))+b('sc',tr('Score'))+b('cred',tr('Crédits'))+b('multi',tr('Multijoueur'))+'</div>';
- else if(v=='pause')h='<div class="pzi"><h2>'+tr('Pause')+'</h2>'+b('res',tr('Reprendre'))+b('bag','Lucifer')+b('opt',tr('Options'))+b('suc',tr('Succès'))+b('grim',tr('Grimoire'))+b('home',tr("Retour à l'écran d'accueil")).replace('<button','<button class="long"')+'</div>';
- else if(v=='save'){const A=Story.all();h='<h2>'+tr('Sauvegarde')+'</h2><p class="svn">'+tr('3 slots. Le mode histoire sauvegarde au début de chaque niveau.')+'</p>'+A.map((d,i)=>'<div class="sv"><b>'+tr('Slot {0}',i+1)+'</b>'+(d?'<span>'+tr('Niveau {0} — {1}',d.lvl+1,tr(LEVELS[d.lvl].name))+'<br>'+d.pts+' pts'+(d.d?' · '+new Date(d.d).toLocaleDateString(['fr-FR','en-GB','es-ES','ru-RU','eo'][LANG]):'')+'</span><span></span><div class="r">'+b('load'+i,tr('Continuer'))+(this.del===i?b('ok'+i,tr('Confirmer ?')):b('del'+i,tr('Effacer')))+'</div>':'<span>'+tr('Vide')+'</span>'+b('new'+i,tr('Nouvelle aventure')))+'</div>').join('')+b('back',tr('Retour'))}
+ else if(v=='pause')h='<div class="pzi"><h2>'+tr('Pause')+'</h2>'+b('res',tr('Reprendre'))+b('bag','Lucifer')+b('opt',tr('Options'))+(Jeu.mode=='story'?b('sv',tr('Sauvegarder')):'<button disabled>'+tr('Sauvegarder')+'</button>')+b('grim',tr('Grimoire'))+b('home',tr("Retour à l'écran d'accueil")).replace('<button','<button class="long"')+'</div>';
+ else if(v=='save'){const A=Story.all(),fp=this.from=='pause',dt=d=>d.d?' · '+new Date(d.d).toLocaleDateString(['fr-FR','en-GB','es-ES','ru-RU','eo'][LANG]):'',
+  inf=d=>tr('Niveau {0} — {1}',d.lvl+1,tr(LEVELS[d.lvl].name))+'<br>'+d.pts+' pts'+dt(d);
+  h='<h2>'+tr(fp?'Sauvegarder':'Sauvegarde')+'</h2><p class="svn">'+tr(fp?'Choisis un conteneur pour y enregistrer ta partie. Elle reprendra au début du niveau en cours.':'3 conteneurs. Le mode histoire sauvegarde au début de chaque niveau.')+'</p>'
+  +A.map((d,i)=>fp?'<div class="sv"><b>'+tr('Conteneur {0}',i+1)+(this.sd===i?' ✔':'')+'</b><span>'+(d?inf(d):tr('Vide'))+'</span><span></span><div class="r">'+b('put'+i,tr('Sauvegarder ici'))+(d?b('ld'+i,tr('Charger')):'<span></span>')+'</div></div>'
+   :'<div class="sv"><b>'+tr('Conteneur {0}',i+1)+'</b>'+(d?'<span>'+inf(d)+'</span><span></span><div class="r">'+b('load'+i,tr('Continuer'))+(this.del===i?b('ok'+i,tr('Confirmer ?')):b('del'+i,tr('Effacer')))+'</div>':'<span>'+tr('Vide')+'</span>'+b('new'+i,tr('Nouvelle aventure')))+'</div>').join('')+b('back',tr('Retour'))}
  else if(v=='maps')h='<h2>'+tr('Jouer arcade')+'</h2><p>'+tr('Choisis une carte. Les cartes se débloquent en gagnant les niveaux du mode histoire.')+'</p><div class="mp">'+LEVELS.slice(0,MAIN_LEVELS).map((L,k)=>k<Unlock.n?b('map'+k,(k+1)+'. '+tr(L.name)):'<button disabled>'+tr('🔒 Carte {0}',k+1)+'</button>').join('')+'</div>'+'<h3 style="text-align:center;margin:10px 0 2px">'+G('Boss','Bosses','Jefes')+'</h3><p style="font-size:12px;margin:2px 0">'+G("Toujours accessibles, pour les régler : cinématique du début, sans l'épée de métal.","Always available, for tuning: opening cutscene, without the metal sword.","Siempre disponibles, para ajustarlos: cinemática inicial, sin la espada de metal.")+'</p><div class="mp">'+b('boss0','👹 '+G('Niv. 3 : Sylvestris','Lv. 3: Sylvestris','Niv. 3: Sylvestris'))+b('boss1','🦅 '+G5('Niv. 5 : Le griffon','Lv. 5: The griffin','Niv. 5: El grifo','Ур. 5: Грифон','Niv. 5: La grifo'))+BOSS_SOON.map(n=>'<button disabled>'+G('🔒 Niv. {0} : bientôt','🔒 Lv. {0}: soon','🔒 Niv. {0}: pronto').replace('{0}',n)+'</button>').join('')+'</div>'+b('back',tr('Retour'));
  else if(v=='intro'){const L=LEVELS[Jeu.lvl];h='<h2>'+tr('Niveau {0} — {1}',Jeu.lvl+1,tr(L.name))+'</h2><p>'+tr(L.txt)+'</p>'+b('go',tr('Commencer'))}
  else if(v=='opt')h=Opt.html();else if(v=='multi')h=Multi.menuHtml();else if(v=='mplobby')h=Multi.lobbyHtml();else if(v=='mperr')h=Multi.errHtml();else if(v=='ask')h='<h2>'+tr('Confirmer ?')+'</h2><p>'+this.q.msg+'</p>'+b('askyes',tr('Oui'))+b('askno',tr('Non'));else if(TT[v])h='<h2>'+tr(TT[v][0])+'</h2><p>'+tr(TT[v][1])+'</p>'+b('back',tr('Retour'));
@@ -9106,12 +9120,17 @@ open(v){Jeu.paused=1;drag=0;this.v=v;if(v=='pause'||v=='home'||v=='intro')this.f
  $('pzc').innerHTML=h;const z=$('pz').style,pz=this.from=='pause';z.display='flex';z.justifyContent=pz&&v!='opt'?'flex-start':'center';z.paddingTop=pz&&v!='opt'?'max(48px,6vh)':'0';z.boxSizing='border-box';const hm=this.from=='home';z.background=hm?'#05030f':'rgba(0,0,0,.7)';const ha=$('hart');ha.style.display=hm?'block':'none';ha.style.backgroundImage=hm?'url('+$('hwi').src+')':'';ha.style.filter=v=='home'?'blur(14px) brightness(.55)':'blur(3px) brightness(.35)';$('hw').style.display=v=='home'?'block':'none';$('pzc').style.display=v=='home'?'none':'';z.gap='20px';z.flexDirection='column';$('pzc').className='pc'+(v=='pause'?' pz':'')+(v=='home'?' w':'')+(v=='maps'||v=='save'||v=='shop'||v=='egg'||v=='multi'||v=='mplobby'||v=='mperr'?' m':'')+(v=='opt'?' o':'');if(v=='opt')Opt.restore();},
 close(){Jeu.paused=0;$('pz').style.display='none'},
 ask(msg,yes,back){this.q={msg,yes,back};this.open('ask')},
-act(a){const dm=a.match(/^(load|new|del|ok)(\d)$/);if(!(dm&&dm[1]=='del'))this.del=-1;if(Egg.act(a))return;if(Multi.act(a))return;
+act(a){const dm=a.match(/^(load|new|del|ok)(\d)$/),sm=a.match(/^(put|ld)(\d)$/);if(!(dm&&dm[1]=='del'))this.del=-1;if(!(sm&&sm[1]=='put'))this.sd=-1;
+ if(a=='sv'){this.open('save');return}
+ if(sm){const i=+sm[2],d=Story.all()[i];
+  if(sm[1]=='put'&&Jeu.mode=='story'){const go=()=>{Story.saveTo(i);this.sd=i;Snd.sfx('pick');this.open('save')};d&&Jeu.slot!==i?this.ask(tr('Écraser le conteneur {0} ?',i+1),go,'save'):go()}
+  else if(sm[1]=='ld'&&d)this.ask(tr('Charger le conteneur {0} ? La partie en cours sera perdue.',i+1),()=>Story.load(i),'save');
+  return}if(Egg.act(a))return;if(Multi.act(a))return;
  if(a=='play')this.open('maps');
  else if(a=='boss1'){Boss.arc=0;Jeu.mode='arcade';Jeu.lvl=GRIF_LVL;Jeu.new();Title.play(()=>{this.close();GrifBoss.start()})}else if(a=='boss0'){Boss.arc=1;Jeu.mode='arcade';Jeu.lvl=BOSS_LEVEL;Jeu.new();Title.play(()=>this.close())}else if(a.slice(0,3)=='map'){const k=+a.slice(3);if(k>=0&&k<Unlock.n){Boss.arc=0;Jeu.mode='arcade';Jeu.lvl=k;Jeu.new();Title.play(()=>this.close())}}else if(a=='res')this.close();else if(a=='bag'){$('pz').style.display='none';Bag.open(1,'bag')}else if(a=='home'){if(this.v=='pause'&&Opt.conf)this.ask(tr('Quitter la partie en cours ?'),()=>this.open('home'),'pause');else this.open('home')}else if(a=='back')this.open(this.from);else if(a=='askyes'){const q=this.q;this.q=null;q.yes()}else if(a=='askno')this.open(this.q.back);
  else if(a=='suc'||a=='grim'){$('pz').style.display='none';Bag.open(1,a=='suc'?'ach':'grim')}else if(a=='lang'){Opt.set('lang',(Opt.lang+1)%LANGS.length)}else if(a=='story'){const go=()=>{Story.any()?this.open('save'):Story.start(0,0,0)};window.Cinematique&&window.Cinematique.show?window.Cinematique.show(go):go()}
  else if(dm){const i=+dm[2],d=Story.all()[i];
-  if(dm[1]=='load'&&d)Story.start(d.lvl,d.pts,i);
+  if(dm[1]=='load'&&d)Story.load(i);
   else if(dm[1]=='new'&&!d)Story.start(0,0,i);
   else if(dm[1]=='del'){this.del=i;this.open('save')}
   else if(dm[1]=='ok'){Story.clear(i);this.open('save')}}
