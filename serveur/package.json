@@ -1,0 +1,10 @@
+{
+  "name": "lucifer-peer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serveur de rencontre (PeerJS) du mode multijoueur de Lucifer : met les joueurs en relation, les données de jeu ne passent pas par lui.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "peer": "^1.0.2" }
+}

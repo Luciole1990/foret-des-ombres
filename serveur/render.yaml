@@ -1,0 +1,9 @@
+# Déploiement Render (offre gratuite) : Render lit ce fichier si on crée un « Blueprint » depuis le dépôt.
+services:
+  - type: web
+    name: lucifer-peer
+    runtime: node
+    plan: free
+    rootDir: serveur
+    buildCommand: npm install
+    startCommand: npm start
